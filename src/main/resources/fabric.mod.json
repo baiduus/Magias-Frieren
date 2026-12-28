@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "id": "magiasfrieren",
+  "version": "${version}",
+  "name": "Magias da Jornada",
+  "description": "Magia, cajados e voo inspirados em Frieren e a Jornada para o Além. Mod de fã, não oficial.",
+  "authors": ["baiduus"],
+  "license": "All-Rights-Reserved",
+  "environment": "*",
+  "entrypoints": { "main": ["br.magias.frieren.MagiasFrieren"] },
+  "depends": { "fabricloader": ">=0.20.1", "minecraft": "~26.4.1", "java": ">=25", "fabric-api": "*" }
+}

@@ -1,0 +1,45 @@
+plugins { id 'net.fabricmc.fabric-loom' version "${loom_version}" }
+
+repositories {
+	exclusiveContent {
+		forRepository { maven { name = 'Modrinth'; url = 'https://api.modrinth.com/maven' } }
+		filter { includeGroup 'maven.modrinth' }
+	}
+}
+
+loom {
+	splitEnvironmentSourceSets()
+	mods { "magiasfrieren" { sourceSet sourceSets.main; sourceSet sourceSets.client } }
+}
+
+fabricApi {
+	configureTests {
+		createSourceSet = true
+		modId = "magiasfrieren-test"
+		enableGameTests = false
+		enableClientGameTests = true
+		eula = true
+	}
+}
+
+dependencies {
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+	// Animações do jogador (MIT), embutida no jar
+	implementation "maven.modrinth:player-animation-library:${project.pal_version}"
+	include "maven.modrinth:player-animation-library:${project.pal_version}"
+}
+
+processResources {
+	def v = project.version
+	inputs.property "version", v
+	filesMatching("fabric.mod.json") { expand "version": v }
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+	it.options.encoding = 'UTF-8'
+	it.options.compilerArgs += ['-Xmaxerrs', '400']
+}
+java { sourceCompatibility = JavaVersion.VERSION_25; targetCompatibility = JavaVersion.VERSION_25 }
