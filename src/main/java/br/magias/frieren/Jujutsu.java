@@ -97,7 +97,7 @@ final class Jujutsu {
 		return new Vec3(-Math.sin(y), 0, Math.cos(y));
 	}
 
-	private static void lancar(LivingEntity e, Vec3 v) {
+	private static void lancar(net.minecraft.world.entity.Entity e, Vec3 v) {
 		e.setDeltaMovement(v);
 		e.syncVelocity = true;
 	}
