@@ -28,9 +28,10 @@ dependencies {
 	minecraft "com.mojang:minecraft:${project.minecraft_version}"
 	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
 	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
-	// Animações do jogador (MIT), embutida no jar
+	// Animações do jogador. Precisa ser instalada à parte: a biblioteca não aceita vir embutida em outro mod
 	implementation "maven.modrinth:player-animation-library:${project.pal_version}"
-	include "maven.modrinth:player-animation-library:${project.pal_version}"
+	productionRuntimeMods "maven.modrinth:player-animation-library:${project.pal_version}"
+	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 
 processResources {
@@ -45,3 +46,24 @@ tasks.withType(JavaCompile).configureEach {
 	it.options.compilerArgs += ['-Xmaxerrs', '400']
 }
 java { sourceCompatibility = JavaVersion.VERSION_25; targetCompatibility = JavaVersion.VERSION_25 }
+
+// Testes com o jar final, do jeito que o jogador instala
+def jarDeTeste = tasks.register("jarDeTeste", Jar) {
+	archiveClassifier = "teste"
+	destinationDirectory = layout.buildDirectory.dir("teste")
+	from sourceSets.gametest.output
+}
+configurations { apiDeTeste { transitive = false } }
+dependencies { apiDeTeste fabricApi.module("fabric-client-gametest-api-v1", project.fabric_api_version) }
+
+tasks.register("jogarJarFinal", net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+	mods.from jarDeTeste
+	mods.from configurations.apiDeTeste
+	jvmArgs.add("-Dfabric.client.gametest")
+	jvmArgs.add("-Drenderpearl.vulkan.allowcpudevice=true")
+	useXVFB = true
+}
+tasks.register("servidorJarFinal", net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+	installerVersion = "1.0.1"
+	runDir = file("build/servidor")
+}

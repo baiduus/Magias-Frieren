@@ -1,6 +1,6 @@
 ## Etapa 1: combate mágico, escudo e voo
 
-**Para instalar:** Minecraft 26.4.1, Fabric Loader 0.20.1 ou mais novo e [Fabric API](https://modrinth.com/mod/fabric-api) para 26.4.1. Coloque este `.jar` e o da Fabric API na pasta `mods`. A biblioteca de animação já vem dentro. Para jogar com amigos, todos e o servidor precisam do mod.
+**Para instalar:** Minecraft 26.4.1, Fabric Loader 0.20.1 ou mais novo e [Fabric API](https://modrinth.com/mod/fabric-api) para 26.4.1. Coloque na pasta `mods` este `.jar`, a Fabric API e a [Player Animation Library](https://modrinth.com/mod/player-animation-library) 1.3.1. Para jogar com amigos, todos e o servidor precisam dos três arquivos.
 
 | Ação | Tecla |
 |---|---|

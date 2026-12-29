@@ -22,7 +22,13 @@ jobs:
         run: |
           set -o pipefail
           sudo apt-get update -q >/dev/null; sudo apt-get install -yq xvfb mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 imagemagick >/dev/null
-          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClientGameTest 2>&1 | tee saida/teste.txt
+          ./gradlew jogarJarFinal 2>&1 | tee saida/teste.txt
+      - name: Abrir servidor
+        timeout-minutes: 5
+        run: |
+          mkdir -p build/servidor && echo eula=true > build/servidor/eula.txt
+          timeout 150 ./gradlew servidorJarFinal > saida/servidor.txt 2>&1 || true
+          grep -q 'Done (' saida/servidor.txt
       - name: Guardar resultado
         if: always()
         run: |
