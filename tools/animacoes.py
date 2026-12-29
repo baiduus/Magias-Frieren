@@ -31,16 +31,16 @@ ciclo('voo_pairar', 96, [
     dict(b=rot(-2, 0, -.6, x=0, y=-0.02, z=0), t=rot(0, -1), d=rot(-11, -3, 11), e=rot(-3, 5, -14), pd=rot(9, -2, 3), pe=rot(-3, 3, -3)),
 ])
 ciclo('voo_frente', 60, [
-    dict(b=rot(-26, 0, 0, x=0, y=0.06, z=0), d=rot(6, -4, 12), e=rot(14, 4, -14), pd=rot(16, 0, 2), pe=rot(5, 0, -2)),
-    dict(b=rot(-28, 0, .8, x=0, y=0.09, z=0), d=rot(10, -4, 15), e=rot(20, 4, -18), pd=rot(20, 0, 2), pe=rot(8, 0, -2)),
-    dict(b=rot(-26, 0, 0, x=0, y=0.05, z=0), d=rot(7, -4, 13), e=rot(15, 4, -15), pd=rot(9, 0, 2), pe=rot(14, 0, -2)),
-    dict(b=rot(-25, 0, -.8, x=0, y=0.03, z=0), d=rot(4, -4, 10), e=rot(11, 4, -12), pd=rot(6, 0, 2), pe=rot(18, 0, -2)),
+    dict(i=rot(16), b=rot(-26, 0, 0, x=0, y=0.06, z=0), d=rot(6, -4, 12), e=rot(14, 4, -14), pd=rot(16, 0, 2), pe=rot(5, 0, -2)),
+    dict(i=rot(16), b=rot(-28, 0, .8, x=0, y=0.09, z=0), d=rot(10, -4, 15), e=rot(20, 4, -18), pd=rot(20, 0, 2), pe=rot(8, 0, -2)),
+    dict(i=rot(16), b=rot(-26, 0, 0, x=0, y=0.05, z=0), d=rot(7, -4, 13), e=rot(15, 4, -15), pd=rot(9, 0, 2), pe=rot(14, 0, -2)),
+    dict(i=rot(16), b=rot(-25, 0, -.8, x=0, y=0.03, z=0), d=rot(4, -4, 10), e=rot(11, 4, -12), pd=rot(6, 0, 2), pe=rot(18, 0, -2)),
 ])
 ciclo('voo_rapido', 44, [
-    dict(b=rot(-74, 0, 0, x=0, y=0.14, z=0), h=rot(-68), d=rot(16, -3, 12), e=rot(20, 3, -14), pd=rot(5, 0, 2), pe=rot(-3, 0, -2)),
-    dict(b=rot(-75, 0, 1, x=0, y=0.16, z=0), h=rot(-69), d=rot(19, -3, 15), e=rot(24, 3, -17), pd=rot(1, 0, 2), pe=rot(2, 0, -2)),
-    dict(b=rot(-74, 0, 0, x=0, y=0.14, z=0), h=rot(-68), d=rot(17, -3, 13), e=rot(21, 3, -15), pd=rot(-3, 0, 2), pe=rot(6, 0, -2)),
-    dict(b=rot(-73, 0, -1, x=0, y=0.12, z=0), h=rot(-67), d=rot(14, -3, 11), e=rot(18, 3, -12), pd=rot(1, 0, 2), pe=rot(1, 0, -2)),
+    dict(i=rot(50), b=rot(-74, 0, 0, x=0, y=0.14, z=0), h=rot(-68), d=rot(16, -3, 12), e=rot(20, 3, -14), pd=rot(5, 0, 2), pe=rot(-3, 0, -2)),
+    dict(i=rot(50), b=rot(-75, 0, 1, x=0, y=0.16, z=0), h=rot(-69), d=rot(19, -3, 15), e=rot(24, 3, -17), pd=rot(1, 0, 2), pe=rot(2, 0, -2)),
+    dict(i=rot(50), b=rot(-74, 0, 0, x=0, y=0.14, z=0), h=rot(-68), d=rot(17, -3, 13), e=rot(21, 3, -15), pd=rot(-3, 0, 2), pe=rot(6, 0, -2)),
+    dict(i=rot(50), b=rot(-73, 0, -1, x=0, y=0.12, z=0), h=rot(-67), d=rot(14, -3, 11), e=rot(18, 3, -12), pd=rot(1, 0, 2), pe=rot(1, 0, -2)),
 ])
 ciclo('voo_recuar', 60, [
     dict(b=rot(12, 0, 0, x=0, y=0.03, z=0), d=rot(-34, -6, 16), e=rot(-30, 6, -20), pd=rot(-22, 0, 3), pe=rot(-10, 0, -3)),
