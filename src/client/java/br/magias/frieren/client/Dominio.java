@@ -538,7 +538,8 @@ final class Dominio extends Efeito {
 				double a = g.nextDouble() * Math.TAU, d = g.nextDouble() * raio * 0.8;
 				Vec3 o = c.add(Math.cos(a) * d, 1 + g.nextDouble() * 6, Math.sin(a) * d);
 				Vec3 dir = new Vec3(g.nextGaussian(), g.nextGaussian() * 0.6, g.nextGaussian()).normalize();
-				Cortes.rasgo(p, o, dir, CIMA, 14 + g.nextDouble() * 12, 0.6, 0.11, s % 8, 8, k);
+				if (((int) (s / 8) + (int) (o.x * 3)) % 3 == 0) Cortes.lamina(p, o.add(dir.cross(CIMA).normalize().scale((s % 8) * 1.6 - 6)), dir, dir.cross(CIMA).normalize(), 5 + g.nextDouble() * 3, 0.9, 5, 1 - (s % 8) / 8, 3, k);
+				else Cortes.fio(p, o, dir, 18 + g.nextDouble() * 14, 0.07, s % 8, 8, k);
 			}
 		}
 	}

@@ -48,7 +48,7 @@ final class PoseCorpo implements IAnimation {
 		soltosAntes = soltos;
 		soltos = Math.clamp(soltos + (p.isSwinging() || p.isUsingItem() ? -0.34f : 0.17f), 0f, 1f);
 		if (estilo > 0) contas.passo(estilo, frente, (float) v.y, noAr <= 1, giro);
-		if (corre && estilo == 1 && idade % 3 == 0) Visual.somar(new Gojo.Rastro(p.getId(), p.position(), v));
+		if (corre && estilo == 1 && noAr > 0 && idade % 3 == 0) Visual.somar(new Gojo.Rastro(p.getId(), p.position(), v));
 		if (corre && noAr == 0 && idade % 4 == 0) Visual.somar(new Movimento.Pegada(p.position(), new Vec3(v.x, 0, v.z), estilo));
 	}
 

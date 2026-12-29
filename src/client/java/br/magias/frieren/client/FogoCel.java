@@ -149,34 +149,68 @@ final class FogoCel {
 		fitaCor(p, v, w, t, s, a, cheio, tinta);
 	}
 
-	/** Ponta da flecha: um bico agudo com duas asas de fogo jogadas para trás. */
+	private static double ruido(int i, float q, int k) {
+		double v = Math.sin(i * 12.9898 + Math.floor(q) * 4.137 + k * 78.233) * 43758.5453;
+		return v - Math.floor(v);
+	}
+
+	/**
+	 * Ponta da flecha: um bico de agulha que se abre em duas asas compridas, curvadas para trás como um arco retesado.
+	 * Não tem miolo desenhado: é uma folha de fogo que escorre do bico para as pontas das asas.
+	 */
 	static void ponta(Pincel p, Vec3 m, Vec3 dir, Vec3 lado, double esc, float t, float a, boolean cheio) {
 		if (a <= 0.02f || esc <= 0.02) return;
 		Vec3 cima = lado.cross(dir).normalize();
-		float q = quadro(t);
-		Vec3 bico = m.add(dir.scale(esc * (1.15 + 0.05 * Math.sin(q * 1.3))));
-		for (int k = 1; k >= 0; k--) {
-			Vec3 abre = k == 0 ? cima : lado;
-			double alt = esc * (k == 0 ? 0.66 : 0.34);
-			for (int s = -1; s <= 1; s += 2) {
-				Vec3 asa = m.add(abre.scale(s * alt)).subtract(dir.scale(esc * 0.2));
-				for (int i = 0; i < 8; i++) {
-					double h = (i + 0.6) / 8;
-					lingua(p, bico.lerp(asa, h), abre.scale(s * (0.35 + h * 0.75)).subtract(dir.scale(1.05 - h * 0.35)).normalize(), esc * (0.4 + 0.62 * h), esc * (0.07 + 0.05 * h), t, i * 5 + s + k * 40, a, cheio);
-				}
-				if (!cheio) continue;
-				int[] cores = {SANGUE, LARANJA, OURO, CLARO};
-				for (int c = 0; c < 4; c++) {
-					double e = 1 - c * 0.24, vibra = 1 + 0.06 * Math.sin(q * 1.7 + c * 2);
-					Vec3 fundo = m.add(dir.scale(esc * (0.1 + c * 0.13)));
-					int z = Pincel.cor(cores[c], a);
-					p.quad(bico.subtract(dir.scale(esc * c * 0.03)), z, fundo.add(abre.scale(s * alt * e * vibra)).subtract(dir.scale(esc * 0.24 * e)), z, fundo, z, bico.subtract(dir.scale(esc * c * 0.03)), z);
-				}
-			}
-		}
+		Vec3 bico = m.add(dir.scale(esc * (1.5 + 0.04 * Math.sin(quadro(t) * 1.3))));
+		// Duas folhas cruzadas: a grande, em pé, e uma menor, deitada, para ter corpo de qualquer ângulo
+		folha(p, bico, dir, lado, esc * 0.5, esc * 0.42, t, 40, a, cheio);
+		folha(p, bico, dir, cima, esc, esc * 1.45, t, 0, a, cheio);
 		if (!cheio) {
-			p.brilho(m.add(dir.scale(esc * 0.5)), esc * 1.5, 0xFF5A14, a * 0.55f);
-			p.brilho(bico, esc * 0.34, 0xFFE9A0, a * 0.8f);
+			p.brilho(m.add(dir.scale(esc * 0.35)), esc * 1.9, 0xFF4A0C, a * 0.5f);
+			p.brilho(m.add(dir.scale(esc * 0.6)), esc * 0.8, 0xFFB040, a * 0.6f);
+			p.brilho(bico, esc * 0.28, 0xFFF0B0, a * 0.9f);
+			// O calor na frente do bico
+			p.fita(bico.subtract(dir.scale(esc * 0.2)), bico.add(dir.scale(esc * 0.8)), 0.09 * esc, 0.002, 0xFFE9A0, a, 0);
+		}
+	}
+
+	private static void folha(Pincel p, Vec3 bico, Vec3 dir, Vec3 abre, double comp, double alto, float t, int sem, float a, boolean cheio) {
+		float q = quadro(t);
+		int n = 13;
+		for (int s = -1; s <= 1; s += 2) {
+			Vec3[] borda = new Vec3[n + 1], costas = new Vec3[n + 1];
+			for (int i = 0; i <= n; i++) {
+				double h = (double) i / n, bate = 0.05 * h * Math.sin(q * 0.8 + h * 5 + s + sem);
+				// A borda da frente: recua depressa junto do bico e depois sobe quase reta, com a ponta caindo para trás
+				double recua = 1.35 * (1 - Math.pow(1 - h, 1.9)) + 0.42 * h * h * h, sobe = Math.pow(h, 1.55) + bate;
+				borda[i] = bico.subtract(dir.scale(comp * recua)).add(abre.scale(s * alto * sobe));
+				// A borda de trás é rasgada e muda a cada desenho
+				double gordo = comp * (0.02 + 0.95 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.07 + h * 0.93)), 0.75) * (1 - 0.35 * h)) * (0.8 + 0.4 * ruido(i, q, sem + s));
+				costas[i] = borda[i].subtract(dir.scale(gordo)).subtract(abre.scale(s * alto * 0.16 * Math.sin(Math.PI * h)));
+			}
+			// Línguas que escapam da borda de trás, mais longas nas asas
+			for (int i = 1; i <= n; i += 2) {
+				double h = (double) i / n;
+				linguaCor(p, costas[i].lerp(borda[i], 0.3), dir.scale(-1).add(abre.scale(s * (0.25 + h * 0.9))).normalize(), comp * (0.35 + 0.75 * h) * (0.75 + 0.5 * ruido(i, q, 9)), comp * (0.09 + 0.05 * (1 - h)), t, i + s * 3 + sem, a, cheio, FOGO);
+			}
+			if (cheio) {
+				// Faixas de cor que correm do bico para a ponta da asa
+				int faixas = 7;
+				for (int i = 0; i < n; i++) for (int k = 0; k < faixas; k++) {
+					double f0 = (double) k / faixas, f1 = (k + 1.0) / faixas;
+					double corre = Math.sin(k * 2.3 + i * 0.75 - q * 1.05 + sem) + 0.7 * Math.sin(k * 1.1 - i * 0.5 + q * 0.6 + s);
+					int cor = k == 0 ? CLARO : corre > 1.05 ? CLARO : corre > 0.35 ? OURO : corre > -0.75 ? LARANJA : SANGUE;
+					if (k == faixas - 1 && corre < 0.6) cor = SANGUE;
+					double w0 = 0.09 * Math.sin(i * 0.9 - q * 0.8 + k), w1 = 0.09 * Math.sin((i + 1) * 0.9 - q * 0.8 + k);
+					double x0 = k == 0 ? 0 : w0, y0 = k == 0 ? 0 : w1, x1 = k == faixas - 1 ? 0 : 0.09 * Math.sin(i * 0.9 - q * 0.8 + k + 1), y1 = k == faixas - 1 ? 0 : 0.09 * Math.sin((i + 1) * 0.9 - q * 0.8 + k + 1);
+					int z = Pincel.cor(cor, a);
+					p.quad(borda[i].lerp(costas[i], f0 + x0), z, borda[i + 1].lerp(costas[i + 1], f0 + y0), z, borda[i + 1].lerp(costas[i + 1], f1 + y1), z, borda[i].lerp(costas[i], f1 + x1), z);
+				}
+				// O fio aceso da borda da frente
+				for (int i = 0; i < n; i++) p.barra(borda[i], borda[i + 1], comp * 0.045 * (1 - 0.6 * i / n) + 0.004, comp * 0.045 * (1 - 0.6 * (i + 1) / n) + 0.002, 0xFFFBD8, a, a);
+			} else {
+				for (int i = 0; i < n; i++) p.fita(borda[i], borda[i + 1], comp * 0.3, comp * (0.3 - 0.12 * i / n), 0xFF7A20, a * 0.6f, a * 0.6f);
+			}
 		}
 	}
 }
