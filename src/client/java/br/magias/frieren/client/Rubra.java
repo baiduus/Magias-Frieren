@@ -39,7 +39,7 @@ final class Rubra {
 				Vec3 o = c.add(para.scale(0.004 * k));
 				for (int i = 0; i < m; i++) {
 					double g0 = i * Math.TAU / m, g1 = (i + 1) * Math.TAU / m;
-					double e0 = r * raio[k] * (1 + 0.07 * Math.sin(g0 * 4 + t * 1.3 + k)), e1 = r * raio[k] * (1 + 0.07 * Math.sin(g1 * 4 + t * 1.3 + k));
+					double e0 = r * raio[k] * (1 + 0.035 * Math.sin(g0 * 5 + t * 1.3 + k)), e1 = r * raio[k] * (1 + 0.035 * Math.sin(g1 * 5 + t * 1.3 + k));
 					p.quad(o, cor, Pincel.ponto(o, b[0], b[1], e0, g0), cor, Pincel.ponto(o, b[0], b[1], e1, g1), cor, o, cor);
 				}
 			}

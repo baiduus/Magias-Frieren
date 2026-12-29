@@ -334,7 +334,16 @@ public class TesteVisual implements FabricClientGameTest {
 		tecnica(Magia.ORBITAL, 40, 9, 16, 22, 28, 34);
 		filmar(Magia.ORBITAL, 70, 6, 50, 10, 17, 24, 30);
 		tecnica(Magia.PRESSAO, 30, 9, 16, 26);
-		exigir(onde("zombie")[2] > 13, "a Pressão deveria empurrar os alvos: " + onde("zombie")[2]);
+		preparar(0, 4);
+		cmd("summon iron_golem 0 -60 4 {PersistenceRequired:1b}");
+		c.waitTicks(5);
+		c.getInput().pressKey(InputConstants.KEY_X);
+		double foi = 0;
+		for (int t = 0; t < 34; t++) {
+			c.waitTicks(1);
+			foi = Math.max(foi, onde("iron_golem")[2]);
+		}
+		exigir(foi > 9, "a Pressão deveria empurrar o golem: " + foi);
 		filmar(Magia.PRESSAO, 75, 8, 40, 5, 12, 22);
 		tecnica(Magia.RELANCE, 60, 8, 12, 15, 21, 27, 34);
 		// O alvo vem até o punho e sai voando
