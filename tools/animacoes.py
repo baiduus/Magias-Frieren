@@ -65,7 +65,7 @@ def cajado(braco, dobra, elev, azim, antes):
     M = tuple(tuple((i == j) + V[i][j] + V2[i][j] * k for j in range(3)) for i in range(3))
     y = math.asin(max(-1, min(1, -M[2][0]))); p = math.atan2(M[2][1], M[2][2]); r = math.atan2(M[1][0], M[0][0])
     ops = [[q - 360 * round((q - o) / 360) for q, o in zip(map(g, t), antes)] for t in ((p, y, r), (p + math.pi, math.pi - y, r + math.pi))]
-    return min(ops, key=lambda o: sum((q - f) ** 2 for q, f in zip(o, antes)))     # pitch, roll, yaw do formato
+    return min(ops, key=lambda o: sum((q - f) ** 2 for q, f in zip(o, antes)))     # giros em X, Y e Z (o formato troca Y com Z ao carregar)
 
 CANAIS = dict(q=(0, 0, 0), t=(0, 0, 0), d=(-6, 12, 0), e=(6, 12, 0), pd=(-2, 24, 0), pe=(2, 24, 0), i=(30, 0, 0))
 MOLA = dict(q=(17, .78), t=(18, .72), d=(23, .66), e=(19, .62), pd=(24, .9), pe=(24, .9), i=(20, .7))
@@ -119,7 +119,7 @@ def pose(tick, c, mem):
     parte = lambda o, p, y, r, b=None: dict(x=o[0], y=o[1], z=o[2], pitch=p, yaw=y, roll=r, **({} if b is None else dict(bend=math.radians(b))))
     return dict(tick=tick, easing='linear', torso=parte(pesc, *t), head=dict(x=pesc[0], y=pesc[1], z=pesc[2]),
                 rightArm=parte(od, pd, yd, rd, bd), leftArm=parte(oe, pe, ye, re, be),
-                rightLeg=parte(ld, hd, jd, sd, kd), leftLeg=parte(le, he, je, se, ke), rightItem=dict(pitch=it[0], roll=it[1], yaw=it[2]))
+                rightLeg=parte(ld, hd, jd, sd, kd), leftLeg=parte(le, he, je, se, ke), rightItem=dict(pitch=it[0], yaw=it[1], roll=it[2]))
 
 # ---------------------------------------------------------------- animações MIT do Animation Overhaul (Kelvin285)
 def importar(origem, nome, fator, cauda, dobras, item=None):

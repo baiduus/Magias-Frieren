@@ -101,6 +101,22 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(5);
 	}
 
+	/** Domínio visto de frente, com o cenário atrás do jogador. */
+	private void dominioDeFrente(Magia m) {
+		preparar(0, 4);
+		alvos();
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
+		c.waitTicks(4);
+		c.getInput().pressKey(InputConstants.KEY_X);
+		lado(15, 6);
+		for (int t : new int[] {40, 40}) {
+			c.waitTicks(t);
+			foto("k_dom_" + m.id + "_" + c.computeOnClient(mc -> mc.player.tickCount % 1000));
+		}
+		lado(0, 0);
+		c.waitTicks(210);
+	}
+
 	/** Usa a técnica com a câmera normal do jogo. */
 	private void tecnica(Magia m, int espera, int... ticks) {
 		preparar(0, 4);
@@ -139,6 +155,7 @@ public class TesteVisual implements FabricClientGameTest {
 		try (TestSingleplayerContext mundo = ctx.worldBuilder().create()) {
 			s = mundo;
 			cmd("gamerule advance_time false");
+			cmd("gamerule mob_drops false");
 			cmd("time set 12900");
 			cmd("gamemode survival @p");
 			cmd("difficulty normal");
@@ -351,21 +368,47 @@ public class TesteVisual implements FabricClientGameTest {
 		filmar(Magia.FUGA, 75, 4, 70, 10, 25, 34);
 		filmar(Magia.SANTUARIO, 30, 3, 200, 10, 24);
 		tecnica(Magia.SANTUARIO, 210, 34, 60, 110);
+		dominioDeFrente(Magia.SANTUARIO);
 
 		estilo(Magia.SOMBRAS);
 		tecnica(Magia.LOBOS, 10, 8, 18, 30, 50);
 		exigir(vivos(br.magias.frieren.Criaturas.LOBO) == 2, "deveriam existir dois lobos");
-		lado(120, 6);
-		c.waitTicks(4);
-		foto("j_lobos_lado");
+		cmd("kill @e[type=zombie]");
+		cmd("time set 1000");
+		c.waitTicks(30);
+		lado(25, 4);
+		c.waitTicks(3);
+		foto("k_lobos_0");
+		c.waitTicks(6);
+		foto("k_lobos_1");
 		lado(0, 0);
+		cmd("time set 12900");
 		tecnica(Magia.AVE, 10, 20, 40, 60);
 		exigir(vivos(br.magias.frieren.Criaturas.AVE) == 1, "deveria existir uma ave");
+		cmd("kill @e[type=zombie]");
+		cmd("time set 1000");
+		lado(20, 6);
+		for (int i = 0; i < 3; i++) {
+			c.waitTicks(4);
+			foto("k_ave_" + i);
+		}
+		lado(0, 0);
+		cmd("time set 12900");
 		tecnica(Magia.MERGULHO, 30, 4, 8);
 		tecnica(Magia.COLOSSO, 10, 20, 36, 60, 90);
 		exigir(vivos(br.magias.frieren.Criaturas.COLOSSO) == 1, "deveria existir um colosso");
+		cmd("time set 1000");
+		cmd("summon iron_golem 0 -60 7 {PersistenceRequired:1b}");
+		lado(50, 9);
+		for (int i = 0; i < 6; i++) {
+			c.waitTicks(5);
+			foto("k_colosso_" + i);
+		}
+		lado(0, 0);
+		cmd("time set 12900");
 		filmar(Magia.LOBOS, 40, 4, 40, 6, 14);
 		tecnica(Magia.JARDIM, 210, 34, 60, 110);
+		dominioDeFrente(Magia.JARDIM);
 
 		filmar(Magia.PUNHO, 80, 4, 30, 3, 6, 9, 12);
 		tecnica(Magia.PUNHO, 30, 7, 13);
