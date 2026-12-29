@@ -1,6 +1,6 @@
 package br.magias.frieren;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
+import net.minecraft.commands.arguments.IntegerArgument;
 
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.minecraft.commands.CommandPermissionLevels;
@@ -16,10 +16,10 @@ final class Comandos {
 	static void iniciar() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, contexto, selecao) -> dispatcher.register(
 				Commands.literal("magias").requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_GAMEMASTERS))
-						.then(Commands.literal("nivel").then(Commands.argument("nivel", IntegerArgumentType.integer(1, DadosMago.NIVEL_MAXIMO))
+						.then(Commands.literal("nivel").then(Commands.argument("nivel", IntegerArgument.integer(1, DadosMago.NIVEL_MAXIMO))
 								.executes(c -> {
 									ServerPlayer p = c.getSource().getPlayerOrException();
-									int nivel = IntegerArgumentType.getInteger(c, "nivel");
+									int nivel = IntegerArgument.getInteger(c, "nivel");
 									Anexos.salvar(p, Anexos.dados(p).comNivel(nivel));
 									p.sendSystemMessage(Component.translatable("mensagem.magiasfrieren.nivel", nivel));
 									return nivel;
