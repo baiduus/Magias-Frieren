@@ -18,6 +18,7 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.block.Blocks;
@@ -587,6 +588,31 @@ final class Jujutsu {
 		if (nivel.isLoaded(pos) && quebravel(p, nivel, pos, 60)) nivel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
 	}
 
+	/** Abre uma cratera de borda irregular e joga parte da casca para o alto, como blocos de verdade que caem em volta. */
+	private static void cratera(ServerPlayer p, ServerLevel nivel, Vec3 c, double raio) {
+		int r = (int) Math.ceil(raio);
+		double g1 = p.getRandom().nextDouble() * 6, g2 = p.getRandom().nextDouble() * 6;
+		BlockPos meio = BlockPos.containing(c);
+		int voando = 0;
+		for (BlockPos q : BlockPos.betweenClosed(meio.offset(-r, -r, -r), meio.offset(r, r, r))) {
+			Vec3 d = Vec3.atCenterOf(q).subtract(c);
+			double ang = Math.atan2(d.z, d.x), borda = raio * (0.86 + 0.1 * Math.sin(ang * 3 + g1) + 0.06 * Math.sin(ang * 7 + g2));
+			double dist = Math.sqrt(d.x * d.x + d.y * d.y * 1.4 + d.z * d.z);
+			if (dist > borda || !nivel.isLoaded(q)) continue;
+			BlockPos pos = q.immutable();
+			if (!quebravel(p, nivel, pos, 60)) continue;
+			BlockState b = nivel.getBlockState(pos);
+			if (voando < 14 && dist > borda * 0.55 && p.getRandom().nextInt(16) == 0 && b.getFluidState().isEmpty() && b.isCollisionShapeFullBlock(nivel, pos)) {
+				voando++;
+				FallingBlockEntity pedra = FallingBlockEntity.fall(nivel, pos, b);
+				pedra.disableDrop();
+				lancar(pedra, new Vec3(d.x / raio * 0.7, 0.7 + p.getRandom().nextDouble() * 0.7, d.z / raio * 0.7));
+			} else {
+				nivel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			}
+		}
+	}
+
 	/** Altura do primeiro bloco sólido abaixo de um ponto, ou NaN. */
 	private static double solo(ServerLevel nivel, Vec3 q, int abaixo) {
 		for (int k = 0; k <= abaixo; k++) {
@@ -621,8 +647,9 @@ final class Jujutsu {
 		double[] altura = new double[MUNDO_ALCANCE + 1];
 		for (int f = 0; f <= MUNDO_ALCANCE; f++) altura[f] = solo(nivel, de.add(eixo.scale(f)).add(0, 3, 0), 28);
 		Set<LivingEntity> atingidos = new HashSet<>();
+		int[] passo = {0};
 		Conjurador.agendar(p, 0, t -> {
-			double a = t * MUNDO_PASSO, b = a + MUNDO_PASSO;
+			double a = passo[0]++ * MUNDO_PASSO, b = a + MUNDO_PASSO;
 			Vec3 m = de.add(dir.scale(a + MUNDO_PASSO * 0.5));
 			for (LivingEntity e : Conjurador.alvos(p, new AABB(m, m).inflate(10 + b * 0.42))) {
 				Vec3 rel = e.getBoundingBox().getCenter().subtract(de);
@@ -646,9 +673,9 @@ final class Jujutsu {
 				for (double x = -meia; x <= meia; x++) for (int n = -1; n <= 1; n++) abrirBloco(p, nivel, de.add(dir.scale(f)).add(lado.scale(x)).add(normal.scale(n)));
 				double y = altura[f];
 				if (Double.isNaN(y)) continue;
-				double larg = (1.5 + Math.min(5, f * 0.09)) * (0.8 + p.getRandom().nextDouble() * 0.4), fundo = 4 + Math.min(10, f * 0.16);
+				double larg = (2 + Math.min(6, f * 0.12)) * (0.85 + p.getRandom().nextDouble() * 0.3), fundo = 5 + Math.min(11, f * 0.18);
 				Vec3 c = de.add(eixo.scale(f));
-				for (double x = -larg; x <= larg; x++) {
+				for (double x = -larg; x <= larg; x += 0.7) {
 					double desce = fundo * Math.sqrt(Math.max(0, 1 - x * x / (larg * larg)));
 					for (double d = -3; d <= desce; d++) abrirBloco(p, nivel, new Vec3(c.x + plano.x * x, y - 0.5 - d, c.z + plano.z * x));
 				}
@@ -669,10 +696,7 @@ final class Jujutsu {
 				Conjurador.ferir(p, e, 60 * poder);
 				lancar(e, new Vec3(0, 1.1, 0));
 			}
-			if (destroi) for (int i = 0; i < 90; i++) {
-				Vec3 q = new Vec3(p.getRandom().nextGaussian() * 3.4, -Math.abs(p.getRandom().nextGaussian()) * 2.2, p.getRandom().nextGaussian() * 3.4);
-				abrirBloco(p, nivel, c.add(q));
-			}
+			if (destroi) cratera(p, nivel, c.add(0, -1, 0), 5.5 + Math.min(4, f * 0.07));
 			return false;
 		});
 	}

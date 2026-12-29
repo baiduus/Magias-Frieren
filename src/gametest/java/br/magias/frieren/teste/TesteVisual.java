@@ -166,7 +166,14 @@ public class TesteVisual implements FabricClientGameTest {
 		}
 		c.waitTicks(60);
 		foto("w_185");
-		exigir(ar(0, -46, 30) && ar(0, -47, 47) && ar(0, -48, 90), "o abismo deveria ter aberto");
+		cmd("tp @p -26 -24 -8 -35 32");
+		c.waitTicks(10);
+		c.runOnClient(mc -> mc.options.setCameraType(CameraType.FIRST_PERSON));
+		cmd("execute as @p at @s run setblock ~ ~-1 ~ barrier");
+		cmd("tp @p -26 -24 -8 -35 32");
+		c.waitTicks(25);
+		foto("w_alto");
+		exigir(ar(0, -46, 5) && ar(0, -46, 30) && ar(0, -47, 47) && ar(0, -48, 90), "o abismo deveria ter aberto");
 		exigir(!ar(0, -44, 16), "o baú deveria ter sobrado");
 		exigir(!ar(38, -46, 30), "longe do corte o chão deveria continuar inteiro");
 		exigir(!c.computeOnClient(mc -> Anexos.tem(mc.player, Anexos.CENA)), "a cena do Corte do Mundo deveria soltar o jogador");

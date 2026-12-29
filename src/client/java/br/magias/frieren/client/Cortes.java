@@ -435,7 +435,7 @@ final class Cortes {
 
 		/** Meia largura do abismo a uma distância. */
 		private double boca(int i) {
-			return (1.5 + Math.min(5, i * 2 * 0.09)) * torto[i];
+			return (2.2 + Math.min(6.5, i * 2 * 0.12)) * torto[i];
 		}
 
 		@Override
