@@ -18,10 +18,11 @@ jobs:
       - name: Compilar
         run: set -o pipefail; ./gradlew build 2>&1 | tee saida/compilar.txt
       - name: Jogar e tirar fotos
+        timeout-minutes: 15
         run: |
           set -o pipefail
-          sudo apt-get update -q >/dev/null; sudo apt-get install -yq xvfb libgl1-mesa-dri imagemagick >/dev/null
-          xvfb-run -a -s "-screen 0 1280x720x24" ./gradlew runClientGameTest 2>&1 | tee saida/teste.txt
+          sudo apt-get update -q >/dev/null; sudo apt-get install -yq xvfb mesa-vulkan-drivers libgl1-mesa-dri libglx-mesa0 imagemagick >/dev/null
+          xvfb-run -a -s "-screen 0 1280x720x24 +extension GLX +render -noreset" ./gradlew runClientGameTest 2>&1 | tee saida/teste.txt
       - name: Guardar resultado
         if: always()
         run: |

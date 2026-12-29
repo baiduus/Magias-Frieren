@@ -9,6 +9,8 @@ repositories {
 
 loom {
 	splitEnvironmentSourceSets()
+	// Só para os testes em máquina sem placa de vídeo
+	if (System.getenv('CI')) runs { configureEach { vmArg '-Drenderpearl.vulkan.allowcpudevice=true' } }
 	mods { "magiasfrieren" { sourceSet sourceSets.main; sourceSet sourceSets.client } }
 }
 
