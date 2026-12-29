@@ -14,6 +14,7 @@ import net.minecraft.client.CameraType;
 /** Joga de verdade: usa cada magia, tira capturas de tela e confere os resultados. */
 @SuppressWarnings("UnstableApiUsage")
 public class TesteVisual implements FabricClientGameTest {
+	private static final boolean DIAGNOSTICO = true;
 	private ClientGameTestContext c;
 	private TestSingleplayerContext s;
 
@@ -162,6 +163,117 @@ public class TesteVisual implements FabricClientGameTest {
 		return c.computeOnClient(mc -> Anexos.dados(mc.player).mana());
 	}
 
+	// ------------------------------------------------------------------ medidor de tremedeira
+
+	private static final java.util.List<double[]> QUADROS = new java.util.ArrayList<>();
+	private static final String[] CANAIS = {"tick", "x", "y", "z", "corpo", "cabeca", "olharX", "camYaw", "camPitch", "camX", "camY", "camZ", "tremor", "estado",
+			"voo.lean", "voo.y", "voo.braco", "mag.braco", "mag.torso", "mag.cabeca", "mag.perna"};
+	private static boolean gravando;
+
+	private static double osso(net.minecraft.world.entity.player.Player p, String camada, String nome, boolean posicao, float pt) {
+		var l = com.zigythebird.playeranim.api.PlayerAnimationAccess.getPlayerAnimationLayer(p, br.magias.frieren.MagiasFrieren.id(camada));
+		if (l == null || !l.isActive()) return 0;
+		var o = new com.zigythebird.playeranimcore.bones.PlayerAnimBone(nome);
+		l.get3DTransform(o);
+		return posicao ? o.position.y : Math.toDegrees(o.rotation.x);
+	}
+
+	private static void ligarMedidor() {
+		net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents.COLLECT_SUBMITS.register(ctx -> {
+			var mc = net.minecraft.client.Minecraft.getInstance();
+			var p = mc.player;
+			if (!gravando || p == null) return;
+			float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+			var o = p.getPosition(pt);
+			var cam = ctx.levelState().cameraRenderState;
+			QUADROS.add(new double[] {p.tickCount + pt, o.x, o.y, o.z, net.minecraft.util.Mth.rotLerp(pt, p.yBodyRotO, p.yBodyRot), net.minecraft.util.Mth.rotLerp(pt, p.yHeadRotO, p.yHeadRot), p.getViewXRot(pt),
+					cam.yRot, cam.xRot, cam.pos.x, cam.pos.y, cam.pos.z, br.magias.frieren.client.Tremor.angulo(0), p.getAttachedOrElse(Anexos.ESTADO, 0),
+					osso(p, "camada_voo", "body", false, pt), osso(p, "camada_voo", "body", true, pt), osso(p, "camada_voo", "right_arm", false, pt),
+					osso(p, "camada_magia", "right_arm", false, pt), osso(p, "camada_magia", "torso", false, pt), osso(p, "camada_magia", "head", false, pt), osso(p, "camada_magia", "right_leg", false, pt)});
+		});
+	}
+
+	/** Conta as idas e voltas de cada canal, em janelas de 20 ticks: um corpo parado não pode ficar mudando de sentido. */
+	private static void relatorio(String nome) {
+		System.out.println("MEDIDA " + nome + " quadros=" + QUADROS.size());
+		if (QUADROS.isEmpty()) return;
+		double t0 = QUADROS.getFirst()[0];
+		for (int k = 1; k < CANAIS.length; k++) {
+			StringBuilder b = new StringBuilder();
+			int j = 0;
+			while (j < QUADROS.size()) {
+				double ini = QUADROS.get(j)[0], soma = 0, ant = 0, min = 1e9, max = -1e9;
+				int voltas = 0;
+				for (; j < QUADROS.size() && QUADROS.get(j)[0] < ini + 20; j++) {
+					double v = QUADROS.get(j)[k];
+					min = Math.min(min, v);
+					max = Math.max(max, v);
+					if (j > 0) {
+						double d = v - QUADROS.get(j - 1)[k];
+						if (Math.abs(d) > 0.004) {
+							if (d * ant < 0) {
+								voltas++;
+								soma += Math.abs(d);
+							}
+							ant = d;
+						}
+					}
+				}
+				if (voltas > 3) b.append(String.format(java.util.Locale.ROOT, " [%d: %dx soma %.2f faixa %.2f]", Math.round(ini - t0), voltas, soma, max - min));
+			}
+			if (!b.isEmpty()) System.out.println("MEDIDA " + nome + " " + CANAIS[k] + b);
+		}
+	}
+
+	private void medir(String nome, boolean voando, boolean infinito, boolean inimigos, boolean mouse, boolean criativo) {
+		preparar(0, 4);
+		cmd("gamemode " + (criativo ? "creative" : "survival") + " @p");
+		if (inimigos) for (int i = 0; i < 6; i++) cmd("summon zombie " + (i - 3) + " -60 " + (2 + i % 2) + " {PersistenceRequired:1b}");
+		if (infinito) c.getInput().pressKey(InputConstants.KEY_C);
+		if (voando) {
+			c.getInput().pressKey(InputConstants.KEY_G);
+			c.waitTicks(4);
+			c.getInput().holdKeyFor(o -> o.keyJump, 14);
+			c.waitTicks(20);
+		}
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.VAZIO.ordinal())));
+		c.waitTicks(4);
+		c.runOnClient(mc -> {
+			QUADROS.clear();
+			gravando = true;
+		});
+		c.getInput().pressKey(InputConstants.KEY_X);
+		for (int t = 0; t < 372; t++) {
+			if (mouse) {
+				double g = Math.sin(t * 0.7) * 14;
+				c.runOnClient(mc -> mc.player.turn(g, g * 0.3));
+			}
+			c.waitTicks(1);
+			if (t == 90 || t == 200 || t == 170) foto("t_" + nome + "_" + t);
+		}
+		c.runOnClient(mc -> {
+			gravando = false;
+			relatorio(nome);
+		});
+		c.waitTicks(20);
+		if (infinito) c.getInput().pressKey(InputConstants.KEY_C);
+		if (voando && c.computeOnClient(mc -> Anexos.tem(mc.player, Anexos.VOANDO))) c.getInput().pressKey(InputConstants.KEY_G);
+		c.waitTicks(20);
+	}
+
+	private void diagnostico() {
+		c.runOnClient(mc -> ligarMedidor());
+		cmd("clear @p");
+		estilo(Magia.ILIMITADO);
+		camera(CameraType.THIRD_PERSON_BACK);
+		medir("parado", false, false, false, false, false);
+		medir("infinito", false, true, false, false, false);
+		medir("inimigos", false, true, true, false, false);
+		medir("mouse", false, false, false, true, false);
+		medir("voando", true, false, false, false, false);
+		medir("criativo", true, true, false, false, true);
+	}
+
 	@Override
 	public void runTest(ClientGameTestContext ctx) {
 		c = ctx;
@@ -179,6 +291,10 @@ public class TesteVisual implements FabricClientGameTest {
 			preparar(0, 4);
 			mundo.getConnection().waitForChunksRender();
 			c.waitTicks(20);
+			if (DIAGNOSTICO) {
+				diagnostico();
+				return;
+			}
 			foto("a_primeira_pessoa");
 			camera(CameraType.THIRD_PERSON_FRONT);
 			c.waitTicks(3);
