@@ -153,7 +153,7 @@ final class EfeitosJujutsu {
 				double y = Math.toRadians(e.getViewYRot(pt));
 				Vec3 f = new Vec3(-Math.sin(y), 0, Math.cos(y));
 				float q = Pincel.suave(t / m.preparo) * some(t, m.preparo, vida);
-				silhueta(p, pes.subtract(f.scale(1.5)), new Vec3(-f.z, 0, f.x), m, (m == Magia.COLOSSO ? 3.4 : 2.1) * (0.6 + 0.4 * q), 0.9f * q, t);
+				silhueta(p, pes.subtract(f.scale(1.5)), new Vec3(-f.z, 0, f.x), m, m == Magia.COLOSSO ? 2.5 : 1.55, q, t, false);
 			}
 		}
 
@@ -188,6 +188,11 @@ final class EfeitosJujutsu {
 				}
 				case VERMELHO -> orbe(p, olho.add(olhar.scale(fp ? 1.6 : 1.15)).add(lado.scale(0.3)).add(0, -0.25, 0), 0.1 + 0.16 * q, 0xFF2A2A, 0xFFB8A0, a, -t * 1.6f, 6, 3.2 * (1 - q));
 				default -> {
+					if (m.estilo == Magia.SOMBRAS) {
+						double y = Math.toRadians(e.getViewYRot(pt));
+						Vec3 f = new Vec3(-Math.sin(y), 0, Math.cos(y));
+						silhueta(p, pes.subtract(f.scale(1.45)), new Vec3(-f.z, 0, f.x), m, m == Magia.COLOSSO ? 2.5 : 1.55, Pincel.suave(t / m.preparo) * some(t, m.preparo, vida), t, true);
+					}
 					// Aura de energia subindo pelo corpo
 					for (int i = 0; i < 9; i++) {
 						double g = i * Math.TAU / 9 + t * 0.1;
@@ -201,24 +206,34 @@ final class EfeitosJujutsu {
 		}
 	}
 
-	private static final double[][] LOBO = {{-.5, .7, .5, .7, .36, 1.35, -.36, 1.35}, {-.36, 1.35, .36, 1.35, .3, 1.75, -.3, 1.75}, {-.36, 1.7, -.1, 1.7, -.3, 2.3, -.34, 2.25}, {.1, 1.7, .36, 1.7, .34, 2.25, .3, 2.3},
-			{-.2, .35, .2, .35, .34, .8, -.34, .8}, {-.95, 0, .95, 0, .5, .8, -.5, .8}};
+	private static final double[][] LOBO = {{-1.3, 0, 1.3, 0, .7, 1.0, -.7, 1.0}, {-.62, .8, .62, .8, .52, 1.62, -.52, 1.62}, {-.95, 1.0, -.45, .7, -.4, 1.5, -.62, 1.45}, {.45, .7, .95, 1.0, .62, 1.45, .4, 1.5},
+			{-.8, .65, -.3, .55, -.35, 1.1, -.6, 1.05}, {.3, .55, .8, .65, .6, 1.05, .35, 1.1}, {-.54, 1.5, -.12, 1.58, -.46, 2.25, -.5, 2.2}, {.12, 1.58, .54, 1.5, .5, 2.2, .46, 2.25}, {-.24, .55, .24, .55, .3, 1, -.3, 1}};
 	private static final double[][] AVE = {{-.22, .7, .22, .7, .2, 1.7, -.2, 1.7}, {-.14, 1.65, .14, 1.65, .05, 2.15, -.12, 2.05}, {.15, 1.6, .15, 1.05, 1.2, 1.6, 1.1, 2.1}, {-.15, 1.6, -.15, 1.05, -1.2, 1.6, -1.1, 2.1},
 			{1.1, 2.1, 1.2, 1.6, 2.0, 1.75, 2.05, 1.8}, {-1.1, 2.1, -1.2, 1.6, -2.0, 1.75, -2.05, 1.8}, {-.2, .75, .2, .75, .42, .1, -.42, .1}};
 	private static final double[][] GIGANTE = {{-.62, .75, .62, .75, .95, 1.6, -.95, 1.6}, {-.26, 1.55, .26, 1.55, .24, 2.05, -.24, 2.05}, {-.2, 2, -.06, 2, -.3, 2.5, -.36, 2.45}, {.06, 2, .2, 2, .36, 2.45, .3, 2.5},
 			{-.95, 1.6, -.7, 1.5, -1.0, .5, -1.35, .55}, {.7, 1.5, .95, 1.6, 1.35, .55, 1.0, .5}, {-.55, .8, -.08, .8, -.14, 0, -.62, 0}, {.08, .8, .55, .8, .62, 0, .14, 0}};
 
 	/** Recorte escuro da criatura invocada, com olhos acesos. */
-	private static void silhueta(Pincel p, Vec3 o, Vec3 l, Magia m, double esc, float a, float t) {
+	private static void silhueta(Pincel p, Vec3 o, Vec3 l, Magia m, double esc, float a, float t, boolean olhos) {
 		double[][] forma = m == Magia.LOBOS ? LOBO : m == Magia.AVE ? AVE : m == Magia.COLOSSO ? GIGANTE : null;
 		if (forma == null || a <= 0.02f) return;
-		int cor = Pincel.cor(PRETO, a);
+		if (olhos) {
+			double y = m == Magia.LOBOS ? 1.22 : m == Magia.AVE ? 1.95 : 1.82, x = m == Magia.LOBOS ? 0.26 : 0.1;
+			for (int s = -1; s <= 1; s += 2) {
+				Vec3 q = o.add(l.scale(s * x * esc)).add(0, y * esc * a, 0);
+				p.fita(q.subtract(l.scale(s * 0.09 * esc)), q.add(l.scale(s * 0.10 * esc)).add(0, 0.06 * esc, 0), 0.05 * esc, 0.02, m == Magia.LOBOS ? 0xFF4A4A : m.cor, a, a);
+				p.brilho(q, 0.2 * esc, m.cor, a * 0.4f);
+			}
+			return;
+		}
+		// Sobe do chão em vez de aparecer transparente, para as partes não se sobreporem
+		int cor = Pincel.cor(PRETO, 1);
 		double bate = m == Magia.AVE ? Math.sin(t * 0.6) * 0.3 : 0;
 		for (double[] q : forma) {
 			Vec3[] v = new Vec3[4];
 			for (int i = 0; i < 4; i++) {
 				double x = q[i * 2], y = q[i * 2 + 1] + Math.abs(x) * bate + Math.sin(t * 0.35 + x * 3) * 0.03;
-				v[i] = o.add(l.scale(x * esc)).add(0, y * esc, 0);
+				v[i] = o.add(l.scale(x * esc)).add(0, y * esc * a, 0);
 			}
 			p.quad(v[0], cor, v[1], cor, v[2], cor, v[3], cor);
 		}

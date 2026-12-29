@@ -304,18 +304,12 @@ final class Efeitos {
 			// Os três círculos por onde o fogo passa, cada um maior e girando ao contrário do anterior
 			for (int k = 0; k < 3; k++) {
 				float nasce = Pincel.suave((t + 6 - k * 2) / 7);
-				p.circulo(o.add(d.scale(k * 1.15)), d, (0.95 + k * 0.55) * nasce, k == 1 ? 0xB26BFF : 0xFFC060, a * 0.9f, t * (k % 2 == 0 ? 0.13 : -0.17), nasce, 77 + k);
+				p.circulo(o.add(d.scale(k * 1.15)), d, (0.95 + k * 0.55) * nasce, k == 1 ? 0xB26BFF : 0xFFA030, a * 0.6f, t * (k % 2 == 0 ? 0.13 : -0.17), nasce, 77 + k);
 			}
 			Vec3 fim = o.add(d.scale(comp));
-			p.fita(o, fim, 0.5, 2.3, 0xFF9A2E, a * 0.6f, a * 0.35f);
-			p.fita(o, fim, 0.2, 0.9, 0xFFF3C4, a, a * 0.45f);
-			for (int i = 0; i < 42; i++) {
-				double f = (i * 0.6180339 + t * 0.075) % 1;
-				double g = i * 2.39996 + t * 0.22;
-				double r = 0.22 + f * 1.9;
-				Vec3 lado = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
-				Fogo.labareda(p, o.add(d.scale(comp * f)).add(lado.scale(r * 0.6)), d.add(lado.scale(0.32)).normalize(), 1.6 + f * 3, 0.2 + f * 0.6, t, i, Fogo.MAGO, a * (float) Math.min(1, 1.5 - f));
-			}
+			p.fita(o, fim, 0.3, 1.5, 0xFF7A18, a * 0.45f, a * 0.25f);
+			p.fita(o, fim, 0.1, 0.4, 0xFFE9A0, a * 0.8f, a * 0.3f);
+			chamas(p, o, d, b, comp, t, a * 0.5f, false);
 			// Duas fitas de mana trançadas em volta do jato
 			for (int k = 0; k < 2; k++) {
 				Vec3 antes = null;
@@ -330,15 +324,41 @@ final class Efeitos {
 				double f = (t * 0.07 + k / 3.0) % 1;
 				p.anel(o.add(d.scale(comp * f)), b[0], b[1], 0.8 + f * 2.2, 1.05 + f * 2.4, 0xFFD890, a * 0.5f * (float) (1 - f), 0, 0, Math.TAU);
 			}
-			// Flor de fogo no ponto de impacto
-			double abre = bateu || t > DURA ? 1 : 0.45;
-			for (int i = 0; i < 12; i++) {
-				double g = i * Math.TAU / 12 + t * 0.05;
+			p.brilho(fim, 2.4, 0xFF8A2A, a * 0.4f);
+			p.brilho(o, 0.5, 0xFFF0C0, a * 0.8f);
+		}
+
+		@Override
+		void sombra(Pincel p, float t, float pt) {
+			Entity e = entidade(dono);
+			if (e == null) return;
+			Vec3 d = e.getViewVector(pt);
+			Vec3 o = e.getEyePosition(pt).add(d.scale(1.6)).add(0, -0.12, 0);
+			chamas(p, o, d, Pincel.base(d), alcanceAntes + (alcance - alcanceAntes) * pt, t, some(t, DURA, vida) * (primeiraPessoa(e) ? 0.45f : 0.85f), true);
+		}
+
+		/** O corpo do jato e a flor de fogo onde ele bate. */
+		private void chamas(Pincel p, Vec3 o, Vec3 d, Vec3[] b, double comp, float t, float a, boolean corpo) {
+			for (int i = 0; i < 52; i++) {
+				double f = (i * 0.6180339 + t * 0.075) % 1;
+				double g = i * 2.39996 + t * 0.22;
 				Vec3 lado = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
-				Fogo.labareda(p, fim, lado.subtract(d.scale(0.35 + 0.25 * (i % 2))).normalize(), (2.6 + (i % 2) * 1.1) * abre, 0.8, t, i + 50, Fogo.MAGO, a);
+				Vec3 q = o.add(d.scale(comp * f)).add(lado.scale((0.2 + f * 2.3) * 0.6));
+				Vec3 dir = d.add(lado.scale(0.36)).normalize();
+				float ai = a * (float) Math.min(1, 1.5 - f);
+				if (corpo) Fogo.corpo(p, q, dir, 1.8 + f * 3.4, 0.22 + f * 0.62, t, i, Fogo.MAGO, ai);
+				else Fogo.labareda(p, q, dir, 1.8 + f * 3.4, 0.2 + f * 0.5, t, i, Fogo.MAGO, ai);
 			}
-			p.brilho(fim, 2.4 * abre, 0xFFB24A, a * 0.6f);
-			p.brilho(o, 0.7, 0xFFFFFF, a);
+			Vec3 fim = o.add(d.scale(comp));
+			double abre = bateu || t > DURA ? 1 : 0.5;
+			for (int i = 0; i < 16; i++) {
+				double g = i * Math.TAU / 16 + t * 0.05;
+				Vec3 lado = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+				Vec3 dir = lado.subtract(d.scale(0.35 + 0.25 * (i % 2))).normalize();
+				double c = (4 + (i % 2) * 1.8) * abre;
+				if (corpo) Fogo.corpo(p, fim, dir, c, 0.95, t, i + 60, Fogo.MAGO, a);
+				else Fogo.labareda(p, fim, dir, c, 0.8, t, i + 60, Fogo.MAGO, a);
+			}
 		}
 	}
 

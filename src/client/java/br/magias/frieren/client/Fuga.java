@@ -70,9 +70,8 @@ final class Fuga {
 			}
 			for (int i = 0; i < (idade < PALMAS ? 1 : 3); i++) {
 				double a = r.nextDouble() * Math.TAU, d = 0.8 + r.nextDouble() * 2.2;
-				n.addParticle(r.nextInt(3) == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, pes.x + Math.cos(a) * d, pes.y + 0.1, pes.z + Math.sin(a) * d, 0, 0.05 + r.nextDouble() * 0.07, 0);
+				n.addParticle(ParticleTypes.SMALL_FLAME, pes.x + Math.cos(a) * d, pes.y + 0.1, pes.z + Math.sin(a) * d, 0, 0.05 + r.nextDouble() * 0.07, 0);
 			}
-			if (idade % 4 == 0) n.addParticle(ParticleTypes.LARGE_SMOKE, pes.x + r.nextGaussian() * 1.5, pes.y + 0.2, pes.z + r.nextGaussian() * 1.5, 0, 0.07, 0);
 		}
 
 		@Override
@@ -122,7 +121,7 @@ final class Fuga {
 					double c2 = Math.min(1, ciclo + 0.1), r1 = 2.6 * (1 - c2) * (1 - c2) + 0.05, g1 = i * Math.TAU / 12 + c2 * 4.2;
 					Vec3 q1 = centro.add(l.scale(Math.cos(g1) * r1)).add(0, Math.sin(g1) * r1 * 0.7, 0).add(f.scale(0.25 * r1));
 					float ai = (float) Math.sin(ciclo * Math.PI) * a * puxa * fase(t, 2, 14);
-					p.fita(q0, q1, 0.02, 0.075, 0xFF5A14, 0, ai);
+					p.fita(q0, q1, 0.01, 0.045, 0xFF5A14, 0, ai);
 					p.fita(q0, q1, 0.005, 0.02, 0xFFE0A0, 0, ai);
 				}
 				if (abre > 0.02f) {
@@ -304,7 +303,14 @@ final class Fuga {
 			float a = some(t, FIM, vida);
 			p.disco(c.add(0, 0.04, 0), X, Z, raio * 1.35 * fase(t, 0, 90), 0x0C0201, 0.9f * a, 0);
 			if (t < ESFERA) {
-				p.brilho(c.add(0, esfera(t) * 0.75, 0), esfera(t) * 1.7, 0x140201, 0.75f);
+				double r = esfera(t);
+				Vec3 o = c.add(0, r * 0.75, 0);
+				p.brilho(o, r * 1.9, 0x140201, 0.8f);
+				for (int i = 0; i < 30; i++) {
+					double el = Math.asin(1 - 2 * (i + 0.5) / 30), g = i * 2.39996 - t * 0.04;
+					Vec3 d = new Vec3(Math.cos(g) * Math.cos(el), Math.sin(el), Math.sin(g) * Math.cos(el));
+					Fogo.corpo(p, o.add(d.scale(r * 0.7)), d.add(d.cross(CIMA).scale(0.9)).add(0, 0.6, 0).normalize(), r * 1.2, r * 0.26, t, i + 30, Fogo.FUGA, 0.85f);
+				}
 				return;
 			}
 			float col = fase(t, ESFERA, ESFERA + 8) * some(t, RECUO, FIM);
@@ -312,6 +318,13 @@ final class Fuga {
 				double g = i * Math.TAU / 14 + t * 0.012;
 				double r = raio * (0.5 + 0.45 * col);
 				Fogo.fumaca(p, c.add(Math.cos(g) * r, 0, Math.sin(g) * r), new Vec3(Math.cos(g) * 0.12, 1, Math.sin(g) * 0.12).normalize(), 46 * fase(t, ESFERA, ESFERA + 26), 3.4, t, i, 0.5f * a * Math.max(col, 0.35f));
+			}
+			double r = raio * (0.12 + 0.88 * some(t, RECUO, FIM)), alto = 64 * Pincel.suave((t - ESFERA) / 16);
+			for (int i = 0; i < 40; i++) {
+				double sobe = (t * (0.02 + 0.01 * acaso(i, 13)) + acaso(i, 14)) % 1;
+				double g = i * 2.39996 + t * 0.09 + sobe * 3;
+				Vec3 radial = new Vec3(Math.cos(g), 0, Math.sin(g)), giro = new Vec3(-Math.sin(g), 0, Math.cos(g));
+				Fogo.corpo(p, c.add(radial.scale(r * 0.95)).add(0, sobe * alto * 0.8, 0), giro.scale(0.5).add(radial.scale(0.25)).add(0, 1.1, 0).normalize(), 9 + 6 * acaso(i, 15), r * 0.26, t, i + 90, Fogo.FUGA, 0.85f * col * (float) Math.min(1, (1 - sobe) * 1.6));
 			}
 		}
 

@@ -29,9 +29,9 @@ public final class Cinematica {
 	static final Plano[] SANTUARIO = {
 			new Plano(0, 18, 3.4, 1.5, 1.35, 0), new Plano(30, 6, 1.9, 1.5, 1.45, 0), new Plano(58, 0, 1.35, 1.35, 1.35, 0),
 			new Plano(58, 0, 1.0, 1.6, 1.6, 0), new Plano(63, 0, 2.6, 1.3, 1.3, 0), new Plano(84, -24, 4.6, 0.7, 1.4, 0), new Plano(111, -34, 6, 0.5, 1.6, 0),
-			new Plano(111, 14, 9, 0.45, 2.4, -2), new Plano(165, -10, 12, 1.4, 4.4, -5), new Plano(212, -4, 14, 2.6, 5, -6),
+			new Plano(111, 14, 8, 2.9, 2.6, -3), new Plano(165, -10, 13, 3.4, 4.8, -6), new Plano(212, -4, 17, 4.2, 6, -8),
 			new Plano(212, 22, 2.0, 1.75, 1.5, 0), new Plano(235, 8, 1.5, 1.45, 1.5, 0),
-			new Plano(235, 6, 5, 1.0, 2.4, -2), new Plano(249, 0, 17, 4, 4.6, -6)};
+			new Plano(235, 6, 6, 2.6, 2.8, -2), new Plano(262, 0, 19, 5, 6, -8)};
 	static final Plano[] VAZIO = {
 			new Plano(0, -30, 2.8, 1.5, 1.45, 0), new Plano(38, -6, 1.5, 1.6, 1.6, 0),
 			new Plano(38, 40, 1.15, 1.62, 1.6, 0), new Plano(70, 14, 1.3, 1.6, 1.6, 0), new Plano(104, 0, 2.2, 1.35, 1.45, 0),
@@ -40,7 +40,7 @@ public final class Cinematica {
 	static final Plano[] JARDIM = {
 			new Plano(0, 24, 3, 1.1, 1.2, 0), new Plano(9, 12, 2.2, 1.0, 1.2, 0), new Plano(44, -8, 1.5, 1.15, 1.25, 0),
 			new Plano(44, -30, 1.2, 0.7, 1.35, 0), new Plano(60, -20, 1.5, 0.45, 1.35, 0),
-			new Plano(60, -8, 4, 0.7, 1.6, 0), new Plano(73, 0, 11, 2.2, 2.8, 0)};
+			new Plano(60, -8, 4, 2.4, 1.8, 0), new Plano(88, 0, 12, 4, 3.4, 0)};
 	/** Órbita, distâncias e alturas do Fuga do Yas, no Herois_baiduu. */
 	static final Plano[] FUGA = {
 			new Plano(0, -18, 1.75, 1.74, 1.5, 0), new Plano(24, 0, 1.8, 1.6, 1.35, 0.1), new Plano(48, 0, 1.55, 1.38, 1.25, 0.3),

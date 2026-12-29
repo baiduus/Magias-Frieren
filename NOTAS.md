@@ -31,6 +31,19 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 - **Dez Sombras:** Lobos, Ave do Trovão, Mergulho, Colosso e o domínio Jardim das Sombras
 - **Todos:** Punho Divergente e Investida
 
+**Cenas longas:** nas expansões e no Fuga você fica parado e protegido até o golpe sair. **Shift** pula a câmera de cinema, sem cancelar a técnica.
+
+| Cena | Abre em | Dura |
+|---|---|---|
+| Vazio Ilimitado | 7,4 s | 18 s |
+| Santuário Malevolente | 11,8 s | 22 s |
+| Jardim das Sombras | 3 s | 13 s |
+| Fuga | dispara em 10 s | coluna por mais 15 s |
+
+## Trocar os sons
+
+As trilhas `dominio.santuario`, `dominio.vazio`, `dominio.jardim`, `fuga.carga`, `fuga.solta` e `fuga.fim` podem ser trocadas por um pacote seu com o espaço de nomes `magiasfrieren_pessoal`. Se ele existir, toca no lugar.
+
 ## Comandos
 
 - `/magias nivel 25` sobe o nível, para testar rápido

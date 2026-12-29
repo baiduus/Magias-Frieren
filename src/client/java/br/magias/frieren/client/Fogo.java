@@ -9,7 +9,7 @@ final class Fogo {
 	}
 
 	/** Fogo de cajado: dourado, com ponta violeta de mana. */
-	static final Paleta MAGO = new Paleta(0xFFF8DC, 0xFFB23C, 0xB04CFF);
+	static final Paleta MAGO = new Paleta(0xFFE9A0, 0xFF9A22, 0xA63CFF);
 	/** Fogo do Fuga: brasa, sangue e preto. */
 	static final Paleta FUGA = new Paleta(0xFFE7A0, 0xFF5A12, 0xA80A06);
 
@@ -44,7 +44,22 @@ final class Fogo {
 	}
 
 	private static double perfil(double f) {
-		return (0.55 + 1.1 * Math.sin(Math.min(1, f * 1.5 + 0.12) * Math.PI) * 0.6) * (1 - f * f) + 0.01;
+		return 1.05 * Math.sin(Math.PI * Math.pow(f, 0.55)) + 0.02;
+	}
+
+	/** A mesma labareda em cor cheia, por baixo da luz: é o que dá cor ao fogo de dia. */
+	static void corpo(Pincel p, Vec3 base, Vec3 dir, double comp, double larg, float t, int s, Paleta c, float a) {
+		if (a <= 0.02f || comp <= 0.02) return;
+		int n = 6;
+		Vec3[] b = Pincel.base(dir);
+		double vivo = comp * (0.82 + 0.18 * Math.sin(t * 0.9 + s * 2.1));
+		Vec3 antes = base;
+		for (int i = 1; i <= n; i++) {
+			double f0 = (i - 1.0) / n, f1 = (double) i / n;
+			Vec3 q = espinha(base, dir, b, vivo, larg * 1.5, t, s, f1);
+			p.fita(antes, q, larg * perfil(f0) * 1.25, larg * perfil(f1) * 1.25, Pincel.misturar(c.corpo, c.ponta, (float) f0), a, i == n ? 0 : a);
+			antes = q;
+		}
 	}
 
 	/** Fumaça escura, para o fogo não virar só um clarão. */

@@ -468,7 +468,12 @@ final class Jujutsu {
 			}
 			if (d.idade < abertura) {
 				// Quem está dentro sente a pressão enquanto o domínio se forma
-				if (d.idade % 10 == 0) for (LivingEntity e : Conjurador.alvos(p, new AABB(d.centro, d.centro).inflate(d.raio))) e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 3, false, false), p);
+				if (d.idade % 10 == 1) for (LivingEntity e : Conjurador.alvos(p, new AABB(d.centro, d.centro).inflate(d.raio))) e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 9, false, false), p);
+				// Quem está colado é empurrado para fora logo no começo da pose
+				if (d.idade == 2) for (LivingEntity e : Conjurador.alvos(p, p.getBoundingBox().inflate(5))) {
+					Vec3 rel = e.position().subtract(p.position()).multiply(1, 0, 1);
+					if (rel.lengthSqr() > 0.01) lancar(e, rel.normalize().scale(0.9).add(0, 0.3, 0));
+				}
 				return false;
 			}
 			if (d.tipo == Magia.JARDIM && (d.idade == abertura + 14 || d.idade == abertura + 105)) {

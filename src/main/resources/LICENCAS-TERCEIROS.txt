@@ -1,6 +1,6 @@
 Material de terceiros usado em Magias da Jornada
 
-1. Animações soco_1, soco_2, desmantelar e conjurar_corte: adaptadas de "Animation Overhaul", de Kelvin285,
+1. Animação conjurar_corte: adaptada de "Animation Overhaul", de Kelvin285,
    mantido por nvb-uy (https://github.com/nvb-uy/Animation_Overhaul). As animações daquele projeto são MIT.
    Tempo, dobra das juntas e direção do cajado foram refeitos aqui.
 2. Bendable Cuboids, de KosmX e ZigyTheBird (MIT), incluída dentro deste jar sem alterações.

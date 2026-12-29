@@ -208,7 +208,7 @@ public class TesteVisual implements FabricClientGameTest {
 			filmar(Magia.SALVA, 60, 4, 45, 5, 11, 14, 20);
 			filmar(Magia.CORTE, 50, 4, 25, 2, 4, 6, 9);
 			filmar(Magia.RAIO, 60, 4, 45, 4, 11, 15, 20);
-			filmar(Magia.CHAMAS, 60, 5, 60, 5, 10, 15, 20, 32, 44);
+			filmar(Magia.CHAMAS, 80, 9, 60, 5, 10, 15, 20, 32, 44);
 			filmar(Magia.FLORES, 40, 4, 50, 8, 16, 24, 34);
 			filmar(Magia.PASSO, 90, 5, 30, 2, 5);
 			lado(0, 0);
@@ -421,9 +421,9 @@ public class TesteVisual implements FabricClientGameTest {
 		}
 		lado(0, 0);
 		cmd("time set 12900");
-		filmar(Magia.LOBOS, 40, 5, 40, 6, 14, 20);
-		filmar(Magia.AVE, 30, 5, 40, 5, 10, 16);
-		filmar(Magia.COLOSSO, 30, 6, 50, 8, 22, 34, 42);
+		filmar(Magia.LOBOS, 20, 7, 40, 6, 14, 20);
+		filmar(Magia.AVE, 20, 8, 40, 5, 10, 16);
+		filmar(Magia.COLOSSO, 20, 10, 50, 8, 22, 34, 42);
 		filmar(Magia.INVESTIDA, 80, 5, 50, 2, 6, 10, 14);
 		tecnica(Magia.JARDIM, 60, 9, 20, 40, 58, 62, 68, 78, 95, 130, 168, 180, 220, 262, 270);
 		solto("jardim");

@@ -280,6 +280,13 @@ final class Dominio extends Efeito {
 				var cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
 				float perto = (float) Math.clamp((44 - cam.distanceTo(c)) / 10, 0, 1);
 				if (ceu * perto > 0.01f) cupula(p, 48, 0x0B0002, 0x4A060B, 0.86f * ceu * perto, 1, 0);
+				// Lua de sangue, desenhada antes do templo para ficar atrás dele
+				float lua = fase(t, SINO + 10, SOBE) * v;
+				Vec3 o = c.subtract(f.scale(40)).add(l.scale(13)).add(0, 23, 0);
+				p.brilho(o, 15, 0xC00C16, 0.45f * lua);
+				Vec3[] cara = Pincel.base(o.subtract(c).normalize());
+				p.disco(o, cara[0], cara[1], 5.4, 0xE8281C, lua, lua);
+				p.disco(o.add(0, 0.6, 0), cara[0], cara[1], 3.6, 0xFF6A50, 0.7f * lua, 0);
 				chao(p, raio * fase(t, SINO + 4, SOBE + 14), 0x1C0003, 0.86f * v, 0);
 				if (t > SOBE) templo(p, t, fase(t, SOBE, DE_PE) * v);
 			}
@@ -371,13 +378,6 @@ final class Dominio extends Efeito {
 		Vec3 lx = l.scale(esc), fx = f.scale(esc);
 		Vec3 b = c.subtract(f.scale(12)).add(l.scale(treme)).add(0, -17 * (1 - q), 0);
 		int pedra = 0x1B1216, claro = 0x35242A, osso = 0x9A8D7C, brasa = 0x6A0C14;
-		// Monte de crânios
-		Random g = new Random(8);
-		for (int i = 0; i < 34; i++) {
-			double a = Math.PI * (i / 33.0) ;
-			double d = 4.6 + g.nextDouble() * 1.9;
-			cranio(p, b, lx, fx, Math.cos(a) * d * 1.15, g.nextDouble() * 0.35, Math.sin(a) * d * 0.85, 0.34 + g.nextDouble() * 0.2, osso, esc);
-		}
 		for (int i = 0; i < 4; i++) caixa(p, b, lx, fx, 0, i * 0.5, 0, 5.6 - i * 0.6, 0.5, 3.9 - i * 0.45, i % 2 == 0 ? pedra : claro, esc);
 		for (int s = -1; s <= 1; s += 2) {
 			for (int k = 0; k < 3; k++) {
@@ -415,6 +415,13 @@ final class Dominio extends Efeito {
 		for (int k = -7; k <= 7; k++) {
 			Vec3 o = em(b, lx, fx, k * 0.76, 6.95 * esc, 4);
 			p.barra(o, o.add(0, -1.1 - 0.4 * Math.abs(k % 2), 0), 0.2, 0.01, osso, 1, 1);
+		}
+		// Monte de crânios
+		Random g = new Random(8);
+		for (int i = 0; i < 34; i++) {
+			double a = Math.PI * (0.06 + 0.88 * i / 33.0);
+			double d = 5.3 + g.nextDouble() * 1.5;
+			cranio(p, b, lx, fx, Math.cos(a) * d * 1.1, g.nextDouble() * 0.35, Math.sin(a) * d * 0.95, 0.34 + g.nextDouble() * 0.2, osso, esc);
 		}
 	}
 
@@ -489,12 +496,6 @@ final class Dominio extends Efeito {
 			}
 		}
 		if (t > SINO) {
-			// Lua de sangue atrás do templo
-			float lua = fase(t, SINO + 10, SOBE) * v;
-			Vec3 o = c.subtract(f.scale(40)).add(l.scale(9)).add(0, 21, 0);
-			p.brilho(o, 13, 0xB00A14, 0.35f * lua);
-			p.brilho(o, 5.6, 0xFF2A20, 0.9f * lua);
-			p.brilho(o, 4.4, 0xFF8A70, 0.5f * lua);
 			for (int k = 0; k < 4; k++) {
 				double q = (t * 0.014 + k / 4.0) % 1;
 				anelChao(p, raio * q, 0.35, 0xC00A14, 0.45f * (float) (1 - q) * fase(t, SINO + 20, SOBE) * v);
@@ -558,9 +559,9 @@ final class Dominio extends Efeito {
 			// Na ponta dos dedos, o espaço se dobra
 			Vec3 dedo = pes.add(f.scale(0.62)).add(l.scale(0.1)).add(0, 1.5, 0);
 			float aperta = fase(t, NOME_V, ABRE_V);
-			double r = 0.05 + 0.13 * q + 0.1 * aperta;
-			p.brilho(dedo, r * 4, 0x4F8CFF, 0.5f * q);
-			p.brilho(dedo, r * 1.2, 0xFFFFFF, q);
+			double r = 0.035 + 0.05 * q + 0.035 * aperta;
+			p.brilho(dedo, r * 3.4, 0x4F8CFF, 0.4f * q);
+			p.brilho(dedo, r, 0xFFFFFF, q);
 			for (int k = 0; k < 4; k++) {
 				Vec3[] b = Pincel.base(new Vec3(Math.sin(k * 2.1 + t * 0.05), Math.cos(k * 1.3 + t * 0.04), Math.sin(k * 3.7)).normalize());
 				p.anel(dedo, b[0], b[1], r * (1.8 + k * 0.5), r * (2.0 + k * 0.5), 0xBFDCFF, q * 0.8f, q * 0.2f, t * 0.2 * (k % 2 == 0 ? 1 : -1), Math.TAU * 0.8);
