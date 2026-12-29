@@ -869,6 +869,19 @@ final class EfeitosJujutsu {
 				p.fita(c.add(d.scale(e * 0.5)), c.add(d.scale(e * (1 + r.nextDouble() * 0.6))), 0.06, 0.004, 0xBFE0FF, a, a);
 			}
 		}
+
+		/** Golpe forte: a energia amaldiçoada sobra em chamas azuis, na direção do soco. */
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			if (forca < 2) return;
+			float a = some(t, 5, vida);
+			Vec3[] b = Pincel.base(dir);
+			for (int i = 0; i < 9; i++) {
+				double g = i * Math.TAU / 9;
+				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+				FogoCel.linguaCor(p, c.add(fora.scale(0.15)), fora.add(dir.scale(0.9)).normalize(), (0.9 + 0.7 * (i % 3) * 0.5) * Pincel.suave(t / 4), 0.13, t, i, a, true, FogoCel.ENERGIA);
+			}
+		}
 	}
 
 	/** Kokusen: faíscas negras com contorno vermelho e um quadro de impacto. */

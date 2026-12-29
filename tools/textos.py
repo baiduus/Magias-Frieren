@@ -55,6 +55,18 @@ mensagem.magiasfrieren.sem_energia|Energia amaldiçoada insuficiente|Not enough 
 mensagem.magiasfrieren.estilo.1|Técnica despertada: Ilimitado|Technique awakened: Limitless
 mensagem.magiasfrieren.estilo.2|Técnica despertada: Santuário|Technique awakened: Shrine
 mensagem.magiasfrieren.estilo.3|Técnica despertada: Dez Sombras|Technique awakened: Ten Shadows
+mensagem.magiasfrieren.estilo.5|Você agora luta como o Itadori|You now fight like Itadori
+item.magiasfrieren.pergaminho_itadori|Pergaminho: Itadori|Scroll: Itadori
+magia.magiasfrieren.rajada_divergente|Rajada Divergente|Divergent Barrage
+magia.magiasfrieren.rajada_divergente.desc|Dez socos, e a energia de todos estoura junta no fim|Ten punches, then all their energy bursts at once
+magia.magiasfrieren.chute_manji|Chute Manji|Manji Kick
+magia.magiasfrieren.chute_manji.desc|Salta girando e desce o calcanhar, rachando o chão|Leaps spinning and drops the heel, cracking the ground
+magia.magiasfrieren.sangue_perfurante|Sangue Perfurante|Piercing Blood
+magia.magiasfrieren.sangue_perfurante.desc|Jato de sangue comprimido que atravessa tudo|Compressed blood jet that pierces everything
+magia.magiasfrieren.golpe_na_alma|Golpe na Alma|Soul Strike
+magia.magiasfrieren.golpe_na_alma.desc|Acerta a alma: pesa conforme a vida do alvo e o enfraquece|Hits the soul: scales with target health and weakens it
+magia.magiasfrieren.kokusen_em_sequencia|Kokusen em Sequência|Consecutive Black Flash
+magia.magiasfrieren.kokusen_em_sequencia.desc|Quatro Black Flashes seguidos no mesmo alvo|Four Black Flashes in a row on one target
 mensagem.magiasfrieren.sem_poder|Técnica removida. Use um pergaminho para despertar outra.|Technique removed. Use a scroll to awaken another.
 mensagem.magiasfrieren.ja_sem_poder|Você não tem nenhuma técnica despertada|You have no awakened technique
 magia.magiasfrieren.azul.1|Azul Guiado|Guided Blue
@@ -70,7 +82,7 @@ magia.magiasfrieren.grade_de_cortes.desc|Parede de cortes cruzados que avança f
 magia.magiasfrieren.teia_de_cortes|Teia de Cortes|Slash Web
 magia.magiasfrieren.teia_de_cortes.desc|Toque no chão: os cortes se espalham à sua volta|Touch the ground: slashes spread around you
 magia.magiasfrieren.corte_do_mundo|Corte do Mundo|World-Cutting Slash
-magia.magiasfrieren.corte_do_mundo.desc|Divide tudo por 112 blocos e abre um abismo no chão|Splits everything for 112 blocks and opens a chasm
+magia.magiasfrieren.corte_do_mundo.desc|Divide tudo até o horizonte e abre um abismo no chão|Splits everything to the horizon and opens a chasm
 mensagem.magiasfrieren.infinito_on|Infinito ligado|Infinity on
 mensagem.magiasfrieren.infinito_off|Infinito desligado|Infinity off
 mensagem.magiasfrieren.kokusen|KOKUSEN|BLACK FLASH
@@ -114,4 +126,5 @@ rec('cajado_viajante', [' ID', ' CI', 'E  '], dict(I='iron_ingot', D='diamond', 
 rec('cajado_estelar', [' GN', ' CG', 'B  '], dict(G='gold_block', N='nether_star', C='magiasfrieren:cajado_viajante', B='blaze_rod'))
 rec('pergaminho_ilimitado', ['PLP', 'EDE', 'PLP'], dict(P='paper', L='lapis_block', E='ender_eye', D='diamond'))
 rec('pergaminho_santuario', ['PMP', 'RDR', 'PMP'], dict(P='paper', M='magma_block', R='blaze_rod', D='diamond'))
+rec('pergaminho_itadori', ['PRP', 'IDI', 'PRP'], dict(P='paper', R='redstone_block', I='iron_block', D='diamond'))
 rec('pergaminho_sombras', ['PIP', 'ODO', 'PIP'], dict(P='paper', I='ink_sac', O='obsidian', D='diamond'))

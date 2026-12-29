@@ -41,8 +41,20 @@ public record DadosMago(float mana, int nivel, float xp, int magia, float energi
 		return 40 + nivel * 30;
 	}
 
+	/** Dano: igual ao antigo no nível 1, perto de 3 vezes no 25 e de 6 vezes no 50. */
 	public float poder() {
-		return 1 + (nivel - 1) * 0.05f;
+		int n = nivel - 1;
+		return 1 + n * 0.05f + n * n * 0.0012f;
+	}
+
+	/** Quanto do caminho até o nível máximo já foi andado, de 0 a 1. */
+	public float progresso() {
+		return (nivel - 1) / (float) (NIVEL_MAXIMO - 1);
+	}
+
+	/** Multiplica o raio do estrago nos blocos: 0.8 no nível 1 e 2.5 no 50. */
+	public double destruicao() {
+		return 0.8 + 1.7 * progresso();
 	}
 
 	/** Reserva em uso: energia para o feiticeiro, mana para o mago. */

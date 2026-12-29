@@ -77,7 +77,10 @@ final class Visual {
 			case Rede.Efeito.SOCO -> ATIVOS.add(new EfeitosJujutsu.Soco(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.KOKUSEN -> ATIVOS.add(new EfeitosJujutsu.Kokusen(e.de(), e.ate()));
 			case Rede.Efeito.INFINITO -> ATIVOS.add(new EfeitosJujutsu.Infinito(e.de(), e.ate()));
-			case Rede.Efeito.PREPARO -> ATIVOS.add(Magia.de(e.extra()) == Magia.FUGA ? new Fuga.Carga(e.entidade()) : new EfeitosJujutsu.Preparo(e.entidade(), Magia.de(e.extra())));
+			case Rede.Efeito.PREPARO -> {
+				Magia m = Magia.de(e.extra());
+				ATIVOS.add(m == Magia.FUGA ? new Fuga.Carga(e.entidade()) : m == Magia.PERFURANTE ? new Itadori.SangueCarga(e.entidade()) : m == Magia.SEQUENCIA ? new Itadori.Faiscas(e.entidade()) : new EfeitosJujutsu.Preparo(e.entidade(), m));
+			}
 			case Rede.Efeito.DESPERTAR -> ATIVOS.add(new EfeitosJujutsu.Despertar(e.entidade(), e.extra()));
 			case Rede.Efeito.DOMINIO -> ATIVOS.add(new Dominio(e.entidade(), Magia.de(e.extra()), e.de(), e.ate().x, (float) e.ate().z));
 			case Rede.Efeito.DOMINIO_FIM -> {
@@ -99,7 +102,11 @@ final class Visual {
 			case Rede.Efeito.VERMELHO_ONDA -> ATIVOS.add(new EfeitosJujutsu.Onda(e.de(), e.ate().x));
 			case Rede.Efeito.GRADE -> ATIVOS.add(new Cortes.Grade(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.TEIA -> ATIVOS.add(new Cortes.Teia(e.de(), e.ate().x, e.extra()));
-			case Rede.Efeito.MUNDO -> ATIVOS.add(new Cortes.Mundo(e.entidade(), e.de(), e.ate()));
+			case Rede.Efeito.MUNDO -> ATIVOS.add(new Cortes.Mundo(e.entidade(), e.de(), e.ate(), e.extra() & 4095, (e.extra() >> 12) / 100.0));
+			case Rede.Efeito.RAJADA -> ATIVOS.add(new Itadori.Rajada(e.entidade()));
+			case Rede.Efeito.CHUTE -> ATIVOS.add(new Itadori.Chute(e.de(), e.ate().x, e.extra()));
+			case Rede.Efeito.SANGUE -> ATIVOS.add(new Itadori.Sangue(e.entidade()));
+			case Rede.Efeito.ALMA -> ATIVOS.add(new Itadori.Alma(e.de(), e.ate(), e.extra() / 100.0));
 			default -> { }
 		}
 	}

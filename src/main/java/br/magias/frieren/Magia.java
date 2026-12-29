@@ -38,10 +38,16 @@ public enum Magia {
 	ENXURRADA(2, "enxurrada", 40, 160, 5, "enxurrada", 0xFF5060),
 	GRADE(2, "grade_de_cortes", 45, 180, 12, "grade_de_cortes", 0xE8303C),
 	TEIA(2, "teia_de_cortes", 42, 170, 11, "teia_de_cortes", 0xC81E2C),
-	MUNDO(2, "corte_do_mundo", 95, 700, 52, "corte_do_mundo", 0xFFE4E0);
+	MUNDO(2, "corte_do_mundo", 95, 700, 52, "corte_do_mundo", 0xFFE4E0),
+
+	RAJADA(5, "rajada_divergente", 24, 70, 3, "rajada_divergente", 0x4F9BFF),
+	CHUTE(5, "chute_manji", 20, 60, 3, "chute_manji", 0x7FD0FF),
+	PERFURANTE(5, "sangue_perfurante", 34, 110, 16, "sangue_perfurante", 0xE0182C),
+	ALMA(5, "golpe_na_alma", 36, 130, 6, "golpe_na_alma", 0x8FF0E0),
+	SEQUENCIA(5, "kokusen_em_sequencia", 75, 500, 9, "kokusen_carga", 0xFF2030);
 
 	public static final Magia[] TODAS = values();
-	public static final int MAGO = 0, ILIMITADO = 1, SANTUARIO_ESTILO = 2, SOMBRAS = 3, CORPO = 4;
+	public static final int MAGO = 0, ILIMITADO = 1, SANTUARIO_ESTILO = 2, SOMBRAS = 3, CORPO = 4, ITADORI = 5;
 
 	public final int estilo;
 	public final String id;

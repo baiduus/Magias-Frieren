@@ -9,6 +9,11 @@ import net.minecraft.world.phys.Vec3;
 final class FogoCel {
 	static final int SANGUE = 0xB81A06, LARANJA = 0xFF6410, OURO = 0xFFC832, CLARO = 0xFFF3A6;
 
+	/** Cores de fora para dentro e as duas do brilho. */
+	static final int[] FOGO = {SANGUE, LARANJA, OURO, CLARO, 0xFF4A0C, 0xFFA030};
+	static final int[] ENERGIA = {0x0C2C9C, 0x2F7BFF, 0x9AD8FF, 0xFFFFFF, 0x1E5CFF, 0x8FD0FF};
+	static final int[] RUBRO = {0x3A0008, 0xB00A1E, 0xF0304A, 0xFFD0D0, 0xC00818, 0xFF4050};
+
 	private FogoCel() {
 	}
 
@@ -24,6 +29,10 @@ final class FogoCel {
 
 	/** Uma fita de fogo pelos pontos v, com meia largura w em cada um. */
 	static void fita(Pincel p, Vec3[] v, double[] w, float t, int s, float a, boolean cheio) {
+		fitaCor(p, v, w, t, s, a, cheio, FOGO);
+	}
+
+	static void fitaCor(Pincel p, Vec3[] v, double[] w, float t, int s, float a, boolean cheio, int[] tinta) {
 		if (a <= 0.02f) return;
 		float q = quadro(t);
 		// Lateral por ponto, dividida entre os dois trechos vizinhos: sem ela as emendas abrem frestas
@@ -33,8 +42,8 @@ final class FogoCel {
 			if (i > 0 && l[i].dot(l[i - 1]) < 0) l[i] = l[i].scale(-1);
 		}
 		if (!cheio) {
-			halo(p, v, l, w, 3.4, 0xFF4A0C, a * 0.42f);
-			halo(p, v, l, w, 1.5, 0xFFA030, a * 0.5f);
+			halo(p, v, l, w, 3.4, tinta[4], a * 0.42f);
+			halo(p, v, l, w, 1.5, tinta[5], a * 0.5f);
 			return;
 		}
 		for (int k = 0; k < 6; k++) {
@@ -43,14 +52,14 @@ final class FogoCel {
 				if (l0 + l1 < 0.002) continue;
 				double g0 = (i - 1) * 0.9 - q * 0.75 + s * 1.7, g1 = i * 0.9 - q * 0.75 + s * 1.7;
 				double o0 = 0, o1 = 0, e0 = 1, e1 = 1;
-				int cor = SANGUE;
+				int cor = tinta[0];
 				switch (k) {
 					case 0 -> { }
 					case 1 -> {
 						o0 = Math.sin(g0) * 0.2;
 						o1 = Math.sin(g1) * 0.2;
 						e0 = e1 = 0.72;
-						cor = LARANJA;
+						cor = tinta[1];
 					}
 					case 2, 3 -> {
 						// Fios que serpenteiam, somem e voltam
@@ -59,7 +68,7 @@ final class FogoCel {
 						o1 = Math.sin(g1 * 0.8 + f) * 0.52;
 						e0 = 0.2 * Math.max(0, Math.sin(g0 * 0.55 + f * 2) + 0.45);
 						e1 = 0.2 * Math.max(0, Math.sin(g1 * 0.55 + f * 2) + 0.45);
-						cor = k == 2 ? OURO : CLARO;
+						cor = k == 2 ? tinta[2] : tinta[3];
 					}
 					default -> {
 						// Contorno claro, só em alguns trechos
@@ -67,7 +76,7 @@ final class FogoCel {
 						o0 = o1 = lado;
 						e0 = 0.09 * Math.max(0, Math.sin(g0 * 0.7 + k * 3) + 0.6);
 						e1 = 0.09 * Math.max(0, Math.sin(g1 * 0.7 + k * 3) + 0.6);
-						cor = OURO;
+						cor = tinta[2];
 					}
 				}
 				int c = Pincel.cor(cor, a);
@@ -119,6 +128,10 @@ final class FogoCel {
 
 	/** Uma língua de fogo que nasce na base e lambe o ar na direção dada. */
 	static void lingua(Pincel p, Vec3 base, Vec3 dir, double comp, double larg, float t, int s, float a, boolean cheio) {
+		linguaCor(p, base, dir, comp, larg, t, s, a, cheio, FOGO);
+	}
+
+	static void linguaCor(Pincel p, Vec3 base, Vec3 dir, double comp, double larg, float t, int s, float a, boolean cheio, int[] tinta) {
 		if (a <= 0.02f || comp <= 0.02) return;
 		int n = 7;
 		float q = quadro(t);
@@ -130,7 +143,7 @@ final class FogoCel {
 			v[i] = Fogo.espinha(base, dir, b, vivo, larg * 2.2, q, s, f);
 			w[i] = i == n ? 0 : larg * Fogo.perfil(f) * (1 + 0.32 * Math.sin(f * 11 - q * 1.1 + s));
 		}
-		fita(p, v, w, t, s, a, cheio);
+		fitaCor(p, v, w, t, s, a, cheio, tinta);
 	}
 
 	/** Ponta da flecha: um bico agudo com duas asas de fogo jogadas para trás. */

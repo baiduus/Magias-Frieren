@@ -313,6 +313,7 @@ public final class Conjurador {
 		Rede.efeito(p, Rede.Efeito.FEIXE, de, ate, grande ? 1 : 0);
 		som(p, de, SoundEvents.WARDEN_SONIC_BOOM, grande ? 0.55f : 0.3f, grande ? 1.75f : 2f);
 		som(p, ate, ESTILHACO, 1f, 0.7f);
+		Jujutsu.quebrar(p, ate.add(dir.scale(0.4)), grande ? 1 : 0.7, 3);
 	}
 
 	private static void salva(ServerPlayer p, float poder) {
@@ -361,7 +362,9 @@ public final class Conjurador {
 				Rede.efeito(p, Rede.Efeito.CORTE_ACERTO, alvo.getBoundingBox().getCenter(), dir, 0);
 				som(p, alvo.position(), ESTILHACO, 1f, 1.5f);
 			}
-			return perto + 2 >= alcance;
+			if (perto + 2 < alcance) return false;
+			if (alcance < 25.9) Jujutsu.quebrar(p, origem.add(dir.scale(alcance + 0.4)), 1.4, 4);
+			return true;
 		});
 	}
 
@@ -375,6 +378,7 @@ public final class Conjurador {
 		Vec3 ate = mira(p, 42);
 		Rede.efeito(p, Rede.Efeito.RAIO, de, ate, 1);
 		som(p, ate, SoundEvents.TRIDENT_THUNDER.value(), 1.2f, 1.4f);
+		Jujutsu.quebrar(p, ate.add(p.getLookAngle().scale(0.4)), 1.5, 4);
 		Set<LivingEntity> atingidos = new HashSet<>();
 		for (LivingEntity alvo : alvos(p, new AABB(ate, ate).inflate(2.2))) {
 			atingidos.add(alvo);
@@ -421,6 +425,7 @@ public final class Conjurador {
 				}
 				som(p, o, SoundEvents.BLAZE_SHOOT.value(), 0.8f, 0.5f + (t % 3) * 0.08f);
 				som(p, fim, SoundEvents.FIRE_AMBIENT, 1.2f, 0.7f);
+				Jujutsu.quebrar(p, fim.add(olhar.scale(0.4)), 0.9, 2);
 			}
 			if (!Anexos.tem(p, Anexos.VOANDO) && t % 4 == 0) {
 				p.push(-olhar.x * 0.03, 0, -olhar.z * 0.03);
@@ -599,6 +604,7 @@ public final class Conjurador {
 		if (infinito) Jujutsu.segurar(p);
 
 		if (s.relogio % 5 != 0) return;
+		Jujutsu.corpoDoItadori(p);
 		DadosMago d = Anexos.dados(p);
 		boolean jujutsu = feiticeiro(p);
 		float ganho = 0.6f + d.manaMaxima() * 0.004f;

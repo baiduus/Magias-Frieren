@@ -197,7 +197,26 @@ def d_teia(d, c, l):
     for r in (42, 72, 98): d.line([pol(128, 128, r * (1 if k % 2 else .86), k * math.tau / 16 + .2) for k in range(17)], fill=l, width=7, joint='curve')
 def d_mundo(d, c, l):
     d.ellipse([44, 44, 212, 212], fill=mix(c, (20, 10, 40), .55) + (255,), outline=l, width=6); talho(d, 14, 168, 242, 88, 22, (8, 2, 6, 255)); talho(d, 14, 168, 242, 88, 9, B_)
-for a in [('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
+def d_raj(d, c, l):
+    for k, (x, y) in enumerate(((44, 60), (128, 34), (60, 150), (150, 128))):
+        d.line([(x - 26, y + 40), (x + 14, y + 26)], fill=l, width=9); d.rounded_rectangle([x, y, x + 66, y + 60], 14, fill=B_ if k == 3 else l)
+        for q in range(2): d.line([(x + 22 + q * 20, y + 4), (x + 22 + q * 20, y + 28)], fill=mix(c, (10, 10, 50), .6) + (255,), width=5)
+def d_chute(d, c, l):
+    d.line([(70, 46), (120, 112), (196, 164)], fill=B_, width=30, joint='curve'); d.polygon([(178, 140), (226, 150), (214, 188), (168, 182)], fill=B_)
+    d.arc([26, 26, 206, 206], 150, 300, fill=l, width=14)
+    for k in range(5): x = 60 + k * 36; d.line([(x, 206), (x + (k - 2) * 12, 232)], fill=l, width=9)
+def d_sangue(d, c, l):
+    talho(d, 20, 226, 238, 22, 13, l); talho(d, 40, 206, 238, 22, 5, B_)
+    for x, y, r in ((70, 90, 15), (106, 54, 9), (168, 176, 18), (206, 128, 10)): d.ellipse([x - r, y - r, x + r, y + r], fill=l); d.polygon([(x - r * .8, y - r * .5), (x, y - r * 2.1), (x + r * .8, y - r * .5)], fill=l)
+def d_alma(d, c, l):
+    d.ellipse([96, 34, 160, 98], fill=B_); d.polygon([(80, 112), (176, 112), (166, 182), (150, 222), (128, 188), (106, 222), (90, 182)], fill=B_)
+    d.arc([34, 24, 222, 232], 120, 240, fill=l, width=11); d.arc([34, 24, 222, 232], 300, 60, fill=l, width=11); d.line([(140, 92), (118, 128), (140, 146), (120, 186)], fill=mix(c, (0, 30, 40), .7) + (255,), width=9)
+def d_seq(d, c, l):
+    for k in range(4):
+        x, y = 62 + (k % 2) * 118 + (k // 2) * 10, 66 + (k // 2) * 116
+        for q in range(7): a = q * math.tau / 7 + k; d.line([(x, y), pol(x, y, 34 + q % 2 * 22, a)], fill=l, width=9); d.line([(x, y), pol(x, y, 28 + q % 2 * 18, a)], fill=(8, 0, 4, 255), width=4)
+        d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=B_)
+for a in [('rajada_divergente', '4f9bff', d_raj), ('chute_manji', '7fd0ff', d_chute), ('sangue_perfurante', 'e0182c', d_sangue), ('golpe_na_alma', '8ff0e0', d_alma), ('kokusen_em_sequencia', 'ff2030', d_seq), ('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
           ('fuga', 'ff8a2a', d_fuga), ('santuario_malevolente', 'd0202a', d_sant), ('lobos_de_sombra', '8fa0c8', d_lobo), ('ave_do_trovao', 'e8d26a', d_ave), ('mergulho_sombrio', '5a6aa8', d_merg),
           ('colosso_de_sombra', 'c8d0e8', d_colo), ('jardim_das_sombras', '4a5aa0', d_jard), ('punho_divergente', '6fb4ff', d_punho), ('investida', '9ad0ff', d_inv)]: icone(*a)
 
@@ -210,7 +229,7 @@ def pergaminho(nome, cor):
     im.resize((16, 16), Image.LANCZOS).save(f'{R}/textures/item/{nome}.png')
     json.dump(dict(parent='minecraft:item/generated', textures=dict(layer0=f'magiasfrieren:item/{nome}')), open(f'{R}/models/item/{nome}.json', 'w'))
     json.dump(dict(model=dict(type='minecraft:model', model=f'magiasfrieren:item/{nome}')), open(f'{R}/items/{nome}.json', 'w'))
-for a in (('pergaminho_ilimitado', '2f7fe8'), ('pergaminho_santuario', 'c02028'), ('pergaminho_sombras', '26305e')): pergaminho(*a)
+for a in (('pergaminho_ilimitado', '2f7fe8'), ('pergaminho_santuario', 'c02028'), ('pergaminho_sombras', '26305e'), ('pergaminho_itadori', 'e8508a')): pergaminho(*a)
 
 rnd = random.Random(5); im = Image.new('RGBA', (1024, 1024)); d = ImageDraw.Draw(im)
 for i in range(150):

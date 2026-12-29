@@ -86,7 +86,7 @@ public class TesteVisual implements FabricClientGameTest {
 	/** Uma sequência de quadros do corpo, visto de lado. */
 	private void filmar(Magia m, float angulo, float distancia, int espera, int... ticks) {
 		preparar(0, 4);
-		if (m == Magia.PUNHO || m == Magia.CLIVAR) cmd("summon husk 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
+		if (m == Magia.PUNHO || m == Magia.CLIVAR || m == Magia.RAJADA || m == Magia.ALMA) cmd("summon husk 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
 		else if (m != Magia.FLORES) alvos();
 		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
 		cmd("time set 1000");
@@ -184,10 +184,96 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(20);
 	}
 
+	private float energiaAgora() {
+		return s.getServer().computeOnServer(sv -> Anexos.dados(sv.getPlayerList().getPlayers().getFirst()).energia());
+	}
+
+	/** Um clique direito de mão vazia e quanta energia ele gastou. */
+	private boolean cliqueConjura() {
+		c.waitTicks(4);
+		float antes = energiaAgora();
+		c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		c.waitTicks(3);
+		boolean gastou = energiaAgora() < antes - 5;
+		c.waitTicks(20);
+		return gastou;
+	}
+
+	/** O botão direito precisa funcionar mirando em bloco e em criatura, e não pode atrapalhar baús. */
+	private void botaoDireito() {
+		estilo(Magia.SANTUARIO_ESTILO);
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.DESMANTELAR.ordinal())));
+		preparar(0, 70);
+		exigir(cliqueConjura(), "o botão direito deveria funcionar mirando no chão");
+		preparar(0, 10);
+		cmd("summon cow 0 -60 2.4 {NoAI:1b,PersistenceRequired:1b}");
+		c.waitTicks(4);
+		exigir(cliqueConjura(), "o botão direito deveria funcionar mirando em uma criatura");
+		preparar(0, 30);
+		cmd("setblock 0 -60 2 chest");
+		exigir(!cliqueConjura(), "abrir um baú não deveria soltar a técnica");
+		c.runOnClient(mc -> mc.gui.setScreen(null));
+		c.waitTicks(4);
+		cmd("setblock 0 -60 2 air");
+	}
+
+	/** Quantos blocos um Vermelho arranca de uma parede de pedra. */
+	private int buraco(int nivel) {
+		cmd("execute as @p run magias nivel " + nivel);
+		preparar(0, 0);
+		cmd("fill -14 -60 8 14 -46 30 stone");
+		c.waitTicks(4);
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.VERMELHO.ordinal())));
+		c.waitTicks(4);
+		c.getInput().pressKey(InputConstants.KEY_X);
+		c.waitTicks(40);
+		foto("n_nivel_" + nivel);
+		int n = s.getServer().computeOnServer(sv -> {
+			int q = 0;
+			for (var b : net.minecraft.core.BlockPos.betweenClosed(-14, -60, 8, 14, -46, 30)) if (sv.overworld().getBlockState(b).isAir()) q++;
+			return q;
+		});
+		cmd("fill -14 -60 8 14 -46 30 air");
+		return n;
+	}
+
+	private void nivelDestroi() {
+		estilo(Magia.ILIMITADO);
+		cmd("gamerule magiasfrieren:destruir_blocos true");
+		int n1 = buraco(1), n25 = buraco(25), n50 = buraco(50);
+		System.out.println("[magias] blocos quebrados por nível: 1=" + n1 + " 25=" + n25 + " 50=" + n50);
+		exigir(n1 > 0 && n25 > n1 * 2 && n50 > n25 * 1.5, "o estrago deveria crescer com o nível: " + n1 + ", " + n25 + ", " + n50);
+		cmd("gamerule magiasfrieren:destruir_blocos false");
+		cmd("execute as @p run magias nivel 25");
+	}
+
+	private void itadori() {
+		estilo(Magia.ITADORI);
+		c.waitTicks(8);
+		exigir(s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH)) > 0.5, "o corpo do Itadori deveria pular mais alto");
+		tecnica(Magia.RAJADA, 40, 8, 20, 40, 44);
+		tecnica(Magia.CHUTE, 40, 7, 13, 16, 24);
+		tecnica(Magia.PERFURANTE, 40, 12, 18, 22, 32);
+		tecnica(Magia.ALMA, 40, 9, 13, 16, 20);
+		tecnica(Magia.SEQUENCIA, 60, 8, 16, 27, 38, 49, 52);
+		filmar(Magia.RAJADA, 70, 5, 50, 5, 14, 23, 34, 38, 42);
+		filmar(Magia.CHUTE, 80, 7, 40, 3, 7, 10, 13, 18);
+		filmar(Magia.PERFURANTE, 60, 5, 40, 4, 12, 17, 24);
+		filmar(Magia.ALMA, 75, 5, 40, 4, 8, 12, 16);
+		filmar(Magia.SEQUENCIA, 70, 9, 70, 8, 15, 26, 37, 48);
+		solto("itadori");
+		lado(0, 0);
+		cmd("time set 12900");
+		cmd("execute as @p run magias tirarpoder");
+		c.waitTicks(8);
+		exigir(s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.JUMP_STRENGTH)) < 0.45, "sem o poder, o corpo deveria voltar ao normal");
+		estilo(Magia.SANTUARIO_ESTILO);
+	}
+
 	/** Usa a técnica com a câmera normal do jogo. */
 	private void tecnica(Magia m, int espera, int... ticks) {
 		preparar(0, 4);
-		if (m == Magia.PUNHO || m == Magia.CLIVAR) cmd("summon husk 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
+		if (m == Magia.PUNHO || m == Magia.CLIVAR || m == Magia.RAJADA || m == Magia.ALMA) cmd("summon husk 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
 		else alvos();
 		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
 		c.waitTicks(4);
@@ -449,6 +535,7 @@ public class TesteVisual implements FabricClientGameTest {
 			cmd("gamerule mob_drops false");
 			exigir(s.getServer().computeOnServer(sv -> sv.overworld().getGameRules().get(br.magias.frieren.Regras.CORTE_DO_MUNDO_DESTROI)), "o Corte do Mundo deveria vir abrindo o terreno");
 			cmd("gamerule magiasfrieren:corte_do_mundo_destroi false");
+			cmd("gamerule magiasfrieren:destruir_blocos false");
 			cmd("time set 12900");
 			cmd("gamemode survival @p");
 			cmd("difficulty normal");
@@ -695,6 +782,9 @@ public class TesteVisual implements FabricClientGameTest {
 		tecnica(Magia.SANTUARIO, 60, 14, 50, 60, 75, 105, 120, 150, 180, 205, 218, 232, 238, 243, 256, 300, 400, 440, 450);
 
 		terrenoAberto();
+		botaoDireito();
+		nivelDestroi();
+		itadori();
 
 		// Tirar o poder pelo comando
 		cmd("execute as @p run magias tirarpoder");

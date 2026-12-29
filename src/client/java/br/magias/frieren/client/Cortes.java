@@ -406,16 +406,23 @@ final class Cortes {
 	 * e um abismo se abre por baixo dela, de ponta a ponta.
 	 */
 	static final class Mundo extends Corte {
-		/** Blocos por tick e alcance: os mesmos do servidor. */
-		static final int PASSO = 7, ALCANCE = 112;
-		private static final int NOS = 57;
+		/** Blocos por tick: o mesmo do servidor. O alcance e o porte vêm dele, conforme o nível. */
+		static final int PASSO = 7;
+		final int alcance, nos;
+		final double porte;
 		final Vec3 de, dir, lado, eixo, fora;
-		final Vec3[] solo = new Vec3[NOS];
-		final boolean[] oco = new boolean[NOS];
-		final double[] torto = new double[NOS];
+		final Vec3[] solo;
+		final boolean[] oco;
+		final double[] torto;
 
-		Mundo(int dono, Vec3 de, Vec3 dir) {
+		Mundo(int dono, Vec3 de, Vec3 dir, int alcance, double porte) {
 			super(104);
+			this.alcance = alcance;
+			this.porte = porte;
+			this.nos = alcance / 2 + 1;
+			this.solo = new Vec3[nos];
+			this.oco = new boolean[nos];
+			this.torto = new double[nos];
 			this.de = de;
 			this.dir = dir.normalize();
 			double g = Math.toRadians(-6);
@@ -424,7 +431,7 @@ final class Cortes {
 			eixo = CIMA.cross(plano).normalize();
 			fora = plano;
 			Random r = new Random(31);
-			for (int i = 0; i < NOS; i++) torto[i] = 0.75 + r.nextDouble() * 0.5;
+			for (int i = 0; i < nos; i++) torto[i] = 0.75 + r.nextDouble() * 0.5;
 			Tremor.bater(de, 1, 160);
 			Tremor.clarear(de, 0x000000, 0.95f, 90);
 			Som.corte(de, 1, 0.5f);
@@ -435,12 +442,12 @@ final class Cortes {
 
 		/** Meia largura do abismo a uma distância. */
 		private double boca(int i) {
-			return (2.2 + Math.min(6.5, i * 2 * 0.12)) * torto[i];
+			return porte * (2.2 + Math.min(6.5, i * 2 * 0.12)) * torto[i];
 		}
 
 		@Override
 		void tick(ClientLevel n) {
-			if (idade == 0) for (int i = 0; i < NOS; i++) {
+			if (idade == 0) for (int i = 0; i < nos; i++) {
 				Vec3 q = de.add(eixo.scale(i * 2));
 				double y = Cortes.chao(n, q.x, q.y + 1, q.z, 16);
 				solo[i] = Double.isNaN(y) ? null : new Vec3(q.x, y + 0.04, q.z);
@@ -454,7 +461,7 @@ final class Cortes {
 			}
 			var r = n.getRandom();
 			for (int k = 0; k < 7 && idade < 62; k++) {
-				int i = r.nextInt(NOS);
+				int i = r.nextInt(nos);
 				if (solo[i] == null || i * 2 > idade * PASSO) continue;
 				// Quando o servidor abriu o chão, a faixa preta dá lugar ao buraco de verdade
 				if (idade % 3 == 0) oco[i] = n.getBlockState(BlockPos.containing(solo[i].x, solo[i].y - 0.6, solo[i].z)).isAir();
@@ -462,13 +469,13 @@ final class Cortes {
 				n.addParticle(k % 3 == 0 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : new DustParticleOptions(0x9A0A18, 1.8f), q.x, q.y, q.z, 0, 0.12 + r.nextDouble() * 0.2, 0);
 				if (k < 3) EfeitosJujutsu.detritos(n, q, 2.5, 8);
 			}
-			if (idade % 3 == 0) for (int i = 0; i < NOS; i++) if (solo[i] != null && i * 2 < idade * PASSO - 10) oco[i] = n.getBlockState(BlockPos.containing(solo[i].x, solo[i].y - 0.6, solo[i].z)).isAir();
+			if (idade % 3 == 0) for (int i = 0; i < nos; i++) if (solo[i] != null && i * 2 < idade * PASSO - 10) oco[i] = n.getBlockState(BlockPos.containing(solo[i].x, solo[i].y - 0.6, solo[i].z)).isAir();
 		}
 
 		private void abismo(Pincel p, float t, Camada k) {
 			float q = some(t, 58, 98);
 			if (q <= 0) return;
-			for (int i = 1; i < NOS; i++) {
+			for (int i = 1; i < nos; i++) {
 				Vec3 a = solo[i - 1], b = solo[i];
 				float quando = i * 2f / PASSO;
 				if (a == null || b == null || t < quando || Math.abs(a.y - b.y) > 3) continue;
@@ -494,7 +501,7 @@ final class Cortes {
 
 		@Override
 		void forma(Pincel p, float t, Camada k) {
-			double frente = Math.min(ALCANCE, t * PASSO);
+			double frente = Math.min(alcance, t * PASSO);
 			abismo(p, t, k);
 			float a = some(t, 4, 18);
 			if (a > 0 && k != Camada.NEVOA) {
@@ -504,14 +511,14 @@ final class Cortes {
 				p.quad(de.subtract(lado.scale(0.6)), perto, de.add(lado.scale(0.6)), perto, m.add(lado.scale(w)), longe, m.subtract(lado.scale(w)), longe);
 			}
 			if (t < 17) rasgo(p, de.add(dir.scale(frente)), lado, dir, 9 + frente * 0.9, 1.5 + frente * 0.1, 0.18 + frente * 0.009, 2.4f, 7, k);
-			for (int i = 0; i < 7; i++) {
+			for (int i = 0; i * 16 + 9 < alcance; i++) {
 				double d = 9 + i * 16;
 				float s = t - (float) d / PASSO;
 				double treme = Math.sin(t * 2.3 + i) * 0.04 * (1 + i);
 				rasgo(p, de.add(dir.scale(d)).add(0, 0.5 + d * 0.06 + treme, 0), i % 2 == 0 ? lado : lado.scale(-1), dir, 11 + d * 1.1, 0, 0.24 + i * 0.15, s, 52, k);
 			}
 			// O céu também racha
-			Vec3 alto = de.add(eixo.scale(ALCANCE)).add(0, 34, 0);
+			Vec3 alto = de.add(eixo.scale(alcance)).add(0, 34, 0);
 			rasgo(p, alto, fora.scale(0.97).add(CIMA.scale(0.24)).normalize(), CIMA, 170, 5, 1.7, t - 16, 74, k);
 			for (int i = 0; i < 6; i++) {
 				double x = (i - 2.5) * 24;
@@ -521,7 +528,7 @@ final class Cortes {
 				Random r = new Random(77);
 				float b = some(t, 24, 62);
 				for (int i = 0; i < 60; i++) {
-					double d = 7 + r.nextDouble() * 96, x = (r.nextDouble() - 0.5) * d * 0.72;
+					double d = 7 + r.nextDouble() * (alcance - 12), x = (r.nextDouble() - 0.5) * d * 0.72;
 					Vec3 o = de.add(dir.scale(d)).add(lado.scale(x));
 					float s = t - (float) d / PASSO;
 					double sobe = r.nextBoolean() ? 1 : -1, torce = r.nextGaussian() * 0.4, comp = 0.6 + r.nextDouble() * 2.6;

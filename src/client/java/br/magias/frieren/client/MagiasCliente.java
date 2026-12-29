@@ -13,10 +13,6 @@ import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.world.entity.monster.Enemy;
-import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.phys.EntityHitResult;
-import net.minecraft.world.phys.HitResult;
 
 public class MagiasCliente implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORIA = KeyMapping.Category.register(MagiasFrieren.id("magias"));
@@ -29,6 +25,8 @@ public class MagiasCliente implements ClientModInitializer {
 	static final KeyMapping TECLA_GUARDA = tecla("guarda", InputConstants.KEY_C, JUJUTSU);
 	private static boolean escudoPedido;
 	private static boolean usoAntes;
+	/** O clique direito deste tick já serviu para abrir, trocar ou montar em alguma coisa. */
+	public static boolean mexeu;
 	private static boolean segurando;
 
 	private static KeyMapping tecla(String nome, int codigo, KeyMapping.Category categoria) {
@@ -77,13 +75,10 @@ public class MagiasCliente implements ClientModInitializer {
 		}
 		boolean conjurar = false;
 		while (TECLA_TECNICA.consumeClick()) conjurar = true;
-		// Botão direito de mão vazia, desde que não esteja mexendo em um bloco ou falando com alguém
+		// Botão direito de mão vazia, com a mira em qualquer lugar. Só não vale se o clique abriu um baú, uma porta, uma troca...
 		boolean uso = mc.options.keyUse.isDown() && mc.gui.screen() == null;
-		if (uso && !usoAntes && mc.player.getMainHandItem().isEmpty()) {
-			boolean livre = mc.hitResult == null || mc.hitResult.getType() == HitResult.Type.MISS
-					|| mc.hitResult instanceof EntityHitResult e && (e.getEntity() instanceof Enemy || e.getEntity() instanceof Player);
-			conjurar |= livre;
-		}
+		if (uso && !usoAntes && mc.player.getMainHandItem().isEmpty()) conjurar |= !mexeu;
+		mexeu = false;
 		usoAntes = uso;
 		boolean apertada = TECLA_TECNICA.isDown() || uso;
 		if (conjurar && feiticeiro) {
