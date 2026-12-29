@@ -63,9 +63,3 @@ tasks.register("jogarJarFinal", net.fabricmc.loom.task.prod.ClientProductionRunT
 	jvmArgs.add("-Drenderpearl.vulkan.allowcpudevice=true")
 	useXVFB = true
 }
-tasks.register("servidorJarFinal", net.fabricmc.loom.task.prod.ServerProductionRunTask) {
-	installerVersion = "1.0.1"
-	jvmArgs.add("-Dcom.mojang.eula.agree=true")
-	programArgs.add("nogui")
-	runDir = file("build/servidor")
-}
