@@ -29,9 +29,9 @@ public final class Cinematica {
 	static final Plano[] SANTUARIO = {
 			new Plano(0, 18, 3.4, 1.5, 1.35, 0), new Plano(30, 6, 1.9, 1.5, 1.45, 0), new Plano(58, 0, 1.35, 1.35, 1.35, 0),
 			new Plano(58, 0, 1.0, 1.6, 1.6, 0), new Plano(63, 0, 2.6, 1.3, 1.3, 0), new Plano(84, -24, 4.6, 0.7, 1.4, 0), new Plano(111, -34, 6, 0.5, 1.6, 0),
-			new Plano(111, 14, 8, 2.9, 2.6, -3), new Plano(165, -10, 13, 3.4, 4.8, -6), new Plano(212, -4, 17, 4.2, 6, -8),
+			new Plano(111, 14, 5.5, 2.7, 2.6, -8), new Plano(165, -10, 8, 3.2, 5, -12), new Plano(212, -4, 11, 4.2, 6.5, -14),
 			new Plano(212, 22, 2.0, 1.75, 1.5, 0), new Plano(235, 8, 1.5, 1.45, 1.5, 0),
-			new Plano(235, 6, 6, 2.6, 2.8, -2), new Plano(262, 0, 19, 5, 6, -8)};
+			new Plano(235, 6, 6, 2.6, 2.8, -2), new Plano(262, 0, 13, 5, 6.5, -14)};
 	static final Plano[] VAZIO = {
 			new Plano(0, -30, 2.8, 1.5, 1.45, 0), new Plano(38, -6, 1.5, 1.6, 1.6, 0),
 			new Plano(38, 40, 1.15, 1.62, 1.6, 0), new Plano(70, 14, 1.3, 1.6, 1.6, 0), new Plano(104, 0, 2.2, 1.35, 1.45, 0),

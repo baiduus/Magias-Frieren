@@ -114,7 +114,7 @@ final class Dominio extends Efeito {
 				}
 				if (t > SOBE && t < DE_PE) {
 					Tremor.bater(c, 0.07 + 0.05 * fase(t, SOBE, DE_PE), raio * 2);
-					Vec3 b = c.subtract(f.scale(11));
+					Vec3 b = c.subtract(f.scale(18));
 					if (t % 2 == 0) EfeitosJujutsu.detritos(n, b, 7, 12);
 				}
 				if (t == CORTES) {
@@ -282,7 +282,7 @@ final class Dominio extends Efeito {
 				if (ceu * perto > 0.01f) cupula(p, 48, 0x0B0002, 0x4A060B, 0.86f * ceu * perto, 1, 0);
 				// Lua de sangue, desenhada antes do templo para ficar atrás dele
 				float lua = fase(t, SINO + 10, SOBE) * v;
-				Vec3 o = c.subtract(f.scale(40)).add(l.scale(13)).add(0, 23, 0);
+				Vec3 o = c.subtract(f.scale(42)).add(l.scale(14)).add(0, 23, 0);
 				p.brilho(o, 15, 0xC00C16, 0.45f * lua);
 				Vec3[] cara = Pincel.base(o.subtract(c).normalize());
 				p.disco(o, cara[0], cara[1], 5.4, 0xE8281C, lua, lua);
@@ -376,7 +376,7 @@ final class Dominio extends Efeito {
 		double esc = 1.5;
 		double treme = t < DE_PE ? Math.sin(t * 2.3) * 0.07 : 0;
 		Vec3 lx = l.scale(esc), fx = f.scale(esc);
-		Vec3 b = c.subtract(f.scale(12)).add(l.scale(treme)).add(0, -17 * (1 - q), 0);
+		Vec3 b = c.subtract(f.scale(19)).add(l.scale(treme)).add(0, -17 * (1 - q), 0);
 		int pedra = 0x1B1216, claro = 0x35242A, osso = 0x9A8D7C, brasa = 0x6A0C14;
 		for (int i = 0; i < 4; i++) caixa(p, b, lx, fx, 0, i * 0.5, 0, 5.6 - i * 0.6, 0.5, 3.9 - i * 0.45, i % 2 == 0 ? pedra : claro, esc);
 		for (int s = -1; s <= 1; s += 2) {
@@ -508,13 +508,13 @@ final class Dominio extends Efeito {
 		}
 		if (t > SOBE) {
 			float q = fase(t, SOBE, DE_PE) * v;
-			Vec3 boca = c.subtract(f.scale(10.2)).add(0, 6 - 17 * (1 - q), 0);
+			Vec3 boca = c.subtract(f.scale(17.2)).add(0, 6 - 17 * (1 - q), 0);
 			p.brilho(boca, 5.2, 0xC00C14, 0.5f * q * (0.8f + 0.2f * (float) Math.sin(t * 0.2)));
 			p.brilho(boca, 2.2, 0xFF6040, 0.35f * q);
 			// Fendas de luz no chão de onde o templo sai
 			for (int i = 0; i < 14; i++) {
 				double a = i * Math.TAU / 14;
-				Vec3 b = c.subtract(f.scale(12)).add(l.scale(Math.cos(a) * 8)).add(f.scale(Math.sin(a) * 6));
+				Vec3 b = c.subtract(f.scale(19)).add(l.scale(Math.cos(a) * 8)).add(f.scale(Math.sin(a) * 6));
 				p.fita(b, b.add(0, 4 + 2 * Math.sin(i * 3), 0), 0.8, 0.1, 0xFF2A18, 0.5f * v * some(t, DE_PE - 20, DE_PE + 20), 0);
 			}
 		}
