@@ -19,6 +19,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
@@ -52,6 +53,8 @@ public final class Conjurador {
 		int relogio;
 	}
 
+	private static final SoundEvent ESTILHACO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.amethyst_block.break"));
+	private static final SoundEvent VIDRO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.glass.break"));
 	private static final Map<UUID, Sessao> SESSOES = new HashMap<>();
 	private static final Block[] FLORES = {Blocks.DANDELION, Blocks.POPPY, Blocks.BLUE_ORCHID, Blocks.ALLIUM, Blocks.AZURE_BLUET,
 			Blocks.CORNFLOWER, Blocks.OXEYE_DAISY, Blocks.CORNFLOWER, Blocks.BLUE_ORCHID, Blocks.LILY_OF_THE_VALLEY};
@@ -216,7 +219,7 @@ public final class Conjurador {
 		p.level().sendParticles(ParticleTypes.END_ROD, ate.x, ate.y, ate.z, grande ? 14 : 6, 0.15, 0.15, 0.15, 0.12);
 		Rede.efeito(p, Rede.Efeito.FEIXE, de, ate, grande ? 1 : 0);
 		som(p, de, SoundEvents.WARDEN_SONIC_BOOM, grande ? 0.55f : 0.3f, grande ? 1.75f : 2f);
-		som(p, ate, SoundEvents.AMETHYST_BLOCK_BREAK, 1f, 0.7f);
+		som(p, ate, ESTILHACO, 1f, 0.7f);
 	}
 
 	private static void salva(ServerPlayer p, float poder) {
@@ -339,8 +342,8 @@ public final class Conjurador {
 		BlockPos base = p.blockPosition();
 		Rede.efeito(p, Rede.Efeito.FLORES, centro, centro, 0);
 		som(p, centro, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 1.1f);
-		for (var e : nivel.getEntities(null, new AABB(centro, centro).inflate(7), e -> e instanceof Player)) {
-			((Player) e).addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 0), p);
+		for (Player perto : nivel.players()) {
+			if (perto.distanceToSqr(centro) < 49) perto.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 0), p);
 		}
 		agendar(p, 0, t -> {
 			double r0 = t * 0.32;
@@ -399,7 +402,7 @@ public final class Conjurador {
 			sessao(p).escudoAte = sessao(p).relogio + 100;
 			Rede.efeito(p, Rede.Efeito.ESCUDO_QUEBRA, ponto, p.getLookAngle(), 0);
 			som(p, ponto, SoundEvents.SHIELD_BREAK.value(), 1f, 1.2f);
-			som(p, ponto, SoundEvents.AMETHYST_BLOCK_BREAK, 1.5f, 0.6f);
+			som(p, ponto, VIDRO, 1.5f, 0.6f);
 			return true;
 		}
 		Anexos.salvar(p, d.comMana(d.mana() - custo));

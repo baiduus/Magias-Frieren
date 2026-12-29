@@ -1,0 +1,184 @@
+{
+ "version": 3,
+ "name": "conjurar_chamas",
+ "author": "Magias da Jornada",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 42,
+  "stopTick": 46,
+  "isLoop": false,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "easeInOutSine",
+    "torso": {
+     "pitch": 0,
+     "yaw": 0,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": 0,
+     "yaw": 0,
+     "roll": 0
+    },
+    "leftArm": {
+     "pitch": 0,
+     "yaw": 0,
+     "roll": 0
+    },
+    "rightItem": {
+     "pitch": 0,
+     "yaw": 0,
+     "roll": 0
+    }
+   },
+   {
+    "tick": 6,
+    "easing": "easeOutCubic",
+    "torso": {
+     "pitch": -4,
+     "yaw": 14,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": -60,
+     "yaw": 40,
+     "roll": 30
+    },
+    "leftArm": {
+     "pitch": -60,
+     "yaw": -40,
+     "roll": -30
+    },
+    "rightItem": {
+     "pitch": 30,
+     "yaw": 0,
+     "roll": 0
+    }
+   },
+   {
+    "tick": 13,
+    "easing": "easeInOutSine",
+    "torso": {
+     "pitch": -10,
+     "yaw": 0,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": -150,
+     "yaw": 10,
+     "roll": 24
+    },
+    "leftArm": {
+     "pitch": -150,
+     "yaw": -10,
+     "roll": -24
+    },
+    "rightItem": {
+     "pitch": 34,
+     "yaw": 0,
+     "roll": 0
+    }
+   },
+   {
+    "tick": 17,
+    "easing": "easeInOutSine",
+    "torso": {
+     "pitch": -12,
+     "yaw": 0,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": -160,
+     "yaw": 6,
+     "roll": 18
+    },
+    "leftArm": {
+     "pitch": -160,
+     "yaw": -6,
+     "roll": -18
+    },
+    "rightItem": {
+     "pitch": 34,
+     "yaw": 0,
+     "roll": 0
+    }
+   },
+   {
+    "tick": 20,
+    "easing": "easeOutBack",
+    "torso": {
+     "pitch": 12,
+     "yaw": 0,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": -88,
+     "yaw": -6,
+     "roll": 6
+    },
+    "leftArm": {
+     "pitch": -88,
+     "yaw": 6,
+     "roll": -6
+    },
+    "rightItem": {
+     "pitch": 62,
+     "yaw": 0,
+     "roll": 0
+    }
+   },
+   {
+    "tick": 30,
+    "easing": "easeInOutSine",
+    "torso": {
+     "pitch": 9,
+     "yaw": 0,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": -92,
+     "yaw": -4,
+     "roll": 9
+    },
+    "leftArm": {
+     "pitch": -92,
+     "yaw": 4,
+     "roll": -9
+    },
+    "rightItem": {
+     "pitch": 60,
+     "yaw": 0,
+     "roll": 0
+    }
+   },
+   {
+    "tick": 42,
+    "easing": "easeInOutCubic",
+    "torso": {
+     "pitch": 0,
+     "yaw": 0,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": 0,
+     "yaw": 0,
+     "roll": 0
+    },
+    "leftArm": {
+     "pitch": 0,
+     "yaw": 0,
+     "roll": 0
+    },
+    "rightItem": {
+     "pitch": 0,
+     "yaw": 0,
+     "roll": 0
+    }
+   }
+  ]
+ }
+}

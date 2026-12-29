@@ -1,0 +1,88 @@
+{
+ "version": 3,
+ "name": "escudo",
+ "author": "Magias da Jornada",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 48,
+  "stopTick": 56,
+  "isLoop": true,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "easeOutBack",
+    "torso": {
+     "pitch": 0,
+     "yaw": 10,
+     "roll": 0
+    },
+    "leftArm": {
+     "pitch": -84,
+     "yaw": 12,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": -38,
+     "yaw": 22,
+     "roll": 14
+    },
+    "rightItem": {
+     "pitch": 20,
+     "yaw": 0,
+     "roll": 0
+    }
+   },
+   {
+    "tick": 24,
+    "easing": "easeInOutSine",
+    "torso": {
+     "pitch": 1,
+     "yaw": 11,
+     "roll": 0
+    },
+    "leftArm": {
+     "pitch": -87,
+     "yaw": 11,
+     "roll": 1
+    },
+    "rightArm": {
+     "pitch": -41,
+     "yaw": 23,
+     "roll": 16
+    },
+    "rightItem": {
+     "pitch": 20,
+     "yaw": 0,
+     "roll": 0
+    }
+   },
+   {
+    "tick": 48,
+    "easing": "easeInOutSine",
+    "torso": {
+     "pitch": 0,
+     "yaw": 10,
+     "roll": 0
+    },
+    "leftArm": {
+     "pitch": -84,
+     "yaw": 12,
+     "roll": 0
+    },
+    "rightArm": {
+     "pitch": -38,
+     "yaw": 22,
+     "roll": 14
+    },
+    "rightItem": {
+     "pitch": 20,
+     "yaw": 0,
+     "roll": 0
+    }
+   }
+  ]
+ }
+}

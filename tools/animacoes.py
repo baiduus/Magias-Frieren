@@ -4,8 +4,8 @@ OUT = os.path.join(os.path.dirname(__file__), '../src/client/resources/assets/ma
 os.makedirs(OUT, exist_ok=True)
 P = dict(b='body', t='torso', h='head', d='rightArm', e='leftArm', pd='rightLeg', pe='leftLeg', i='rightItem')
 
-def rot(p=0, y=0, r=0, **k):
-    return dict(pitch=p, yaw=y, roll=r, **k)
+def rot(p=0, w=0, r=0, **k):
+    return dict(pitch=p, yaw=w, roll=r, **k)
 
 def salvar(nome, quadros, fim, para=None, volta=None):
     moves = []

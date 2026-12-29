@@ -1,0 +1,112 @@
+{
+ "version": 3,
+ "name": "voo_recuar",
+ "author": "Magias da Jornada",
+ "emote": {
+  "beginTick": 0,
+  "endTick": 60,
+  "stopTick": 68,
+  "isLoop": true,
+  "returnTick": 0,
+  "degrees": true,
+  "easeBeforeKeyframe": true,
+  "moves": [
+   {
+    "tick": 0,
+    "easing": "easeInOutSine",
+    "body": {
+     "pitch": 12,
+     "yaw": 0,
+     "roll": 0,
+     "x": 0,
+     "y": 0.03,
+     "z": 0
+    },
+    "rightArm": {
+     "pitch": -34,
+     "yaw": -6,
+     "roll": 16
+    },
+    "leftArm": {
+     "pitch": -30,
+     "yaw": 6,
+     "roll": -20
+    },
+    "rightLeg": {
+     "pitch": -22,
+     "yaw": 0,
+     "roll": 3
+    },
+    "leftLeg": {
+     "pitch": -10,
+     "yaw": 0,
+     "roll": -3
+    }
+   },
+   {
+    "tick": 30,
+    "easing": "easeInOutSine",
+    "body": {
+     "pitch": 13,
+     "yaw": 0,
+     "roll": 0,
+     "x": 0,
+     "y": 0.06,
+     "z": 0
+    },
+    "rightArm": {
+     "pitch": -39,
+     "yaw": -6,
+     "roll": 19
+    },
+    "leftArm": {
+     "pitch": -35,
+     "yaw": 6,
+     "roll": -24
+    },
+    "rightLeg": {
+     "pitch": -17,
+     "yaw": 0,
+     "roll": 3
+    },
+    "leftLeg": {
+     "pitch": -15,
+     "yaw": 0,
+     "roll": -3
+    }
+   },
+   {
+    "tick": 60,
+    "easing": "easeInOutSine",
+    "body": {
+     "pitch": 12,
+     "yaw": 0,
+     "roll": 0,
+     "x": 0,
+     "y": 0.03,
+     "z": 0
+    },
+    "rightArm": {
+     "pitch": -34,
+     "yaw": -6,
+     "roll": 16
+    },
+    "leftArm": {
+     "pitch": -30,
+     "yaw": 6,
+     "roll": -20
+    },
+    "rightLeg": {
+     "pitch": -22,
+     "yaw": 0,
+     "roll": 3
+    },
+    "leftLeg": {
+     "pitch": -10,
+     "yaw": 0,
+     "roll": -3
+    }
+   }
+  ]
+ }
+}

@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  " ID",
+  " CI",
+  "E  "
+ ],
+ "key": {
+  "I": "minecraft:iron_ingot",
+  "D": "minecraft:diamond",
+  "C": "magiasfrieren:cajado_aprendiz",
+  "E": "minecraft:ender_pearl"
+ },
+ "result": {
+  "id": "magiasfrieren:cajado_viajante"
+ }
+}
