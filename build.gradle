@@ -31,6 +31,9 @@ dependencies {
 	// Animações do jogador. Precisa ser instalada à parte: a biblioteca não aceita vir embutida em outro mod
 	implementation "maven.modrinth:player-animation-library:${project.pal_version}"
 	productionRuntimeMods "maven.modrinth:player-animation-library:${project.pal_version}"
+	// Cotovelos e joelhos que dobram (MIT, vai dentro do jar)
+	runtimeOnly "maven.modrinth:bendable-cuboids:${project.bend_version}"
+	include "maven.modrinth:bendable-cuboids:${project.bend_version}"
 	productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
 }
 

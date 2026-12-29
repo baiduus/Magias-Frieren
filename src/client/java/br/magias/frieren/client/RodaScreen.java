@@ -1,5 +1,7 @@
 package br.magias.frieren.client;
 
+import java.util.List;
+
 import br.magias.frieren.Anexos;
 import br.magias.frieren.Magia;
 import br.magias.frieren.MagiasFrieren;
@@ -20,11 +22,16 @@ final class RodaScreen extends Screen {
 	private static final Identifier CASA = MagiasFrieren.id("textures/gui/casa.png");
 	private static final Identifier CASA_ATIVA = MagiasFrieren.id("textures/gui/casa_ativa.png");
 	private final long inicio = Util.getMillis();
-	private final float[] destaque = new float[Magia.TODAS.length];
+	private final List<Magia> lista;
+	private final int estilo;
+	private final float[] destaque;
 	private int escolhida = -1;
 
-	RodaScreen() {
+	RodaScreen(int estilo) {
 		super(Component.translatable("tela.magiasfrieren.roda"));
+		this.estilo = estilo;
+		this.lista = Magia.lista(estilo);
+		this.destaque = new float[lista.size()];
 	}
 
 	@Override
@@ -38,7 +45,7 @@ final class RodaScreen extends Screen {
 	}
 
 	private void confirmar() {
-		if (escolhida >= 0) ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, escolhida));
+		if (escolhida >= 0) ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, lista.get(escolhida).ordinal()));
 		onClose();
 	}
 
@@ -65,7 +72,7 @@ final class RodaScreen extends Screen {
 		float abre = Pincel.suave((Util.getMillis() - inicio) / 260f);
 		double mx = minecraft.mouseHandler.getScaledXPos(minecraft.getWindow()) - cx;
 		double my = minecraft.mouseHandler.getScaledYPos(minecraft.getWindow()) - cy;
-		int n = Magia.TODAS.length;
+		int n = lista.size();
 		if (mx * mx + my * my > 18 * 18) {
 			double a = Math.atan2(my, mx) + Math.PI / 2;
 			escolhida = Math.floorMod((int) Math.round(a / (Math.TAU / n)), n);
@@ -79,7 +86,7 @@ final class RodaScreen extends Screen {
 		g.blit(GuiPipeline.TEXTURED, CIRCULO, -112, -112, 0, 0, 224, 224, 256, 256, 256, 256);
 		g.pose().popMatrix();
 
-		int atual = minecraft.player == null ? 0 : Anexos.dados(minecraft.player).magia();
+		Magia atual = minecraft.player == null ? lista.getFirst() : Anexos.dados(minecraft.player).escolhida(estilo > 0);
 		for (int i = 0; i < n; i++) {
 			boolean sobre = i == escolhida;
 			destaque[i] += ((sobre ? 1 : 0) - destaque[i]) * 0.3f;
@@ -88,14 +95,14 @@ final class RodaScreen extends Screen {
 			g.pose().pushMatrix();
 			g.pose().translate((float) (cx + Math.cos(a) * r), (float) (cy + Math.sin(a) * r));
 			g.pose().scale(abre * (1 + destaque[i] * 0.28f));
-			g.blit(GuiPipeline.TEXTURED, sobre || i == atual ? CASA_ATIVA : CASA, -20, -20, 0, 0, 40, 40, 40, 40);
-			g.blit(GuiPipeline.TEXTURED, Hud.icone(Magia.TODAS[i]), -12, -12, 0, 0, 24, 24, 32, 32, 32, 32);
+			g.blit(GuiPipeline.TEXTURED, sobre || lista.get(i) == atual ? CASA_ATIVA : CASA, -20, -20, 0, 0, 40, 40, 40, 40);
+			g.blit(GuiPipeline.TEXTURED, Hud.icone(lista.get(i)), -12, -12, 0, 0, 24, 24, 32, 32, 32, 32);
 			g.pose().popMatrix();
 		}
 
-		Magia m = Magia.de(escolhida >= 0 ? escolhida : atual);
+		Magia m = escolhida >= 0 ? lista.get(escolhida) : atual;
 		g.centeredText(font, m.nome(), cx, cy - 14, 0xFF000000 | Pincel.misturar(m.cor, 0xFFFFFF, 0.4f));
-		g.centeredText(font, Component.translatable("tela.magiasfrieren.custo", m.custo), cx, cy - 2, 0xFF9FD8FF);
+		g.centeredText(font, Component.translatable(estilo > 0 ? "tela.magiasfrieren.custo_energia" : "tela.magiasfrieren.custo", m.custo), cx, cy - 2, 0xFF9FD8FF);
 		g.centeredText(font, Component.translatable("tela.magiasfrieren.recarga", String.format("%.1f", m.recarga / 20f)), cx, cy + 9, 0xFFD8CFEA);
 		g.centeredText(font, m.descricao(), cx, cy + 116, 0xFFE9E2F5);
 	}

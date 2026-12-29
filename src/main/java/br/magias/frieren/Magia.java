@@ -1,19 +1,43 @@
 package br.magias.frieren;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import net.minecraft.network.chat.Component;
 
-/** As magias da etapa 1. Custos em mana, tempos em ticks (20 = 1 segundo). */
+/** Magias (estilo 0) e técnicas amaldiçoadas. Custos em mana ou energia, tempos em ticks (20 = 1 segundo). */
 public enum Magia {
-	ZOLTRAAK("zoltraak", 12, 16, 7, "conjurar_feixe", 0xB48CFF),
-	SALVA("salva", 32, 80, 12, "conjurar_salva", 0x9C7BFF),
-	CORTE("reelseiden", 20, 34, 5, "conjurar_corte", 0xBFE9FF),
-	RAIO("judradjim", 36, 90, 14, "conjurar_raio", 0xFFE27A),
-	CHAMAS("vollzanbel", 48, 130, 18, "conjurar_chamas", 0xFF7A33),
-	PASSO("jilwer", 10, 22, 0, "passo_veloz", 0x8DF5D8),
-	FLORES("campo_de_flores", 15, 60, 14, "conjurar_flores", 0xFF9FD0);
+	ZOLTRAAK(0, "zoltraak", 12, 16, 7, "conjurar_feixe", 0xB48CFF),
+	SALVA(0, "salva", 32, 80, 12, "conjurar_salva", 0x9C7BFF),
+	CORTE(0, "reelseiden", 20, 34, 5, "conjurar_corte", 0xBFE9FF),
+	RAIO(0, "judradjim", 36, 90, 14, "conjurar_raio", 0xFFE27A),
+	CHAMAS(0, "vollzanbel", 48, 130, 18, "conjurar_chamas", 0xFF7A33),
+	PASSO(0, "jilwer", 10, 22, 0, "passo_veloz", 0x8DF5D8),
+	FLORES(0, "campo_de_flores", 15, 60, 14, "conjurar_flores", 0xFF9FD0),
+
+	AZUL(1, "azul", 24, 70, 8, "tecnica_azul", 0x3FA0FF),
+	VERMELHO(1, "vermelho", 28, 60, 13, "tecnica_vermelho", 0xFF3A3A),
+	ROXO(1, "roxo", 80, 260, 46, "tecnica_roxo", 0xA24BFF),
+	VAZIO(1, "vazio_ilimitado", 100, 900, 28, "dominio_mudra", 0x9FC8FF),
+
+	DESMANTELAR(2, "desmantelar", 14, 22, 3, "desmantelar", 0xFF6A5A),
+	CLIVAR(2, "clivar", 26, 50, 4, "clivar", 0xFF4030),
+	FUGA(2, "fuga", 60, 200, 32, "flecha_de_fogo", 0xFF8A2A),
+	SANTUARIO(2, "santuario_malevolente", 100, 900, 28, "dominio_palmas", 0xD0202A),
+
+	LOBOS(3, "lobos_de_sombra", 25, 80, 12, "invocar", 0x8FA0C8),
+	AVE(3, "ave_do_trovao", 35, 120, 12, "invocar", 0xE8D26A),
+	MERGULHO(3, "mergulho_sombrio", 12, 30, 4, "mergulho", 0x5A6AA8),
+	COLOSSO(3, "colosso_de_sombra", 90, 900, 26, "invocar", 0xC8D0E8),
+	JARDIM(3, "jardim_das_sombras", 100, 900, 28, "dominio_palmas", 0x4A5AA0),
+
+	PUNHO(4, "punho_divergente", 14, 26, 5, "punho_divergente", 0x6FB4FF),
+	INVESTIDA(4, "investida", 28, 90, 2, "investida", 0x9AD0FF);
 
 	public static final Magia[] TODAS = values();
+	public static final int MAGO = 0, ILIMITADO = 1, SANTUARIO_ESTILO = 2, SOMBRAS = 3, CORPO = 4;
 
+	public final int estilo;
 	public final String id;
 	public final int custo;
 	public final int recarga;
@@ -21,7 +45,8 @@ public enum Magia {
 	public final String animacao;
 	public final int cor;
 
-	Magia(String id, int custo, int recarga, int preparo, String animacao, int cor) {
+	Magia(int estilo, String id, int custo, int recarga, int preparo, String animacao, int cor) {
+		this.estilo = estilo;
 		this.id = id;
 		this.custo = custo;
 		this.recarga = recarga;
@@ -32,6 +57,21 @@ public enum Magia {
 
 	public static Magia de(int indice) {
 		return TODAS[Math.floorMod(indice, TODAS.length)];
+	}
+
+	/** O que aparece na roda de cada estilo. O corpo a corpo serve a todo feiticeiro. */
+	public static List<Magia> lista(int estilo) {
+		List<Magia> l = new ArrayList<>();
+		for (Magia m : TODAS) if (m.estilo == estilo || estilo > 0 && m.estilo == CORPO) l.add(m);
+		return l;
+	}
+
+	public static Magia primeira(int estilo) {
+		return lista(estilo).getFirst();
+	}
+
+	public boolean dominio() {
+		return this == VAZIO || this == SANTUARIO || this == JARDIM;
 	}
 
 	public Component nome() {

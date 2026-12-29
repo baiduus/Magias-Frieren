@@ -34,7 +34,7 @@ public class TesteVisual implements FabricClientGameTest {
 		cmd("tp @p 0 -60 0 " + yaw + " " + pitch);
 		s.getServer().runOnServer(sv -> {
 			var p = sv.getPlayerList().getPlayers().getFirst();
-			Anexos.salvar(p, Anexos.dados(p).comMana(9999));
+			Anexos.salvar(p, Anexos.dados(p).comMana(9999).comReserva(true, 9999));
 		});
 		c.waitTicks(4);
 	}
@@ -59,27 +59,62 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(60);
 	}
 
-	private void deLado(Magia m, int... ticks) {
-		preparar(0, 4);
-		alvos();
-		cmd("summon armor_stand -8 -59.6 5 {NoGravity:1b,Invisible:1b,Rotation:[-90f,8f]}");
-		c.waitTicks(5);
+	private void lado(float angulo, float distancia) {
 		c.runOnClient(mc -> {
-			for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) mc.setCameraEntity(e);
-			mc.options.setCameraType(CameraType.FIRST_PERSON);
-			ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal()));
+			Camera3.ligada = distancia > 0;
+			Camera3.angulo = angulo;
+			Camera3.distancia = distancia;
+			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
-		c.waitTicks(4);
-		c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+	}
+
+	/** Uma sequência de quadros do corpo, visto de lado. */
+	private void filmar(Magia m, float angulo, float distancia, int espera, int... ticks) {
+		preparar(0, 4);
+		if (m == Magia.PUNHO || m == Magia.CLIVAR) cmd("summon husk 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
+		else if (m != Magia.FLORES) alvos();
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
+		lado(angulo, distancia);
+		c.waitTicks(6);
+		if (m.estilo == 0) c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		else c.getInput().pressKey(InputConstants.KEY_X);
 		int antes = 0;
 		for (int t : ticks) {
 			c.waitTicks(t - antes);
 			antes = t;
-			foto("lado_" + m.id + "_" + t);
+			foto("m_" + m.id + "_" + (t < 10 ? "0" : "") + t);
 		}
-		c.waitTicks(55);
-		c.runOnClient(mc -> mc.setCameraEntity(mc.player));
-		camera(CameraType.THIRD_PERSON_BACK);
+		c.waitTicks(espera);
+		lado(0, 0);
+	}
+
+	private void estilo(int n) {
+		cmd("clear @p");
+		s.getServer().runOnServer(sv -> {
+			var p = sv.getPlayerList().getPlayers().getFirst();
+			Anexos.salvar(p, Anexos.dados(p).comEstilo(n));
+		});
+		c.waitTicks(5);
+	}
+
+	/** Usa a técnica com a câmera normal do jogo. */
+	private void tecnica(Magia m, int espera, int... ticks) {
+		preparar(0, 4);
+		if (m == Magia.PUNHO || m == Magia.CLIVAR) cmd("summon husk 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
+		else alvos();
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
+		c.waitTicks(4);
+		float antesE = c.computeOnClient(mc -> Anexos.dados(mc.player).energia());
+		c.getInput().pressKey(InputConstants.KEY_X);
+		int antes = 0;
+		for (int t : ticks) {
+			c.waitTicks(t - antes);
+			antes = t;
+			foto("j_" + m.id + "_" + (t < 10 ? "0" : t < 100 ? "" : "") + t);
+		}
+		float depoisE = c.computeOnClient(mc -> Anexos.dados(mc.player).energia());
+		exigir(depoisE < antesE, m.id + " deveria gastar energia: " + antesE + " -> " + depoisE);
+		c.waitTicks(espera);
 	}
 
 	private static void exigir(boolean ok, String msg) {
@@ -113,27 +148,32 @@ public class TesteVisual implements FabricClientGameTest {
 			camera(CameraType.THIRD_PERSON_BACK);
 
 			float antes = mana();
-			for (Magia m : Magia.TODAS) {
+			for (Magia m : Magia.lista(0)) {
 				preparar(0, m == Magia.FLORES ? 25 : 4);
 				if (m != Magia.FLORES) alvos();
 				switch (m) {
-					case ZOLTRAAK -> conjurar(m, 5, 9, 11, 14);
-					case SALVA -> conjurar(m, 9, 16, 22);
-					case CORTE -> conjurar(m, 4, 7, 9);
-					case RAIO -> conjurar(m, 10, 16, 20);
-					case CHAMAS -> conjurar(m, 12, 28, 48);
+					case ZOLTRAAK -> conjurar(m, 9, 12);
+					case SALVA -> conjurar(m, 9, 18);
+					case CORTE -> conjurar(m, 6, 9);
+					case RAIO -> conjurar(m, 16);
+					case CHAMAS -> conjurar(m, 14, 34);
 					case PASSO -> conjurar(m, 3, 7);
-					case FLORES -> conjurar(m, 12, 30, 44);
+					case FLORES -> conjurar(m, 14, 40);
+					default -> { }
 				}
 			}
 			exigir(mana() <= antes, "a mana deveria ter sido gasta");
 			int xp = c.computeOnClient(mc -> Math.round(Anexos.dados(mc.player).xp()) + Anexos.dados(mc.player).nivel() * 1000);
 			exigir(xp > 25001, "acertar alvos deveria dar xp");
 
-			deLado(Magia.ZOLTRAAK, 5, 9, 12);
-			deLado(Magia.CORTE, 4, 7, 9);
-			deLado(Magia.RAIO, 11, 17);
-			deLado(Magia.CHAMAS, 15, 36);
+			filmar(Magia.ZOLTRAAK, 60, 4, 25, 3, 6, 8, 12);
+			filmar(Magia.SALVA, 60, 4, 45, 5, 11, 14, 20);
+			filmar(Magia.CORTE, 50, 4, 25, 2, 4, 6, 9);
+			filmar(Magia.RAIO, 60, 4, 45, 4, 11, 15, 20);
+			filmar(Magia.CHAMAS, 60, 4, 60, 5, 14, 19, 30);
+			filmar(Magia.FLORES, 40, 4, 50, 8, 16, 24, 34);
+			filmar(Magia.PASSO, 90, 5, 30, 2, 5);
+			lado(0, 0);
 			camera(CameraType.FIRST_PERSON);
 			preparar(0, 4);
 			alvos();
@@ -189,17 +229,37 @@ public class TesteVisual implements FabricClientGameTest {
 			c.waitTicks(3);
 			foto("e_pairar_frente");
 			camera(CameraType.THIRD_PERSON_BACK);
+			lado(75, 4.5f);
+			c.waitTicks(3);
+			foto("e_pairar_lado");
 			c.getInput().holdKey(o -> o.keyUp);
-			c.waitTicks(18);
-			foto("e_frente");
+			for (int i = 0; i < 4; i++) {
+				c.waitTicks(4);
+				foto("e_lado_1acelera" + i);
+			}
 			c.getInput().holdKey(o -> o.keySprint);
-			c.waitTicks(24);
-			foto("e_rapido");
-			c.runOnClient(mc -> mc.player.setYRot(40));
-			c.waitTicks(5);
-			foto("e_curva");
+			for (int i = 0; i < 6; i++) {
+				c.waitTicks(4);
+				foto("e_lado_2rapido" + i);
+			}
+			lado(0, 0);
+			c.waitTicks(2);
+			foto("e_rapido_costas");
+			for (int i = 0; i < 8; i++) {
+				c.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 9));
+				c.waitTicks(1);
+			}
+			foto("e_curva_direita");
+			c.waitTicks(20);
+			lado(75, 4.5f);
+			c.waitTicks(2);
 			c.getInput().releaseKey(o -> o.keyUp);
 			c.getInput().releaseKey(o -> o.keySprint);
+			c.waitTicks(4);
+			foto("e_lado_3freia0");
+			c.waitTicks(5);
+			foto("e_lado_3freia1");
+			lado(0, 0);
 			c.waitTicks(30);
 			c.getInput().pressKey(InputConstants.KEY_G);
 			c.waitTicks(50);
@@ -208,6 +268,113 @@ public class TesteVisual implements FabricClientGameTest {
 			foto("e_fim");
 			exigir(vida >= 20, "sair do voo no ar não deveria machucar, vida " + vida);
 			c.waitTicks(40);
+			jujutsu();
 		}
+	}
+
+	private long vivos(net.minecraft.world.entity.EntityType<?> tipo) {
+		return c.computeOnClient(mc -> {
+			long n = 0;
+			for (var e : mc.level.entitiesForRendering()) if (e.getType() == tipo && e.isAlive()) n++;
+			return n;
+		});
+	}
+
+	private void jujutsu() {
+		cmd("time set 12900");
+		camera(CameraType.THIRD_PERSON_BACK);
+
+		// Pergaminho de verdade, usado com o botão direito
+		cmd("clear @p");
+		cmd("give @p magiasfrieren:pergaminho_ilimitado");
+		preparar(0, 4);
+		c.waitTicks(4);
+		c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		c.waitTicks(8);
+		foto("j_pergaminho");
+		exigir(c.computeOnClient(mc -> Anexos.dados(mc.player).estilo() == Magia.ILIMITADO && mc.player.getMainHandItem().isEmpty()), "o pergaminho deveria despertar o Ilimitado e sumir");
+
+		tecnica(Magia.AZUL, 40, 14, 34, 58);
+		tecnica(Magia.VERMELHO, 40, 12, 15, 19);
+		tecnica(Magia.ROXO, 60, 20, 40, 52, 60);
+		filmar(Magia.AZUL, 50, 4, 60, 4, 8, 14);
+		filmar(Magia.VERMELHO, 60, 4, 40, 6, 11, 14, 16);
+		filmar(Magia.ROXO, 40, 4, 70, 8, 22, 38, 47);
+		filmar(Magia.VAZIO, 30, 3, 200, 10, 24);
+		tecnica(Magia.VAZIO, 210, 30, 40, 70, 120);
+
+		// Infinito contra uma flecha
+		preparar(0, 4);
+		camera(CameraType.THIRD_PERSON_FRONT);
+		c.getInput().pressKey(InputConstants.KEY_V);
+		c.waitTicks(5);
+		exigir(c.computeOnClient(mc -> Anexos.tem(mc.player, Anexos.INFINITO)), "o Infinito deveria ligar");
+		cmd("summon arrow 0 -58.4 7 {Motion:[0.0,0.1,-1.6]}");
+		c.waitTicks(7);
+		foto("j_infinito");
+		c.waitTicks(20);
+		float vida = c.computeOnClient(mc -> mc.player.getHealth());
+		exigir(vida >= 20, "o Infinito deveria segurar a flecha, vida " + vida);
+		c.getInput().pressKey(InputConstants.KEY_V);
+		c.waitTicks(5);
+		camera(CameraType.THIRD_PERSON_BACK);
+		c.getInput().holdKey(InputConstants.KEY_R);
+		c.waitTicks(12);
+		foto("j_roda");
+		c.getInput().releaseKey(InputConstants.KEY_R);
+		c.waitTicks(5);
+
+		estilo(Magia.SANTUARIO_ESTILO);
+		tecnica(Magia.DESMANTELAR, 30, 5, 9);
+		tecnica(Magia.CLIVAR, 30, 6, 11);
+		tecnica(Magia.FUGA, 70, 20, 35, 40, 50);
+		filmar(Magia.DESMANTELAR, 50, 4, 30, 2, 4, 7);
+		filmar(Magia.CLIVAR, 70, 4, 30, 3, 6, 10);
+		filmar(Magia.FUGA, 75, 4, 70, 10, 25, 34);
+		filmar(Magia.SANTUARIO, 30, 3, 200, 10, 24);
+		tecnica(Magia.SANTUARIO, 210, 34, 60, 110);
+
+		estilo(Magia.SOMBRAS);
+		tecnica(Magia.LOBOS, 10, 8, 18, 30, 50);
+		exigir(vivos(br.magias.frieren.Criaturas.LOBO) == 2, "deveriam existir dois lobos");
+		lado(120, 6);
+		c.waitTicks(4);
+		foto("j_lobos_lado");
+		lado(0, 0);
+		tecnica(Magia.AVE, 10, 20, 40, 60);
+		exigir(vivos(br.magias.frieren.Criaturas.AVE) == 1, "deveria existir uma ave");
+		tecnica(Magia.MERGULHO, 30, 3, 8);
+		tecnica(Magia.COLOSSO, 10, 20, 36, 60, 90);
+		exigir(vivos(br.magias.frieren.Criaturas.COLOSSO) == 1, "deveria existir um colosso");
+		filmar(Magia.LOBOS, 40, 4, 40, 6, 14);
+		tecnica(Magia.JARDIM, 210, 34, 60, 110);
+
+		filmar(Magia.PUNHO, 80, 4, 30, 3, 6, 9, 12);
+		tecnica(Magia.PUNHO, 30, 7, 13);
+		tecnica(Magia.INVESTIDA, 40, 6, 14, 24, 34);
+
+		// Sequência de socos comuns
+		preparar(0, 4);
+		cmd("summon iron_golem 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
+		lado(80, 4);
+		c.waitTicks(6);
+		for (int i = 1; i <= 4; i++) {
+			c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_LEFT);
+			c.waitTicks(3);
+			foto("s_soco_" + i + "a");
+			c.waitTicks(3);
+			foto("s_soco_" + i + "b");
+			c.waitTicks(8);
+		}
+		lado(0, 0);
+		preparar(0, 4);
+		cmd("summon iron_golem 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
+		c.waitTicks(5);
+		s.getServer().runOnServer(sv -> br.magias.frieren.Conjurador.testarKokusen(sv.getPlayerList().getPlayers().getFirst()));
+		c.waitTicks(2);
+		foto("s_kokusen_1");
+		c.waitTicks(4);
+		foto("s_kokusen_2");
+		c.waitTicks(30);
 	}
 }

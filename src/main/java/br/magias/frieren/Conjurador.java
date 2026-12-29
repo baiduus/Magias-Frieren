@@ -13,6 +13,7 @@ import java.util.function.IntPredicate;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
@@ -44,7 +45,7 @@ public final class Conjurador {
 	private record Tarefa(int inicio, IntPredicate passo) {
 	}
 
-	private static final class Sessao {
+	static final class Sessao {
 		final long[] recargas = new long[Magia.TODAS.length];
 		final List<Tarefa> tarefas = new ArrayList<>();
 		final List<Tarefa> novas = new ArrayList<>();
@@ -52,10 +53,15 @@ public final class Conjurador {
 		long ocupadoAte;
 		int relogio;
 		boolean quedaSegura;
+		int combo;
+		long ultimoSoco;
+		long zonaAte;
 	}
 
 	private static final SoundEvent ESTILHACO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.amethyst_block.break"));
 	private static final SoundEvent VIDRO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.glass.break"));
+	/** Ligado enquanto uma magia causa dano, para não contar como soco. */
+	private static boolean causando;
 	private static final Map<UUID, Sessao> SESSOES = new HashMap<>();
 	private static final Block[] FLORES = {Blocks.DANDELION, Blocks.POPPY, Blocks.BLUE_ORCHID, Blocks.ALLIUM, Blocks.AZURE_BLUET,
 			Blocks.CORNFLOWER, Blocks.OXEYE_DAISY, Blocks.CORNFLOWER, Blocks.BLUE_ORCHID, Blocks.LILY_OF_THE_VALLEY};
@@ -66,6 +72,7 @@ public final class Conjurador {
 	static void iniciar() {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) tick(p);
+			Jujutsu.tickDominios();
 		});
 		ServerPlayerEvents.JOIN.register(p -> {
 			// Se o jogo fechou no meio de um voo, a permissão de voar não pode ficar salva
@@ -80,55 +87,91 @@ public final class Conjurador {
 		ServerPlayerEvents.AFTER_RESPAWN.register((velho, novo, vivo) -> {
 			SESSOES.remove(novo.getUUID());
 			DadosMago d = Anexos.dados(novo);
-			Anexos.salvar(novo, d.comMana(d.manaMaxima()));
+			Anexos.salvar(novo, d.cheio());
 		});
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register(Conjurador::defender);
+		ServerLivingEntityEvents.AFTER_DAMAGE.register((alvo, fonte, base, tomado, bloqueado) -> {
+			if (causando || bloqueado || tomado <= 0 || !(fonte.getEntity() instanceof ServerPlayer p) || fonte.getDirectEntity() != p) return;
+			if (feiticeiro(p) && p.getMainHandItem().isEmpty() && alvo != p) Jujutsu.socoComum(p, alvo, tomado * 0.5f);
+		});
+		ServerLifecycleEvents.SERVER_STOPPED.register(sv -> {
+			SESSOES.clear();
+			Jujutsu.limpar();
+		});
 	}
 
-	private static Sessao sessao(ServerPlayer p) {
+	static Sessao sessao(ServerPlayer p) {
 		return SESSOES.computeIfAbsent(p.getUUID(), u -> new Sessao());
 	}
 
-	private static void agendar(ServerPlayer p, int atraso, IntPredicate passo) {
+	static void agendar(ServerPlayer p, int atraso, IntPredicate passo) {
 		Sessao s = sessao(p);
 		s.novas.add(new Tarefa(s.relogio + atraso, passo));
 	}
 
-	private static void som(ServerPlayer p, Vec3 onde, SoundEvent som, float volume, float tom) {
+	static void som(ServerPlayer p, Vec3 onde, SoundEvent som, float volume, float tom) {
 		p.level().playSound(null, onde.x, onde.y, onde.z, som, SoundSource.PLAYERS, volume, tom);
 	}
 
 	// ------------------------------------------------------------------ conjuração
 
+	/** Sem cajado na mão e com uma técnica inata, o jogador luta como feiticeiro. */
+	static boolean feiticeiro(ServerPlayer p) {
+		return Anexos.dados(p).estilo() > 0 && Itens.cajadoNaMao(p) == null;
+	}
+
+	static void semReserva(ServerPlayer p, boolean energia) {
+		p.sendOverlayMessage(Component.translatable(energia ? "mensagem.magiasfrieren.sem_energia" : "mensagem.magiasfrieren.sem_mana").withStyle(ChatFormatting.RED));
+		som(p, p.position(), SoundEvents.BEACON_DEACTIVATE, 0.3f, 1.8f);
+	}
+
+	/** Desliga tudo que está ativo no jogador. */
+	static void encerrar(ServerPlayer p) {
+		if (Anexos.tem(p, Anexos.VOANDO)) voo(p, false);
+		Anexos.marcar(p, Anexos.ESCUDO, false);
+		Anexos.marcar(p, Anexos.INFINITO, false);
+	}
+
 	static void conjurar(ServerPlayer p, CajadoItem cajado) {
+		boolean jujutsu = cajado == null;
+		if (p.isSpectator() || !p.isAlive() || jujutsu && !feiticeiro(p)) return;
 		Sessao s = sessao(p);
 		DadosMago d = Anexos.dados(p);
-		Magia m = Magia.de(d.magia());
+		Magia m = d.escolhida(jujutsu);
 		if (s.relogio < s.ocupadoAte || s.relogio < s.recargas[m.ordinal()] || Anexos.tem(p, Anexos.ESCUDO)) return;
+		if (m.dominio() && Jujutsu.dominioAberto(p)) return;
 
-		float custo = m.custo * cajado.custo;
+		float custo = m.custo * (jujutsu ? 1 : cajado.custo);
 		if (!p.isCreative()) {
-			if (d.mana() < custo) {
-				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.sem_mana").withStyle(ChatFormatting.RED));
-				som(p, p.position(), SoundEvents.BEACON_DEACTIVATE, 0.3f, 1.8f);
+			if (d.reserva(jujutsu) < custo) {
+				semReserva(p, jujutsu);
 				return;
 			}
-			Anexos.salvar(p, d.comMana(d.mana() - custo));
+			Anexos.salvar(p, d.comReserva(jujutsu, d.reserva(jujutsu) - custo));
 		}
 
 		s.recargas[m.ordinal()] = s.relogio + m.recarga;
 		s.ocupadoAte = s.relogio + m.preparo + 3;
 		ServerPlayNetworking.send(p, new Rede.Recarga(m.ordinal(), m.recarga));
 		Rede.transmitir(p, new Rede.Animar(p.getId(), m.animacao));
-		if (m.preparo > 0) {
+		if (jujutsu) {
+			if (m.preparo > 3) Rede.efeito(p, Rede.Efeito.PREPARO, p.position(), p.position(), m.ordinal());
+			if (m.preparo > 20) som(p, p.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.9f, m == Magia.ROXO ? 0.9f : 1.2f);
+			else som(p, p.position(), SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 0.3f, 1.6f);
+			if (m.dominio()) {
+				Component nome = Component.translatable("mensagem.magiasfrieren.dominio", m.nome()).withStyle(e -> e.withColor(m.cor));
+				for (ServerPlayer perto : p.level().players()) if (perto.distanceToSqr(p) < 2500) perto.sendOverlayMessage(nome);
+			}
+		} else if (m.preparo > 0) {
 			Rede.efeito(p, m == Magia.SALVA ? Rede.Efeito.SALVA : Rede.Efeito.CIRCULO, p.position(), p.position(), m.ordinal());
 			som(p, p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.2f);
 			som(p, p.position(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.35f, 1.7f);
 		}
 
-		float poder = d.poder() * cajado.poder;
+		float poder = d.poder() * (jujutsu ? 1.15f : cajado.poder);
 		agendar(p, m.preparo, t -> {
-			soltar(p, m, poder);
+			if (jujutsu) Jujutsu.soltar(p, m, poder);
+			else soltar(p, m, poder);
 			return true;
 		});
 	}
@@ -142,21 +185,22 @@ public final class Conjurador {
 			case CHAMAS -> chamas(p, poder);
 			case PASSO -> passo(p);
 			case FLORES -> flores(p);
+			default -> { }
 		}
 	}
 
 	/** Um pouco à frente do jogador, onde o círculo mágico aparece. */
-	private static Vec3 ponta(ServerPlayer p) {
+	static Vec3 ponta(ServerPlayer p) {
 		return p.getEyePosition().add(p.getLookAngle().scale(1.3)).add(0, -0.15, 0);
 	}
 
-	private static Vec3 bloqueio(ServerPlayer p, Vec3 de, Vec3 ate) {
+	static Vec3 bloqueio(ServerPlayer p, Vec3 de, Vec3 ate) {
 		HitResult r = p.level().clip(new ClipContext(de, ate, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
 		return r.getType() == HitResult.Type.MISS ? ate : r.getLocation();
 	}
 
 	/** Ponto para onde o jogador olha: a primeira criatura ou o primeiro bloco. */
-	private static Vec3 mira(ServerPlayer p, double alcance) {
+	static Vec3 mira(ServerPlayer p, double alcance) {
 		Vec3 olho = p.getEyePosition();
 		Vec3 fim = bloqueio(p, olho, olho.add(p.getLookAngle().scale(alcance)));
 		return noCaminho(p, olho, fim, 0.3).stream()
@@ -166,17 +210,17 @@ public final class Conjurador {
 				.orElse(fim);
 	}
 
-	private static List<LivingEntity> alvos(ServerPlayer p, AABB area) {
+	static List<LivingEntity> alvos(ServerPlayer p, AABB area) {
 		List<LivingEntity> lista = new ArrayList<>();
 		for (var e : p.level().getEntities(p, area, e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator())) {
 			if (e instanceof Player outro && !p.canHarmPlayer(outro)) continue;
-			if (e.isAlliedTo(p)) continue;
+			if (e.isAlliedTo(p) || e instanceof Shikigami s && s.dono() == p) continue;
 			lista.add((LivingEntity) e);
 		}
 		return lista;
 	}
 
-	private static List<LivingEntity> noCaminho(ServerPlayer p, Vec3 de, Vec3 ate, double folga) {
+	static List<LivingEntity> noCaminho(ServerPlayer p, Vec3 de, Vec3 ate, double folga) {
 		List<LivingEntity> lista = alvos(p, new AABB(de, ate).inflate(folga + 1));
 		lista.removeIf(e -> {
 			AABB caixa = e.getBoundingBox().inflate(folga);
@@ -186,10 +230,17 @@ public final class Conjurador {
 		return lista;
 	}
 
-	private static boolean ferir(ServerPlayer p, LivingEntity alvo, float dano) {
+	static boolean ferir(ServerPlayer p, LivingEntity alvo, float dano) {
 		DamageSource fonte = p.level().damageSources().indirectMagic(p, p);
 		alvo.setInvulnerableTime(0); // golpes seguidos da mesma magia contam todos
-		boolean acertou = alvo.hurtServer(p.level(), fonte, dano);
+		boolean antes = causando;
+		causando = true;
+		boolean acertou;
+		try {
+			acertou = alvo.hurtServer(p.level(), fonte, dano);
+		} finally {
+			causando = antes;
+		}
 		if (acertou) ganharXp(p, Math.min(dano, 20) * 0.8f + (alvo.isAlive() ? 0 : 6));
 		return acertou;
 	}
@@ -198,7 +249,7 @@ public final class Conjurador {
 		DadosMago antes = Anexos.dados(p);
 		DadosMago depois = antes.comXp(xp);
 		if (depois.nivel() > antes.nivel()) {
-			depois = depois.comMana(depois.manaMaxima());
+			depois = depois.cheio();
 			p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.nivel", depois.nivel()).withStyle(ChatFormatting.LIGHT_PURPLE));
 			Rede.efeito(p, Rede.Efeito.NIVEL, p.position(), p.position(), depois.nivel());
 			som(p, p.position(), SoundEvents.PLAYER_LEVELUP, 0.7f, 1.3f);
@@ -374,9 +425,9 @@ public final class Conjurador {
 		Sessao s = sessao(p);
 		if (ligar == Anexos.tem(p, Anexos.ESCUDO)) return;
 		if (ligar) {
-			if (s.relogio < s.escudoAte || Itens.cajadoNaMao(p) == null || p.isSpectator()) return;
-			if (!p.isCreative() && Anexos.dados(p).mana() < 5) {
-				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.sem_mana").withStyle(ChatFormatting.RED));
+			if (s.relogio < s.escudoAte || Itens.cajadoNaMao(p) == null && !feiticeiro(p) || p.isSpectator()) return;
+			if (!p.isCreative() && Anexos.dados(p).reserva(feiticeiro(p)) < 5) {
+				semReserva(p, feiticeiro(p));
 				return;
 			}
 			som(p, p.position(), SoundEvents.BEACON_POWER_SELECT, 0.5f, 1.9f);
@@ -388,7 +439,10 @@ public final class Conjurador {
 
 	/** Devolve false quando o escudo segura o golpe. */
 	private static boolean defender(LivingEntity alvo, DamageSource fonte, float dano) {
-		if (!(alvo instanceof ServerPlayer p) || !Anexos.tem(p, Anexos.ESCUDO)) return true;
+		if (!(alvo instanceof ServerPlayer p)) return true;
+		if (Anexos.tem(p, Anexos.INFINITO) && !Jujutsu.defenderInfinito(p, fonte, dano)) return false;
+		if (!Anexos.tem(p, Anexos.ESCUDO)) return true;
+		boolean jujutsu = feiticeiro(p);
 		Vec3 origem = fonte.getSourcePosition();
 		if (origem == null) return true;
 		Vec3 rel = origem.subtract(p.position().add(0, 1, 0));
@@ -397,8 +451,8 @@ public final class Conjurador {
 		DadosMago d = Anexos.dados(p);
 		float custo = p.isCreative() ? 0 : dano * 1.5f;
 		Vec3 ponto = p.getEyePosition().add(rel.normalize().scale(1.6));
-		if (d.mana() < custo) {
-			Anexos.salvar(p, d.comMana(0));
+		if (d.reserva(jujutsu) < custo) {
+			Anexos.salvar(p, d.comReserva(jujutsu, 0));
 			Anexos.marcar(p, Anexos.ESCUDO, false);
 			sessao(p).escudoAte = sessao(p).relogio + 100;
 			Rede.efeito(p, Rede.Efeito.ESCUDO_QUEBRA, ponto, p.getLookAngle(), 0);
@@ -406,7 +460,7 @@ public final class Conjurador {
 			som(p, ponto, VIDRO, 1.5f, 0.6f);
 			return true;
 		}
-		Anexos.salvar(p, d.comMana(d.mana() - custo));
+		Anexos.salvar(p, d.comReserva(jujutsu, d.reserva(jujutsu) - custo));
 		Rede.efeito(p, Rede.Efeito.ESCUDO_IMPACTO, ponto, ponto, 0);
 		som(p, ponto, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4f, 1.6f);
 		return false;
@@ -418,12 +472,13 @@ public final class Conjurador {
 		if (ligar == Anexos.tem(p, Anexos.VOANDO)) return;
 		if (ligar) {
 			if (p.isSpectator() || p.isPassenger() || !p.isAlive()) return;
-			if (Itens.cajadoNaMao(p) == null) {
+			boolean jujutsu = feiticeiro(p) && Anexos.dados(p).estilo() == Magia.ILIMITADO;
+			if (Itens.cajadoNaMao(p) == null && !jujutsu) {
 				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.precisa_cajado").withStyle(ChatFormatting.RED));
 				return;
 			}
-			if (!p.isCreative() && Anexos.dados(p).mana() < 8) {
-				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.sem_mana").withStyle(ChatFormatting.RED));
+			if (!p.isCreative() && Anexos.dados(p).reserva(jujutsu) < 8) {
+				semReserva(p, jujutsu);
 				return;
 			}
 			Anexos.marcar(p, Anexos.VOANDO, true);
@@ -453,6 +508,7 @@ public final class Conjurador {
 			s.novas.clear();
 			if (Anexos.tem(p, Anexos.VOANDO)) voo(p, false);
 			Anexos.marcar(p, Anexos.ESCUDO, false);
+			Anexos.marcar(p, Anexos.INFINITO, false);
 			return;
 		}
 		s.tarefas.addAll(s.novas);
@@ -473,28 +529,48 @@ public final class Conjurador {
 			}
 		}
 		boolean escudo = Anexos.tem(p, Anexos.ESCUDO);
-		if (escudo && Itens.cajadoNaMao(p) == null) {
+		if (escudo && Itens.cajadoNaMao(p) == null && !feiticeiro(p)) {
 			escudo(p, false);
 			escudo = false;
 		}
 
+		boolean infinito = Anexos.tem(p, Anexos.INFINITO);
+		if (infinito) Jujutsu.segurar(p);
+
 		if (s.relogio % 5 != 0) return;
 		DadosMago d = Anexos.dados(p);
-		float mudanca = 0;
+		boolean jujutsu = feiticeiro(p);
+		float ganho = 0.6f + d.manaMaxima() * 0.004f;
+		float gasto = 0;
 		if (!p.isCreative()) {
-			if (voando) mudanca -= p.isSprinting() ? 0.8f : 0.35f;
-			if (escudo) mudanca -= 1;
+			if (voando) gasto += p.isSprinting() ? 0.8f : 0.35f;
+			if (escudo) gasto += 1;
 		}
-		if (!voando && !escudo) mudanca += 0.6f + d.manaMaxima() * 0.004f;
-		DadosMago novo = d.comMana(d.mana() + mudanca);
+		float gastoInfinito = infinito && !p.isCreative() ? 0.7f : 0;
+		boolean parado = !voando && !escudo;
+		DadosMago novo = d.comReserva(jujutsu, d.reserva(jujutsu) + (parado ? ganho : -gasto));
+		novo = novo.comReserva(!jujutsu, novo.reserva(!jujutsu) + ganho);
+		if (infinito) novo = novo.comReserva(true, novo.energia() - gastoInfinito - (parado || !jujutsu ? ganho : 0));
 		Anexos.salvar(p, novo);
-		if (mudanca < 0 && novo.mana() <= 0) {
+		if (infinito && gastoInfinito > 0 && novo.energia() <= 0) {
+			Anexos.marcar(p, Anexos.INFINITO, false);
+			semReserva(p, true);
+		}
+		if (gasto > 0 && novo.reserva(jujutsu) <= 0) {
 			if (escudo) escudo(p, false);
 			if (voando) {
 				voo(p, false);
 				p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 160, 0));
 				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.voo_acabou").withStyle(ChatFormatting.RED));
 			}
+		}
+	}
+
+	/** Só para os testes automáticos: força um Kokusen no alvo à frente. */
+	public static void testarKokusen(ServerPlayer p) {
+		for (LivingEntity e : alvos(p, p.getBoundingBox().inflate(4))) {
+			Jujutsu.kokusen(p, e, 12);
+			return;
 		}
 	}
 }

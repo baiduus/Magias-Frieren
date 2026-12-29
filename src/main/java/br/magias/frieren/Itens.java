@@ -18,7 +18,15 @@ public final class Itens {
 	public static final CajadoItem CAJADO_VIAJANTE = cajado("cajado_viajante", 1.25f, 0.9f, Rarity.RARE);
 	public static final CajadoItem CAJADO_ESTELAR = cajado("cajado_estelar", 1.6f, 0.8f, Rarity.EPIC);
 
+	public static final PergaminhoItem PERGAMINHO_ILIMITADO = pergaminho("pergaminho_ilimitado", Magia.ILIMITADO);
+	public static final PergaminhoItem PERGAMINHO_SANTUARIO = pergaminho("pergaminho_santuario", Magia.SANTUARIO_ESTILO);
+	public static final PergaminhoItem PERGAMINHO_SOMBRAS = pergaminho("pergaminho_sombras", Magia.SOMBRAS);
+
 	private Itens() {
+	}
+
+	private static PergaminhoItem pergaminho(String nome, int estilo) {
+		return registrar(nome, p -> new PergaminhoItem(p, estilo), new Item.Properties().stacksTo(1).rarity(Rarity.EPIC));
 	}
 
 	private static CajadoItem cajado(String nome, float poder, float custo, Rarity raridade) {
@@ -38,6 +46,9 @@ public final class Itens {
 					saida.accept(CAJADO_APRENDIZ);
 					saida.accept(CAJADO_VIAJANTE);
 					saida.accept(CAJADO_ESTELAR);
+					saida.accept(PERGAMINHO_ILIMITADO);
+					saida.accept(PERGAMINHO_SANTUARIO);
+					saida.accept(PERGAMINHO_SOMBRAS);
 				})
 				.build());
 	}

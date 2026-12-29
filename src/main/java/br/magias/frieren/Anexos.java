@@ -9,6 +9,7 @@ import net.minecraft.world.entity.player.Player;
 public final class Anexos {
 	public static final int VOANDO = 1;
 	public static final int ESCUDO = 2;
+	public static final int INFINITO = 4;
 
 	public static final AttachmentType<DadosMago> DADOS = AttachmentRegistry.create(MagiasFrieren.id("dados_mago"),
 			b -> b.persistent(DadosMago.CODEC).copyOnDeath().syncWith(DadosMago.REDE, AttachmentSyncPredicate.targetOnly()));

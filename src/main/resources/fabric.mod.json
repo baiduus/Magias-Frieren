@@ -3,7 +3,7 @@
   "id": "magiasfrieren",
   "version": "${version}",
   "name": "Magias da Jornada",
-  "description": "Magia, cajados e voo inspirados em Frieren e a Jornada para o Além. Mod de fã, não oficial.",
+  "description": "Magia de Frieren e energia amaldiçoada de Jujutsu Kaisen: cajados, voo, técnicas inatas e expansões de domínio. Mod de fã, não oficial.",
   "authors": [
     "baiduus"
   ],
@@ -27,5 +27,11 @@
   "icon": "assets/magiasfrieren/icone.png",
   "contact": {
     "sources": "https://github.com/baiduus/Magias-Frieren"
-  }
+  },
+  "mixins": [
+    {
+      "config": "magiasfrieren.client.mixins.json",
+      "environment": "client"
+    }
+  ]
 }

@@ -63,8 +63,33 @@ final class Visual {
 				Escudo s = ESCUDOS.get(e.entidade());
 				if (s != null) s.impactos.add(new float[] {(float) e.de().x, (float) e.de().y, (float) e.de().z, 0});
 			}
+			case Rede.Efeito.AZUL -> ATIVOS.add(new EfeitosJujutsu.Azul(e.de(), e.extra()));
+			case Rede.Efeito.VERMELHO -> ATIVOS.add(new EfeitosJujutsu.Vermelho(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.EXPLOSAO -> ATIVOS.add(new EfeitosJujutsu.Explosao(e.de(), e.ate().x, e.extra()));
+			case Rede.Efeito.ROXO -> ATIVOS.add(new EfeitosJujutsu.Roxo(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.DESMANTELAR -> ATIVOS.add(new EfeitosJujutsu.Desmantelar(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.CLIVAR -> ATIVOS.add(new EfeitosJujutsu.Clivar(e.de(), e.ate().x, e.extra()));
+			case Rede.Efeito.FUGA -> ATIVOS.add(new EfeitosJujutsu.Fuga(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.SOMBRA -> ATIVOS.add(new EfeitosJujutsu.Sombra(e.de(), e.extra()));
+			case Rede.Efeito.ESPINHO -> ATIVOS.add(new EfeitosJujutsu.Espinho(e.de()));
+			case Rede.Efeito.SOCO -> ATIVOS.add(new EfeitosJujutsu.Soco(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.KOKUSEN -> ATIVOS.add(new EfeitosJujutsu.Kokusen(e.de(), e.ate()));
+			case Rede.Efeito.INFINITO -> ATIVOS.add(new EfeitosJujutsu.Infinito(e.de(), e.ate()));
+			case Rede.Efeito.PREPARO -> ATIVOS.add(new EfeitosJujutsu.Preparo(e.entidade(), Magia.de(e.extra())));
+			case Rede.Efeito.DESPERTAR -> ATIVOS.add(new EfeitosJujutsu.Despertar(e.entidade(), e.extra()));
+			case Rede.Efeito.DOMINIO -> ATIVOS.add(new Dominio(e.entidade(), Magia.de(e.extra()), e.de(), e.ate().x, (int) e.ate().y));
+			case Rede.Efeito.DOMINIO_FIM -> {
+				for (Efeito a : ATIVOS) if (a instanceof Dominio d && d.dono == e.entidade() && d.fim < 0) d.fim = d.idade;
+			}
 			default -> { }
 		}
+	}
+
+	private static final List<Efeito> NOVOS = new ArrayList<>();
+
+	/** Soma um efeito criado por outro efeito, sem mexer na lista durante a contagem. */
+	static void somar(Efeito e) {
+		NOVOS.add(e);
 	}
 
 	static void tick(Minecraft mc) {
@@ -79,7 +104,9 @@ final class Visual {
 			e.tick(mc.level);
 			e.idade++;
 		}
-		ATIVOS.removeIf(e -> e.idade >= e.vida);
+		ATIVOS.addAll(NOVOS);
+		NOVOS.clear();
+		ATIVOS.removeIf(e -> e.idade >= e.vida || e instanceof Dominio d && d.fim >= 0 && d.idade > d.fim + 14);
 
 		for (Player p : mc.level.players()) {
 			if (Anexos.tem(p, Anexos.ESCUDO)) ESCUDOS.computeIfAbsent(p.getId(), k -> new Escudo());
@@ -129,6 +156,10 @@ final class Visual {
 			escudos(p, pt);
 			rastros(p, pt);
 		});
+		ctx.submitNodeCollector().order(2).submitCustomGeometry(ctx.poseStack(), Tintas.SOMBRA, (pose, vc) -> {
+			Pincel p = new Pincel(pose, vc, cam);
+			for (Efeito e : efeitos) e.sombraDepois(p, e.idade + pt, pt);
+		});
 	}
 
 	// ------------------------------------------------------------------ escudo hexagonal
@@ -143,8 +174,25 @@ final class Visual {
 			boolean fp = j == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
 			Vec3 dir = j.getViewVector(pt);
 			Vec3 centro = j.getPosition(pt).add(0, fp ? j.getEyeHeight() : 1.1, 0);
+			if (br.magias.frieren.Itens.cajadoNaMao(j) == null) {
+				guarda(p, j.getPosition(pt), prog, s.relogio + pt, s.impactos.size(), fp);
+				return;
+			}
 			domo(p, centro, dir, fp ? 1.9 : 1.65, prog, s.relogio + pt, s.impactos, pt, fp ? 0.45f : 1f);
 		});
+	}
+
+	/** Guarda do feiticeiro: energia que envolve o corpo. */
+	private static void guarda(Pincel p, Vec3 pes, float prog, float t, int golpes, boolean fp) {
+		float a = prog * (fp ? 0.3f : 0.75f) * (1 + golpes * 0.5f);
+		for (int i = 0; i < 12; i++) {
+			double g = i * Math.TAU / 12 - t * 0.07;
+			double h = 1.5 + 0.6 * Math.sin(t * 0.5 + i * 2.3);
+			Vec3 b = pes.add(Math.cos(g) * 0.62, 0.05, Math.sin(g) * 0.62);
+			Vec3 m = pes.add(Math.cos(g + 0.5) * 0.72, h * 0.6, Math.sin(g + 0.5) * 0.72);
+			p.fita(b, m, 0.22, 0.17, 0x3F8CFF, a * 0.7f, a * 0.5f);
+			p.fita(m, pes.add(Math.cos(g + 1) * 0.4, h + 0.4, Math.sin(g + 1) * 0.4), 0.17, 0.01, 0xA8D0FF, a * 0.5f, 0);
+		}
 	}
 
 	private static Vec3 esfera(Vec3 centro, Vec3 dir, Vec3[] b, double raio, double x, double y) {

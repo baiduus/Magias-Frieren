@@ -15,6 +15,7 @@ import net.minecraft.resources.Identifier;
 
 /** Painel de mana no canto inferior esquerdo. */
 final class Hud {
+	private static final Identifier IMPACTO = MagiasFrieren.id("textures/gui/impacto.png");
 	private static final Identifier PAINEL = MagiasFrieren.id("textures/gui/painel.png");
 	static final int[] RECARGA = new int[Magia.TODAS.length];
 	static final int[] RECARGA_TOTAL = new int[Magia.TODAS.length];
@@ -30,15 +31,42 @@ final class Hud {
 
 	static void iniciar() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, MagiasFrieren.id("mana"), Hud::desenhar);
+		HudElementRegistry.attachElementBefore(VanillaHudElements.HOTBAR, MagiasFrieren.id("tela"), Hud::tela);
 	}
 
 	static void tick(Minecraft mc) {
 		for (int i = 0; i < RECARGA.length; i++) if (RECARGA[i] > 0) RECARGA[i]--;
 		LocalPlayer p = mc.player;
 		if (p == null) return;
-		manaVisivel += (Anexos.dados(p).mana() - manaVisivel) * 0.25f;
-		boolean mostrar = Itens.cajadoNaMao(p) != null || Anexos.tem(p, Anexos.VOANDO);
+		boolean jujutsu = feiticeiro(p);
+		manaVisivel += (Anexos.dados(p).reserva(jujutsu) - manaVisivel) * 0.25f;
+		boolean mostrar = Itens.cajadoNaMao(p) != null || jujutsu || Anexos.tem(p, Anexos.VOANDO);
 		presenca = Math.clamp(presenca + (mostrar ? 0.15f : -0.1f), 0f, 1f);
+	}
+
+	static boolean feiticeiro(LocalPlayer p) {
+		return Itens.cajadoNaMao(p) == null && Anexos.dados(p).estilo() > 0;
+	}
+
+	/** Efeitos de tela inteira: vinheta, clarão e quadro de impacto. */
+	private static void tela(GuiGraphicsExtractor g) {
+		int w = g.guiWidth();
+		int h = g.guiHeight();
+		if (Tremor.vinheta() > 0) {
+			int cheio = Pincel.cor(Tremor.corVinheta(), Tremor.vinheta());
+			int zero = Pincel.cor(Tremor.corVinheta(), 0);
+			g.fillGradient(0, 0, w, h / 3, cheio, zero);
+			g.fillGradient(0, h - h / 3, w, h, zero, cheio);
+		}
+		if (Tremor.clarao() > 0) g.fill(0, 0, w, h, Pincel.cor(Tremor.corClarao(), Tremor.clarao()));
+		if (Tremor.quadro() > 0.4f) {
+			int t = (int) (Math.max(w, h) * 1.5);
+			g.pose().pushMatrix();
+			g.pose().translate(w / 2f, h / 2f);
+			g.pose().rotate((float) Math.toRadians(Tremor.giroQuadro()));
+			g.blit(GuiPipeline.TEXTURED, IMPACTO, -t / 2, -t / 2, 0, 0, t, t, 256, 256, 256, 256);
+			g.pose().popMatrix();
+		}
 	}
 
 	private static void desenhar(GuiGraphicsExtractor g) {
@@ -46,7 +74,8 @@ final class Hud {
 		LocalPlayer p = mc.player;
 		if (p == null || presenca <= 0 || p.isSpectator()) return;
 		DadosMago d = Anexos.dados(p);
-		Magia m = Magia.de(d.magia());
+		boolean jujutsu = feiticeiro(p);
+		Magia m = d.escolhida(jujutsu);
 		int x = 6 - Math.round((1 - Pincel.suave(presenca)) * 170);
 		int y = g.guiHeight() - 41;
 
@@ -68,16 +97,17 @@ final class Hud {
 		int by = y + 18;
 		g.fill(bx, by, bx + larg, by + 8, 0xFF120C22);
 		if (cheio > 0) {
-			g.fillGradient(bx, by, bx + cheio, by + 8, 0xFF9FD8FF, 0xFF6B4DE0);
+			g.fillGradient(bx, by, bx + cheio, by + 8, jujutsu ? 0xFF7FD0FF : 0xFF9FD8FF, jujutsu ? 0xFF1F3FC8 : 0xFF6B4DE0);
 			g.fill(bx, by + 1, bx + cheio, by + 2, 0x80FFFFFF);
 			g.fill(bx + cheio - 1, by, bx + cheio, by + 8, 0xFFFFFFFF);
 		}
 		// Marca do custo da magia escolhida
 		var cajado = Itens.cajadoNaMao(p);
-		if (cajado != null) {
-			int marca = bx + Math.round(larg * Math.min(1, m.custo * cajado.custo / d.manaMaxima()));
+		if (cajado != null || jujutsu) {
+			int marca = bx + Math.round(larg * Math.min(1, m.custo * (jujutsu ? 1 : cajado.custo) / d.manaMaxima()));
 			g.fill(marca, by, marca + 1, by + 8, 0xC0FFE08A);
 		}
+		if (Anexos.tem(p, Anexos.INFINITO)) g.outline(bx - 1, by - 1, larg + 2, 10, 0xFF9FE0FF);
 		int xp = Math.round(larg * Math.clamp(d.xp() / d.xpNecessaria(), 0f, 1f));
 		g.fill(bx, y + 29, bx + larg, y + 31, 0xFF120C22);
 		g.fill(bx, y + 29, bx + xp, y + 31, 0xFFE9C46A);

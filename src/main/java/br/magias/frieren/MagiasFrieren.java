@@ -17,6 +17,8 @@ public class MagiasFrieren implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		Anexos.iniciar();
+		Regras.iniciar();
+		Criaturas.iniciar();
 		Itens.iniciar();
 		Rede.iniciar();
 		Conjurador.iniciar();

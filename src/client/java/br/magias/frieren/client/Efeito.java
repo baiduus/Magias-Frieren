@@ -21,6 +21,10 @@ abstract class Efeito {
 	void sombra(Pincel p, float t, float pt) {
 	}
 
+	/** Escuro desenhado por cima da luz. */
+	void sombraDepois(Pincel p, float t, float pt) {
+	}
+
 	static float some(float t, float inicio, float fim) {
 		return 1 - Math.clamp((t - inicio) / (fim - inicio), 0f, 1f);
 	}

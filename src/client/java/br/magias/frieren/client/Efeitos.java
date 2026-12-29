@@ -104,6 +104,13 @@ final class Efeitos {
 			this.de = de;
 			this.ate = ate;
 			this.escala = grande ? 1 : 0.55;
+			Tremor.bater(de, grande ? 0.42 : 0.2, 12);
+			Tremor.bater(ate, grande ? 0.4 : 0.2, 14);
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			if (idade == 1) EfeitosJujutsu.detritos(n, ate, escala, (int) (22 * escala));
 		}
 
 		private double largura(float t) {
@@ -194,10 +201,13 @@ final class Efeitos {
 			this.ate = ate;
 			this.principal = principal;
 			this.semente = Double.hashCode(ate.x * 31 + ate.z);
+			Tremor.bater(ate, principal ? 0.85 : 0.2, principal ? 34 : 10);
+			if (principal) Tremor.clarear(ate, 0xFFF3C8, 0.5f, 30);
 		}
 
 		@Override
 		void tick(ClientLevel n) {
+			if (principal && idade == 0) EfeitosJujutsu.detritos(n, ate, 2.6, 46);
 			if (principal && idade < 6) {
 				for (int i = 0; i < 6; i++) {
 					n.addParticle(ParticleTypes.ELECTRIC_SPARK, ate.x + n.getRandom().nextGaussian(), ate.y + n.getRandom().nextDouble(), ate.z + n.getRandom().nextGaussian(),
@@ -248,11 +258,15 @@ final class Efeitos {
 		Chamas(Vec3 c) {
 			super(66);
 			this.c = c;
+			Tremor.bater(c, 0.75, 26);
+			Tremor.clarear(c, 0xFFB070, 0.35f, 16);
 		}
 
 		@Override
 		void tick(ClientLevel n) {
 			if (idade > 54) return;
+			Tremor.bater(c, 0.075, 16);
+			if (idade % 4 == 0) EfeitosJujutsu.detritos(n, c, 3.6, 8);
 			var r = n.getRandom();
 			for (int i = 0; i < 7; i++) {
 				double a = r.nextDouble() * Math.TAU;
@@ -311,6 +325,7 @@ final class Efeitos {
 			super((int) Math.ceil(de.distanceTo(ate) / 2) + 6);
 			this.de = de;
 			this.alcance = de.distanceTo(ate);
+			Tremor.bater(de, 0.3, 8);
 			this.dir = alcance < 0.01 ? new Vec3(0, 0, 1) : ate.subtract(de).normalize();
 		}
 
@@ -358,6 +373,7 @@ final class Efeitos {
 			Vec3 d = ate.subtract(de);
 			this.dir = d.lengthSqr() < 1.0e-6 ? CIMA : d.normalize();
 			caminho.add(de.add(0, 0.9, 0));
+			Tremor.bater(de, 0.25, 6);
 		}
 
 		@Override

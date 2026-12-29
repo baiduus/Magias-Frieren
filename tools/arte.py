@@ -2,7 +2,7 @@
 import json, math, os, random
 from PIL import Image, ImageDraw, ImageFilter
 R = os.path.join(os.path.dirname(__file__), '../src/main/resources/assets/magiasfrieren')
-for d in ('textures/item', 'textures/gui/magia', 'models/item', 'items', 'lang'): os.makedirs(f'{R}/{d}', exist_ok=True)
+for d in ('textures/item', 'textures/gui/magia', 'textures/entity', 'models/item', 'items', 'lang'): os.makedirs(f'{R}/{d}', exist_ok=True)
 hexa = lambda c: tuple(int(c[i:i+2], 16) for i in (0, 2, 4))
 mix = lambda a, b, t: tuple(round(x + (y - x) * t) for x, y in zip(a, b))
 
@@ -136,6 +136,94 @@ def d_flo(d, c, l):
     for k in range(5): x, y = pol(128, 128, 48, -math.pi / 2 + k * math.tau / 5); d.ellipse([x - 36, y - 36, x + 36, y + 36], fill=l, outline=c + (255,), width=7)
     d.ellipse([102, 102, 154, 154], fill=(255, 224, 120, 255))
 for a in [('zoltraak', 'b48cff', d_zol), ('salva', '9c7bff', d_sal), ('reelseiden', '7cc6ff', d_cor), ('judradjim', 'ffd34d', d_rai), ('vollzanbel', 'ff6a24', d_cha), ('jilwer', '5fe0bd', d_pas), ('campo_de_flores', 'ff8fc8', d_flo)]: icone(*a)
+
+B_ = (255, 255, 255, 255)
+def esfera(d, x, y, r, c):
+    for k in range(12, 0, -1): d.ellipse([x - r * k / 12, y - r * k / 12, x + r * k / 12, y + r * k / 12], fill=mix((255, 255, 255), c, (k / 12) ** 1.6) + (255,))
+def d_azul(d, c, l):
+    for k in range(3):
+        a0 = k * math.tau / 3; d.line([pol(128, 128, 100 - i * 2.6, a0 + i * .11) for i in range(28)], fill=l, width=13, joint='curve')
+    esfera(d, 128, 128, 36, c)
+def d_verm(d, c, l):
+    for k in range(8): d.polygon([pol(128, 128, 104 if k % 2 else 82, k * math.tau / 8), pol(128, 128, 42, k * math.tau / 8 + .2), pol(128, 128, 42, k * math.tau / 8 - .2)], fill=l)
+    esfera(d, 128, 128, 40, c)
+def d_roxo(d, c, l):
+    esfera(d, 128, 128, 74, c); circ(d, 128, 128, 94, l, 7)
+    d.line([(46, 150), (92, 118), (110, 146), (160, 104), (212, 118)], fill=B_, width=7)
+def d_vazio(d, c, l):
+    d.ellipse([34, 72, 222, 184], outline=l, width=11); esfera(d, 128, 128, 46, c); d.ellipse([106, 106, 150, 150], fill=(8, 6, 22, 255))
+    for k in range(10): x, y = pol(128, 128, 98, k * math.tau / 10 + .3); d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=B_)
+def talho(d, x0, y0, x1, y1, w, cor):
+    mx, my, a = (x0 + x1) / 2, (y0 + y1) / 2, math.atan2(y1 - y0, x1 - x0) + math.pi / 2; ox, oy = math.cos(a) * w, math.sin(a) * w
+    d.polygon([(x0, y0), (mx + ox, my + oy), (x1, y1), (mx - ox, my - oy)], fill=cor)
+def d_desm(d, c, l):
+    for k in (-1, 0, 1): talho(d, 60 + k * 34, 200 + k * 10, 190 + k * 34, 50 + k * 10, 9, l if k else B_)
+def d_cliv(d, c, l): talho(d, 44, 64, 212, 192, 15, l); talho(d, 212, 64, 44, 192, 15, B_)
+def d_fuga(d, c, l):
+    d.polygon([(214, 42), (150, 62), (196, 106)], fill=B_); d.line([(190, 66), (74, 182)], fill=l, width=15)
+    for k in range(3): d.polygon([(70 + k * 26, 186 - k * 26), (30 + k * 30, 178 - k * 24), (52 + k * 26, 214 - k * 30), (88 + k * 24, 216 - k * 26)], fill=(255, 190 - k * 40, 80, 255))
+def d_sant(d, c, l):
+    d.polygon([(30, 104), (76, 72), (180, 72), (226, 104), (196, 100), (60, 100)], fill=l); d.polygon([(66, 62), (128, 34), (190, 62)], fill=l)
+    for x in (78, 114, 150): d.rectangle([x, 100, x + 14, 190], fill=B_)
+    d.rectangle([54, 190, 202, 206], fill=l)
+def d_lobo(d, c, l):
+    d.polygon([(58, 44), (98, 92), (158, 92), (198, 44), (204, 128), (158, 178), (128, 216), (98, 178), (52, 128)], fill=l)
+    d.polygon([(82, 122), (112, 138), (88, 144)], fill=(10, 10, 26, 255)); d.polygon([(174, 122), (144, 138), (168, 144)], fill=(10, 10, 26, 255)); d.ellipse([114, 190, 142, 212], fill=(10, 10, 26, 255))
+def d_ave(d, c, l):
+    d.polygon([(128, 88), (164, 60), (232, 56), (208, 104), (164, 130), (142, 190), (128, 214), (114, 190), (92, 130), (48, 104), (24, 56), (92, 60)], fill=l); d.polygon([(136, 96), (112, 148), (128, 148), (118, 190), (148, 134), (132, 134)], fill=(30, 22, 60, 255))
+def d_merg(d, c, l):
+    for r, w in ((100, 9), (74, 7)): d.ellipse([128 - r, 164 - r * .36, 128 + r, 164 + r * .36], outline=l, width=w)
+    d.polygon([(128, 172), (90, 108), (114, 108), (114, 46), (142, 46), (142, 108), (166, 108)], fill=B_)
+def d_colo(d, c, l):
+    d.polygon([(92, 92), (164, 92), (222, 120), (204, 196), (52, 196), (34, 120)], fill=l); d.rounded_rectangle([98, 44, 158, 104], 10, fill=B_); d.rectangle([106, 70, 150, 80], fill=(16, 16, 40, 255)); d.polygon([(98, 60), (84, 22), (112, 48)], fill=B_); d.polygon([(158, 60), (172, 22), (144, 48)], fill=B_)
+def d_jard(d, c, l):
+    for k in range(4): x = 62 + k * 44; d.polygon([(x - 18, 200), (x - 6, 110 - (k % 2) * 38), (x + 14, 62 + (k % 2) * 28), (x + 6, 120), (x + 20, 200)], fill=l)
+    d.ellipse([28, 182, 228, 222], fill=(16, 18, 48, 255), outline=l, width=7)
+def d_punho(d, c, l):
+    d.rounded_rectangle([82, 92, 186, 180], 18, fill=B_)
+    for k in range(3): d.line([(108 + k * 26, 94), (108 + k * 26, 136)], fill=mix(c, (20, 20, 60), .5) + (255,), width=6)
+    d.rounded_rectangle([64, 120, 110, 164], 14, fill=l)
+    for a in (-2.5, -2, -1.5, -1): d.line([pol(134, 136, 84, a), pol(134, 136, 112, a + .14)], fill=l, width=11)
+def d_inv(d, c, l):
+    d_punho(d, c, l)
+    for y in (84, 128, 172): d.line([(22, y), (58, y)], fill=B_, width=9)
+for a in [('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
+          ('fuga', 'ff8a2a', d_fuga), ('santuario_malevolente', 'd0202a', d_sant), ('lobos_de_sombra', '8fa0c8', d_lobo), ('ave_do_trovao', 'e8d26a', d_ave), ('mergulho_sombrio', '5a6aa8', d_merg),
+          ('colosso_de_sombra', 'c8d0e8', d_colo), ('jardim_das_sombras', '4a5aa0', d_jard), ('punho_divergente', '6fb4ff', d_punho), ('investida', '9ad0ff', d_inv)]: icone(*a)
+
+# ------------------------------------------------ pergaminhos, quadro de impacto e criaturas
+def pergaminho(nome, cor):
+    c = hexa(cor); im = nova(); d = ImageDraw.Draw(im); papel, dobra = hexa('e6d6ae'), hexa('8a5a34')
+    d.polygon([(72, 60), (196, 40), (190, 196), (66, 216)], fill=papel + (255,), outline=hexa('5b3a20') + (255,))
+    for a, b in (((58, 50), (212, 26)), ((50, 222), (204, 198))): d.line([a, b], fill=hexa('4a2c18') + (255,), width=34); d.line([a, b], fill=dobra + (255,), width=20); [d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=hexa('d8b06a') + (255,)) for x, y in (a, b)]
+    circ(d, 130, 126, 40, c + (255,), 13); d.line([(130, 84), (130, 168)], fill=c + (255,), width=13); d.line([(92, 112), (168, 140)], fill=c + (255,), width=11)
+    im.resize((16, 16), Image.LANCZOS).save(f'{R}/textures/item/{nome}.png')
+    json.dump(dict(parent='minecraft:item/generated', textures=dict(layer0=f'magiasfrieren:item/{nome}')), open(f'{R}/models/item/{nome}.json', 'w'))
+    json.dump(dict(model=dict(type='minecraft:model', model=f'magiasfrieren:item/{nome}')), open(f'{R}/items/{nome}.json', 'w'))
+for a in (('pergaminho_ilimitado', '2f7fe8'), ('pergaminho_santuario', 'c02028'), ('pergaminho_sombras', '26305e')): pergaminho(*a)
+
+rnd = random.Random(5); im = Image.new('RGBA', (1024, 1024)); d = ImageDraw.Draw(im)
+for i in range(150):
+    a = rnd.uniform(0, math.tau); r = rnd.uniform(250, 440); w = rnd.uniform(.004, .028)
+    d.polygon([pol(512, 512, r, a), pol(512, 512, 800, a - w), pol(512, 512, 800, a + w)], fill=B_)
+im.resize((256, 256), Image.LANCZOS).save(f'{R}/textures/gui/impacto.png')
+
+def pele(nome, escuro, claro, olho, veio, forca):
+    rnd = random.Random(nome); im = Image.new('RGBA', (128, 128)); px = im.load()
+    for y in range(128):
+        for x in range(128):
+            fio = math.sin(x * 1.7 + math.sin(y * .35) * 2.2) * .5 + .5; t = .22 + fio * .3 + rnd.uniform(-.12, .12) + (.22 if (y % 16) < 4 else 0)
+            c = mix(escuro, claro, max(0, min(1, t)))
+            v = abs(math.sin(x * .21 + math.sin(y * .17) * 2.6))
+            if veio and v < forca: c = mix(c, veio, .8 * (1 - v / forca))
+            px[x, y] = c + (255,)
+    for y in range(118, 128):
+        for x in range(118, 128): px[x, y] = olho + (255,)
+    im.save(f'{R}/textures/entity/{nome}.png')
+pele('lobo_claro', hexa('9aa3b8'), hexa('f4f7ff'), hexa('6fd0ff'), None, 0)
+pele('lobo_escuro', hexa('0c0d18'), hexa('343a56'), hexa('ff5a5a'), None, 0)
+pele('ave_do_trovao', hexa('2a1a10'), hexa('a8642c'), hexa('fff6a0'), hexa('ffe066'), .06)
+pele('colosso_de_sombra', hexa('6d7488'), hexa('dfe5f2'), hexa('ffd860'), hexa('20243c'), .07)
 
 # ------------------------------------------------ painel, casas e roda
 S = 6; p = Image.new('RGBA', (160 * S, 40 * S)); d = ImageDraw.Draw(p)

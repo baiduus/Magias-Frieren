@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,6 +17,8 @@ public final class Rede {
 	public static final int SELECIONAR = 0;
 	public static final int ESCUDO = 1;
 	public static final int VOO = 2;
+	public static final int CONJURAR = 3;
+	public static final int INFINITO = 4;
 
 	/** Cliente -> servidor. */
 	public record Acao(int acao, int valor) implements CustomPacketPayload {
@@ -62,7 +65,9 @@ public final class Rede {
 	/** Servidor -> cliente: efeito visual. */
 	public record Efeito(int tipo, int entidade, Vec3 de, Vec3 ate, int extra) implements CustomPacketPayload {
 		public static final int CIRCULO = 0, FEIXE = 1, SALVA = 2, RAIO = 3, CHAMAS = 4, CORTE = 5, PASSO = 6, FLORES = 7,
-				ESCUDO_IMPACTO = 8, ESCUDO_QUEBRA = 9, NIVEL = 10, DECOLAGEM = 11;
+				ESCUDO_IMPACTO = 8, ESCUDO_QUEBRA = 9, NIVEL = 10, DECOLAGEM = 11,
+				AZUL = 12, VERMELHO = 13, EXPLOSAO = 14, ROXO = 15, DESMANTELAR = 16, CLIVAR = 17, FUGA = 18, DOMINIO = 19, DOMINIO_FIM = 20,
+				KOKUSEN = 21, SOCO = 22, SOMBRA = 23, INFINITO = 24, PREPARO = 25, ESPINHO = 26, DESPERTAR = 27;
 		public static final Type<Efeito> TYPE = new Type<>(MagiasFrieren.id("efeito"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Efeito> CODEC = codec((b, e) -> {
 			b.writeVarInt(e.tipo);
@@ -104,9 +109,15 @@ public final class Rede {
 		ServerPlayNetworking.registerGlobalReceiver(Acao.TYPE, (a, ctx) -> {
 			ServerPlayer p = ctx.player();
 			switch (a.acao) {
-				case SELECIONAR -> Anexos.salvar(p, Anexos.dados(p).comMagia(Math.floorMod(a.valor, Magia.TODAS.length)));
+				case SELECIONAR -> Anexos.salvar(p, Anexos.dados(p).escolher(Magia.de(a.valor)));
 				case ESCUDO -> Conjurador.escudo(p, a.valor != 0);
 				case VOO -> Conjurador.voo(p, a.valor != 0);
+				case CONJURAR -> {
+					if (Itens.cajadoNaMao(p) == null) Conjurador.conjurar(p, null);
+				}
+				case INFINITO -> {
+					if (Conjurador.feiticeiro(p) && Anexos.dados(p).estilo() == Magia.ILIMITADO) Jujutsu.infinito(p);
+				}
 				default -> { }
 			}
 		});
@@ -118,6 +129,11 @@ public final class Rede {
 		for (ServerPlayer outro : PlayerLookup.tracking(p)) {
 			if (outro != p) ServerPlayNetworking.send(outro, payload);
 		}
+	}
+
+	/** Para efeitos grandes, que precisam ser vistos de longe. */
+	static void efeitoPerto(ServerLevel nivel, Vec3 c, double alcance, CustomPacketPayload payload) {
+		for (ServerPlayer p : nivel.players()) if (p.distanceToSqr(c) < alcance * alcance) ServerPlayNetworking.send(p, payload);
 	}
 
 	static void efeito(ServerPlayer p, int tipo, Vec3 de, Vec3 ate, int extra) {

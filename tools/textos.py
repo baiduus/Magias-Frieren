@@ -12,7 +12,8 @@ item.magiasfrieren.cajado.custo|Custo de mana: %s%%|Mana cost: %s%%
 item.magiasfrieren.cajado.uso|Botão direito para conjurar|Right-click to cast
 key.category.magiasfrieren.magias|Magias da Jornada|Journey Magic
 key.magiasfrieren.roda|Roda de magias (segurar)|Spell wheel (hold)
-key.magiasfrieren.escudo|Magia de defesa (segurar)|Defensive magic (hold)
+key.magiasfrieren.escudo|Defesa / ligar o Infinito|Guard / toggle Infinity
+key.magiasfrieren.tecnica|Usar magia ou técnica|Cast spell or technique
 key.magiasfrieren.voo|Voar / pousar|Fly / land
 tela.magiasfrieren.roda|Roda de magias|Spell wheel
 tela.magiasfrieren.custo|%s de mana|%s mana
@@ -34,10 +35,60 @@ magia.magiasfrieren.vollzanbel.desc|Redemoinho de fogo no lugar que você mira|F
 magia.magiasfrieren.jilwer|Jilwer|Jilwer
 magia.magiasfrieren.jilwer.desc|Avanço em alta velocidade|High-speed dash
 magia.magiasfrieren.campo_de_flores|Campo de Flores|Field of Flowers
-magia.magiasfrieren.campo_de_flores.desc|Faz flores nascerem e cura quem está perto|Grows flowers and heals those nearby'''
+magia.magiasfrieren.campo_de_flores.desc|Faz flores nascerem e cura quem está perto|Grows flowers and heals those nearby
+tela.magiasfrieren.custo_energia|%s de energia|%s energy
+item.magiasfrieren.pergaminho_ilimitado|Pergaminho: Ilimitado|Scroll: Limitless
+item.magiasfrieren.pergaminho_santuario|Pergaminho: Santuário|Scroll: Shrine
+item.magiasfrieren.pergaminho_sombras|Pergaminho: Dez Sombras|Scroll: Ten Shadows
+item.magiasfrieren.pergaminho.uso|Botão direito para despertar esta técnica|Right-click to awaken this technique
+entity.magiasfrieren.lobo_de_sombra|Lobo de Sombra|Shadow Wolf
+entity.magiasfrieren.ave_do_trovao|Ave do Trovão|Thunder Bird
+entity.magiasfrieren.colosso_de_sombra|Colosso de Sombra|Shadow Colossus
+gamerule.magiasfrieren.destruir_blocos|Técnicas destroem blocos|Techniques destroy blocks
+mensagem.magiasfrieren.sem_energia|Energia amaldiçoada insuficiente|Not enough cursed energy
+mensagem.magiasfrieren.estilo.1|Técnica despertada: Ilimitado|Technique awakened: Limitless
+mensagem.magiasfrieren.estilo.2|Técnica despertada: Santuário|Technique awakened: Shrine
+mensagem.magiasfrieren.estilo.3|Técnica despertada: Dez Sombras|Technique awakened: Ten Shadows
+mensagem.magiasfrieren.infinito_on|Infinito ligado|Infinity on
+mensagem.magiasfrieren.infinito_off|Infinito desligado|Infinity off
+mensagem.magiasfrieren.kokusen|KOKUSEN|BLACK FLASH
+mensagem.magiasfrieren.dominio|Expansão de Domínio: %s|Domain Expansion: %s
+magia.magiasfrieren.azul|Azul|Blue
+magia.magiasfrieren.azul.desc|Ponto de atração que esmaga quem for puxado|Attraction point that crushes what it pulls
+magia.magiasfrieren.vermelho|Vermelho|Red
+magia.magiasfrieren.vermelho.desc|Repulsão que arremessa tudo para longe|Repulsion that hurls everything away
+magia.magiasfrieren.roxo|Vazio Roxo|Hollow Purple
+magia.magiasfrieren.roxo.desc|Azul e Vermelho se fundem e apagam o caminho|Blue and Red merge and erase the path
+magia.magiasfrieren.vazio_ilimitado|Vazio Ilimitado|Unlimited Void
+magia.magiasfrieren.vazio_ilimitado.desc|Domínio: informação infinita paralisa todos|Domain: infinite information freezes everyone
+magia.magiasfrieren.desmantelar|Desmantelar|Dismantle
+magia.magiasfrieren.desmantelar.desc|Cortes invisíveis à distância|Invisible slashes from afar
+magia.magiasfrieren.clivar|Clivar|Cleave
+magia.magiasfrieren.clivar.desc|Corte de toque que se ajusta à vida do alvo|Touch slash that adapts to the target's health
+magia.magiasfrieren.fuga|Fuga|Fuga
+magia.magiasfrieren.fuga.desc|Flecha de fogo com explosão enorme|Fire arrow with a huge explosion
+magia.magiasfrieren.santuario_malevolente|Santuário Malevolente|Malevolent Shrine
+magia.magiasfrieren.santuario_malevolente.desc|Domínio aberto: cortes sem parar na área toda|Open domain: endless slashes over the whole area
+magia.magiasfrieren.lobos_de_sombra|Lobos de Sombra|Shadow Wolves
+magia.magiasfrieren.lobos_de_sombra.desc|Invoca um lobo claro e um escuro|Summons a white wolf and a black wolf
+magia.magiasfrieren.ave_do_trovao|Ave do Trovão|Thunder Bird
+magia.magiasfrieren.ave_do_trovao.desc|Invoca uma ave que mergulha com raios|Summons a bird that dives with lightning
+magia.magiasfrieren.mergulho_sombrio|Mergulho Sombrio|Shadow Dive
+magia.magiasfrieren.mergulho_sombrio.desc|Entra na sombra e sai mais à frente|Enter the shadow and emerge ahead
+magia.magiasfrieren.colosso_de_sombra|Colosso de Sombra|Shadow Colossus
+magia.magiasfrieren.colosso_de_sombra.desc|Gigante que se adapta aos golpes que recebe|Giant that adapts to the blows it takes
+magia.magiasfrieren.jardim_das_sombras|Jardim das Sombras|Shadow Garden
+magia.magiasfrieren.jardim_das_sombras.desc|Domínio: o chão vira sombra e os lobos se multiplicam|Domain: the ground becomes shadow and wolves multiply
+magia.magiasfrieren.punho_divergente|Punho Divergente|Divergent Fist
+magia.magiasfrieren.punho_divergente.desc|O golpe acerta e a energia acerta de novo|The blow lands, then the energy lands again
+magia.magiasfrieren.investida|Investida|Rush
+magia.magiasfrieren.investida.desc|Avanço com uma sequência de socos|Dash with a flurry of punches'''
 l = [x.split('|') for x in T.splitlines()]
 for i, n in ((1, 'pt_br'), (2, 'en_us')): json.dump({x[0]: x[i] for x in l}, open(A + n + '.json', 'w'), ensure_ascii=False, indent=1)
 def rec(n, pat, key): json.dump(dict(type='minecraft:crafting_shaped', category='equipment', pattern=pat, key={k: v if ':' in v else 'minecraft:' + v for k, v in key.items()}, result=dict(id='magiasfrieren:' + n)), open(D + n + '.json', 'w'), indent=1)
 rec('cajado_aprendiz', [' AL', ' SA', 'S  '], dict(A='amethyst_shard', L='lapis_lazuli', S='stick'))
 rec('cajado_viajante', [' ID', ' CI', 'E  '], dict(I='iron_ingot', D='diamond', C='magiasfrieren:cajado_aprendiz', E='ender_pearl'))
 rec('cajado_estelar', [' GN', ' CG', 'B  '], dict(G='gold_block', N='nether_star', C='magiasfrieren:cajado_viajante', B='blaze_rod'))
+rec('pergaminho_ilimitado', ['PLP', 'EDE', 'PLP'], dict(P='paper', L='lapis_block', E='ender_eye', D='diamond'))
+rec('pergaminho_santuario', ['PMP', 'RDR', 'PMP'], dict(P='paper', M='magma_block', R='blaze_rod', D='diamond'))
+rec('pergaminho_sombras', ['PIP', 'ODO', 'PIP'], dict(P='paper', I='ink_sac', O='obsidian', D='diamond'))

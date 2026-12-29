@@ -1,0 +1,1 @@
+{ "required": true, "package": "br.magias.frieren.teste.mixin", "compatibilityLevel": "JAVA_25", "client": ["CameraDeTeste"], "injectors": { "defaultRequire": 1 } }
