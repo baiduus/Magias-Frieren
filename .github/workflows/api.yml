@@ -1,5 +1,7 @@
 name: api
 on: workflow_dispatch
+permissions:
+  contents: write
 jobs:
   api:
     runs-on: ubuntu-24.04
@@ -15,5 +17,7 @@ jobs:
           echo "$CP" | tr ':' '\n' > out/jars.txt
           while read c; do javap -protected -cp "$CP" "$c" > "out/$c.txt" 2>&1 || true; done < tools/api-classes.txt
           for j in $(find ~/.gradle -name '*player-animation*.jar'); do unzip -p $j fabric.mod.json; done > out/pal.json || true
-      - uses: actions/upload-artifact@v7
-        with: { name: api, path: out, retention-days: 1 }
+      - name: publish
+        run: |
+          cd out && git init -q -b ci-api && git config user.name ci && git config user.email ci@users.noreply.github.com
+          git add -A && git commit -qm "saida temporaria do CI" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-api
