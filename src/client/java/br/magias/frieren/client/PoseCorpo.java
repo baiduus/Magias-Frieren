@@ -46,7 +46,7 @@ final class PoseCorpo implements IAnimation {
 		bolso = Math.clamp(bolso + (pode && estilo == 1 && vazias && Math.abs(frente) > 0.03f ? 0.12f : -0.12f), 0f, 1f);
 		// Minerando, batendo ou usando algo, os braços voltam a obedecer ao jogo
 		soltosAntes = soltos;
-		soltos = Math.clamp(soltos + (p.getAttackAnim(1) > 0 || p.isUsingItem() ? -0.34f : 0.17f), 0f, 1f);
+		soltos = Math.clamp(soltos + (p.isSwinging() || p.isUsingItem() ? -0.34f : 0.17f), 0f, 1f);
 		if (estilo > 0) contas.passo(estilo, frente, (float) v.y, noAr <= 1, giro);
 		if (corre && noAr == 0 && idade % 4 == 0) Visual.somar(new Movimento.Pegada(p.position(), new Vec3(v.x, 0, v.z), estilo));
 	}

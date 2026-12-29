@@ -12,6 +12,7 @@ Mod para Minecraft 26.4.1 (Fabric) com duas partes separadas: magia, inspirada e
 
 **Jujutsu**
 - [x] Ilimitado, Santuário, Dez Sombras e corpo a corpo
+- [x] Movimentação e status próprios para cada personagem
 - [x] Itadori, primeira parte: 5 golpes e corpo mais forte
 - [ ] Itadori, segunda parte: Santuário herdado, energia reversa e a expansão de domínio
 - [x] Expansões de domínio com cena completa e Fuga em três atos

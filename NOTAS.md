@@ -44,7 +44,7 @@ O botão direito funciona com a mira em blocos e criaturas. Só não solta a té
 
 **Santuário:** Desmantelar, Clivar, Enxurrada de Cortes, Grade de Cortes, Teia de Cortes, Corte do Mundo, Fuga e a expansão.
 
-**Itadori:** o corpo dele corre mais, pula mais alto e aguenta quedas maiores. Os socos comuns batem mais forte e têm o dobro de chance de Kokusen (14%, e 40% nos 8 segundos depois de acertar um). O Punho Divergente dele dá 40% a mais de dano.
+**Itadori:** os socos comuns batem mais forte e têm o dobro de chance de Kokusen (14%, e 40% nos 8 segundos depois de acertar um). O Punho Divergente dele dá 40% a mais de dano.
 
 **Corte do Mundo:** de 48 a 160 blocos de alcance, conforme o nível. O leque fatia tudo na altura da mira, um abismo se abre por baixo e, um segundo depois, o caminho explode de perto para longe.
 
@@ -56,6 +56,23 @@ O botão direito funciona com a mira em blocos e criaturas. Só não solta a té
 | Santuário Malevolente | 11,8 s | 22 s |
 | Jardim das Sombras | 3 s | 13 s |
 | Fuga | dispara em 10 s | coluna por mais 15 s |
+
+## Corpo de cada personagem
+
+Vale enquanto a técnica estiver despertada, também com o cajado na mão. Andando, o bônus de velocidade é metade. Corra e pule para o salto longo; aperte **Espaço** de novo no ar para o passo no ar.
+
+| | Itadori | Sukuna | Gojo | Megumi |
+|---|---|---|---|---|
+| Correndo | +65% | +45% | +35% | +50% |
+| Pulo | o mais alto | bote mais longo | flutua ao cair | baixo e veloz |
+| No ar | 1 impulso para cima | 1 bote para a frente | 2 passos | 1 investida pela sombra |
+| Vida extra (nível 1 a 50) | 8 a 25 corações | 10 a 30 | 4 a 12 | 3 a 10 |
+| Força extra | 5 a 18 | 4 a 13 | 1 a 5 | 2 a 7 |
+| Armadura extra | 5 a 10 | 6 a 12 | 4 a 8 | 3 a 7 |
+| Cura por segundo | 0,6 a 1,8 | 1 a 3 | 0,4 a 1,2 | 0,3 a 0,8 |
+| Energia volta | normal | +20% | +60% | +40% |
+
+A cura começa 3 segundos depois do último golpe recebido. A do Sukuna não para.
 
 ## Nível
 
