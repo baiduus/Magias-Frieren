@@ -29,7 +29,10 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 - **Ilimitado:** Azul, Vermelho, Vazio Roxo e o domínio Vazio Ilimitado
 - **Santuário:** Desmantelar, Clivar, Fuga e o domínio Santuário Malevolente
 - **Dez Sombras:** Lobos, Ave do Trovão, Mergulho, Colosso e o domínio Jardim das Sombras
+- **Itadori:** Rajada Divergente, Chute Manji, Sangue Perfurante, Golpe na Alma e Kokusen em Sequência
 - **Todos:** Punho Divergente e Investida
+
+O botão direito funciona com a mira em blocos e criaturas. Só não solta a técnica quando o clique abre alguma coisa, como um baú, uma porta ou uma troca com aldeão.
 
 **Segurar os ataques do Ilimitado:** mantenha a tecla da técnica (X ou botão direito) apertada. A barra sob a mira mostra a variante, e o ataque sai quando você solta.
 
@@ -37,11 +40,13 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 |---|---|---|---|
 | Azul | atrai num ponto fixo | Azul Guiado (1,2 s): segue a mira | Azul Máximo (3,2 s): ao soltar, atravessa o campo |
 | Vermelho | um disparo | Perfurante (0,7 s): explosões em sequência | Máximo (2,2 s): onda em volta e disparo gigante |
-| Vazio Roxo | esfera normal | 150% (1,2 s) | 200% (3 s): ele sobe, ergue a esfera acima da cabeça e, ao soltar, ela explode em volta (20 blocos) |
+| Vazio Roxo | esfera normal | 150% (1,2 s) | 200% (3 s): ele sobe, ergue a esfera acima da cabeça e, ao soltar, ela explode em volta (16 a 27 blocos, conforme o nível) |
 
 **Santuário:** Desmantelar, Clivar, Enxurrada de Cortes, Grade de Cortes, Teia de Cortes, Corte do Mundo, Fuga e a expansão.
 
-**Corte do Mundo:** 112 blocos de alcance. O leque fatia tudo na altura da mira, um abismo se abre por baixo e, um segundo depois, o caminho explode de perto para longe.
+**Itadori:** o corpo dele corre mais, pula mais alto e aguenta quedas maiores. Os socos comuns batem mais forte e têm o dobro de chance de Kokusen (14%, e 40% nos 8 segundos depois de acertar um). O Punho Divergente dele dá 40% a mais de dano.
+
+**Corte do Mundo:** de 48 a 160 blocos de alcance, conforme o nível. O leque fatia tudo na altura da mira, um abismo se abre por baixo e, um segundo depois, o caminho explode de perto para longe.
 
 **Cenas longas:** nas expansões e no Fuga você fica parado e protegido até o golpe sair. **Shift** pula a câmera de cinema, sem cancelar a técnica.
 
@@ -52,6 +57,16 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 | Jardim das Sombras | 3 s | 13 s |
 | Fuga | dispara em 10 s | coluna por mais 15 s |
 
+## Nível
+
+| Nível | Dano | Tamanho do estrago nos blocos | Alcance do Corte do Mundo |
+|---|---|---|---|
+| 1 | 1x | 0,8x | 48 |
+| 25 | 2,9x | 1,6x | 103 |
+| 50 | 6,3x | 2,5x | 160 |
+
+Com nível mais alto os golpes também quebram blocos mais duros. Vale para magia e jujutsu.
+
 ## Trocar os sons
 
 As trilhas `dominio.santuario`, `dominio.vazio`, `dominio.jardim`, `fuga.carga`, `fuga.solta`, `fuga.fim` e `corte.fio` podem ser trocadas por um pacote seu com o espaço de nomes `magiasfrieren_pessoal`. Se ele existir, toca no lugar.
@@ -61,6 +76,6 @@ As trilhas `dominio.santuario`, `dominio.vazio`, `dominio.jardim`, `fuga.carga`,
 - `/magias tirarpoder` remove a técnica de jujutsu atual, sem mexer no nível
 - `/magias nivel 25` sobe o nível, para testar rápido
 - `/gamerule magiasfrieren:corte_do_mundo_destroi false` impede o Corte do Mundo de abrir o terreno (vem ligado; nunca toca em baús, outros blocos com itens ou bedrock)
-- `/gamerule magiasfrieren:destruir_blocos true` faz técnicas fortes quebrarem blocos (vem desligado para proteger construções)
+- `/gamerule magiasfrieren:destruir_blocos false` impede os outros golpes de quebrarem blocos (vem ligado em mundos novos; em mundos antigos pode estar desligado: use `true` para ligar)
 
 Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.

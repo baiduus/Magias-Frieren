@@ -27,6 +27,8 @@ public class MagiasCliente implements ClientModInitializer {
 	private static boolean usoAntes;
 	/** O clique direito deste tick já serviu para abrir, trocar ou montar em alguma coisa. */
 	public static boolean mexeu;
+	/** Houve um clique direito neste tick, mesmo que o botão já tenha sido solto. */
+	public static boolean clicou;
 	private static boolean segurando;
 
 	private static KeyMapping tecla(String nome, int codigo, KeyMapping.Category categoria) {
@@ -77,8 +79,8 @@ public class MagiasCliente implements ClientModInitializer {
 		while (TECLA_TECNICA.consumeClick()) conjurar = true;
 		// Botão direito de mão vazia, com a mira em qualquer lugar. Só não vale se o clique abriu um baú, uma porta, uma troca...
 		boolean uso = mc.options.keyUse.isDown() && mc.gui.screen() == null;
-		if (uso && !usoAntes && mc.player.getMainHandItem().isEmpty()) conjurar |= !mexeu;
-		mexeu = false;
+		if ((uso || clicou) && !usoAntes && mc.player.getMainHandItem().isEmpty()) conjurar |= !mexeu;
+		mexeu = clicou = false;
 		usoAntes = uso;
 		boolean apertada = TECLA_TECNICA.isDown() || uso;
 		if (conjurar && feiticeiro) {
