@@ -1,6 +1,6 @@
 name: Compilar e testar
 on:
-  push: { branches: [main], tags: ['v*'] }
+  push: { branches: [main], paths-ignore: ['download/**', '*.md'] }
   workflow_dispatch:
 permissions:
   contents: write
@@ -26,6 +26,7 @@ jobs:
       - name: Guardar resultado
         if: always()
         run: |
+          cp build/libs/magias-frieren-*.jar saida/ || true; rm -f saida/*-sources.jar
           ls -l build/libs > saida/jar.txt; unzip -l build/libs/magias-frieren-*.jar >> saida/jar.txt || true
           for f in $(find . -path '*screenshots*' -name '*.png' -not -path './saida/*'); do convert "$f" -quality 88 "saida/$(basename "$f" .png).jpg" || true; done
           tail -c 200000 saida/teste.txt > saida/t && mv saida/t saida/teste.txt || true
@@ -33,9 +34,3 @@ jobs:
           git add -A && git commit -qm "resultado do teste" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ci-saida
       - uses: actions/upload-artifact@v7
         with: { name: magias-da-jornada, path: 'build/libs/*.jar' }
-      - name: Publicar versão
-        if: startsWith(github.ref, 'refs/tags/v')
-        env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          rm -f build/libs/*-sources.jar
-          gh release create "$GITHUB_REF_NAME" build/libs/magias-frieren-*.jar --title "Magias da Jornada $GITHUB_REF_NAME" --notes-file NOTAS.md
