@@ -41,6 +41,8 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 
 **Santuário:** Desmantelar, Clivar, Enxurrada de Cortes, Grade de Cortes, Teia de Cortes, Corte do Mundo, Fuga e a expansão.
 
+**Corte do Mundo:** 112 blocos de alcance. O leque fatia tudo na altura da mira, um abismo se abre por baixo e, um segundo depois, o caminho explode de perto para longe.
+
 **Cenas longas:** nas expansões e no Fuga você fica parado e protegido até o golpe sair. **Shift** pula a câmera de cinema, sem cancelar a técnica.
 
 | Cena | Abre em | Dura |
