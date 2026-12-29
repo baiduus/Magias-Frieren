@@ -28,7 +28,7 @@ final class RodaScreen extends Screen {
 	private int escolhida = -1;
 
 	RodaScreen(int estilo) {
-		super(Component.translatable("tela.magiasfrieren.roda"));
+		super(Component.translatable(estilo > 0 ? "tela.magiasfrieren.roda_jujutsu" : "tela.magiasfrieren.roda"));
 		this.estilo = estilo;
 		this.lista = Magia.lista(estilo);
 		this.destaque = new float[lista.size()];
@@ -51,7 +51,7 @@ final class RodaScreen extends Screen {
 
 	@Override
 	public boolean keyReleased(KeyEvent e) {
-		if (MagiasCliente.TECLA_RODA.matches(e)) {
+		if ((estilo > 0 ? MagiasCliente.TECLA_RODA_JUJUTSU : MagiasCliente.TECLA_RODA).matches(e)) {
 			confirmar();
 			return true;
 		}

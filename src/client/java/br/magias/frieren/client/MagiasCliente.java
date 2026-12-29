@@ -20,15 +20,18 @@ import net.minecraft.world.phys.HitResult;
 
 public class MagiasCliente implements ClientModInitializer {
 	private static final KeyMapping.Category CATEGORIA = KeyMapping.Category.register(MagiasFrieren.id("magias"));
-	static final KeyMapping TECLA_RODA = tecla("roda", InputConstants.KEY_R);
-	static final KeyMapping TECLA_ESCUDO = tecla("escudo", InputConstants.KEY_V);
-	static final KeyMapping TECLA_VOO = tecla("voo", InputConstants.KEY_G);
-	static final KeyMapping TECLA_TECNICA = tecla("tecnica", InputConstants.KEY_X);
+	private static final KeyMapping.Category JUJUTSU = KeyMapping.Category.register(MagiasFrieren.id("jujutsu"));
+	static final KeyMapping TECLA_RODA = tecla("roda", InputConstants.KEY_R, CATEGORIA);
+	static final KeyMapping TECLA_ESCUDO = tecla("escudo", InputConstants.KEY_V, CATEGORIA);
+	static final KeyMapping TECLA_VOO = tecla("voo", InputConstants.KEY_G, CATEGORIA);
+	static final KeyMapping TECLA_TECNICA = tecla("tecnica", InputConstants.KEY_X, JUJUTSU);
+	static final KeyMapping TECLA_RODA_JUJUTSU = tecla("roda_jujutsu", InputConstants.KEY_Z, JUJUTSU);
+	static final KeyMapping TECLA_GUARDA = tecla("guarda", InputConstants.KEY_C, JUJUTSU);
 	private static boolean escudoPedido;
 	private static boolean usoAntes;
 
-	private static KeyMapping tecla(String nome, int codigo) {
-		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.magiasfrieren." + nome, InputConstants.Type.KEYBOARD, codigo, CATEGORIA));
+	private static KeyMapping tecla(String nome, int codigo, KeyMapping.Category categoria) {
+		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.magiasfrieren." + nome, InputConstants.Type.KEYBOARD, codigo, categoria));
 	}
 
 	@Override
@@ -65,7 +68,10 @@ public class MagiasCliente implements ClientModInitializer {
 		int estilo = Anexos.dados(mc.player).estilo();
 		boolean feiticeiro = !cajado && estilo > 0;
 		while (TECLA_RODA.consumeClick()) {
-			if ((cajado || feiticeiro) && mc.gui.screen() == null) mc.gui.setScreen(new RodaScreen(cajado ? 0 : estilo));
+			if (cajado && mc.gui.screen() == null) mc.gui.setScreen(new RodaScreen(0));
+		}
+		while (TECLA_RODA_JUJUTSU.consumeClick()) {
+			if (feiticeiro && mc.gui.screen() == null) mc.gui.setScreen(new RodaScreen(estilo));
 		}
 		boolean conjurar = false;
 		while (TECLA_TECNICA.consumeClick()) conjurar = true;
@@ -79,10 +85,10 @@ public class MagiasCliente implements ClientModInitializer {
 		usoAntes = uso;
 		if (conjurar && feiticeiro) ClientPlayNetworking.send(new Rede.Acao(Rede.CONJURAR, 0));
 		boolean ilimitado = feiticeiro && estilo == Magia.ILIMITADO;
-		while (TECLA_ESCUDO.consumeClick()) {
+		while (TECLA_GUARDA.consumeClick()) {
 			if (ilimitado) ClientPlayNetworking.send(new Rede.Acao(Rede.INFINITO, 0));
 		}
-		boolean quer = (cajado || feiticeiro && !ilimitado) && TECLA_ESCUDO.isDown();
+		boolean quer = cajado && TECLA_ESCUDO.isDown() || feiticeiro && !ilimitado && TECLA_GUARDA.isDown();
 		if (quer != escudoPedido) {
 			escudoPedido = quer;
 			ClientPlayNetworking.send(new Rede.Acao(Rede.ESCUDO, quer ? 1 : 0));

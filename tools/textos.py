@@ -3,7 +3,8 @@ import json, os
 B = os.path.join(os.path.dirname(__file__), '../src/main/resources/')
 A, D = B + 'assets/magiasfrieren/lang/', B + 'data/magiasfrieren/recipe/'
 os.makedirs(A, exist_ok=True); os.makedirs(D, exist_ok=True)
-T = '''creativeTab.magiasfrieren|Magias da Jornada|Journey Magic
+T = '''creativeTab.magiasfrieren.magias|Magias da Jornada|Journey Magic
+creativeTab.magiasfrieren.jujutsu|Energia Amaldiçoada|Cursed Energy
 item.magiasfrieren.cajado_aprendiz|Cajado de Aprendiz|Apprentice Staff
 item.magiasfrieren.cajado_viajante|Cajado da Viajante|Traveler's Staff
 item.magiasfrieren.cajado_estelar|Cajado Estelar|Stellar Staff
@@ -11,9 +12,13 @@ item.magiasfrieren.cajado.poder|Poder mágico: %s%%|Magic power: %s%%
 item.magiasfrieren.cajado.custo|Custo de mana: %s%%|Mana cost: %s%%
 item.magiasfrieren.cajado.uso|Botão direito para conjurar|Right-click to cast
 key.category.magiasfrieren.magias|Magias da Jornada|Journey Magic
+key.category.magiasfrieren.jujutsu|Energia Amaldiçoada|Cursed Energy
 key.magiasfrieren.roda|Roda de magias (segurar)|Spell wheel (hold)
-key.magiasfrieren.escudo|Defesa / ligar o Infinito|Guard / toggle Infinity
-key.magiasfrieren.tecnica|Usar magia ou técnica|Cast spell or technique
+key.magiasfrieren.escudo|Magia de defesa (segurar)|Defensive magic (hold)
+key.magiasfrieren.tecnica|Usar técnica|Use technique
+key.magiasfrieren.roda_jujutsu|Roda de técnicas (segurar)|Technique wheel (hold)
+key.magiasfrieren.guarda|Guarda (segurar) / ligar o Infinito|Guard (hold) / toggle Infinity
+tela.magiasfrieren.roda_jujutsu|Roda de técnicas|Technique wheel
 key.magiasfrieren.voo|Voar / pousar|Fly / land
 tela.magiasfrieren.roda|Roda de magias|Spell wheel
 tela.magiasfrieren.custo|%s de mana|%s mana

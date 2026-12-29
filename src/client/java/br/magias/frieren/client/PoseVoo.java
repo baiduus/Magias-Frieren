@@ -129,7 +129,7 @@ final class PoseVoo implements IAnimation {
 		pernaE.passo(Mth.lerp(k, 4 + arrasto * 0.75f + onda(t, 0.05f, 0.033f, 4) * 4, 3 - bate * 4.5f), 4.4f, 0.52f);
 		joelhoD.passo(Mth.lerp(k, 46 + onda(t, 0.049f, 0.068f, 1) * 5 - Math.max(0, sobe) * 40, 9 + Math.max(0, bate) * 9), 5.6f, 0.55f);
 		joelhoE.passo(Mth.lerp(k, 17 + onda(t, 0.053f, 0.031f, 3) * 5 + Math.max(0, frente) * 26, 7 + Math.max(0, -bate) * 9), 5.2f, 0.55f);
-		cajado.passo(Mth.lerp(k, 8, -16), 6f, 0.8f);
+		cajado.passo(Mth.lerp(k, 8, -52), 6f, 0.8f);
 	}
 
 	@Override

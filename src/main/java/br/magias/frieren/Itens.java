@@ -39,16 +39,17 @@ public final class Itens {
 	}
 
 	static void iniciar() {
-		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, MagiasFrieren.id("magias"), FabricCreativeModeTab.builder()
-				.icon(() -> new ItemStack(CAJADO_VIAJANTE))
-				.title(Component.translatable("creativeTab.magiasfrieren"))
+		// Cada tema tem a sua aba: o que for de magia entra numa, o que for de jujutsu entra na outra
+		aba("magias", CAJADO_VIAJANTE, CAJADO_APRENDIZ, CAJADO_VIAJANTE, CAJADO_ESTELAR);
+		aba("jujutsu", PERGAMINHO_ILIMITADO, PERGAMINHO_ILIMITADO, PERGAMINHO_SANTUARIO, PERGAMINHO_SOMBRAS);
+	}
+
+	private static void aba(String nome, Item icone, Item... itens) {
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, MagiasFrieren.id(nome), FabricCreativeModeTab.builder()
+				.icon(() -> new ItemStack(icone))
+				.title(Component.translatable("creativeTab.magiasfrieren." + nome))
 				.displayItems((params, saida) -> {
-					saida.accept(CAJADO_APRENDIZ);
-					saida.accept(CAJADO_VIAJANTE);
-					saida.accept(CAJADO_ESTELAR);
-					saida.accept(PERGAMINHO_ILIMITADO);
-					saida.accept(PERGAMINHO_SANTUARIO);
-					saida.accept(PERGAMINHO_SOMBRAS);
+					for (Item i : itens) saida.accept(i);
 				})
 				.build());
 	}

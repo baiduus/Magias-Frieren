@@ -573,4 +573,9 @@ public final class Conjurador {
 			return;
 		}
 	}
+
+	/** Só para os testes automáticos: zera as recargas. */
+	public static void testarSemRecarga(ServerPlayer p) {
+		java.util.Arrays.fill(sessao(p).recargas, 0);
+	}
 }

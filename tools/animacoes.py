@@ -85,7 +85,7 @@ def animar(nome, quadros, fim, volta=None, rapidez=1.0):
                 if rodada == voltas - 1 and passo % 2 == 0 and (passo == 0 or tick < fim):
                     m = pose(tick + passo / 8, pos, mem)
                     # quadros quebrados só onde o movimento é rápido
-                    if passo == 0 or any(abs(m[a][b] - moves[-1][a][b]) > 7 for a in m if isinstance(m[a], dict) for b in m[a]): moves.append(m)
+                    if passo == 0 or any(abs(m[a][b] - moves[-1][a][b]) > (.12 if b == 'bend' else 7) for a in m if isinstance(m[a], dict) for b in m[a]): moves.append(m)
                 for c in CANAIS:
                     f, z = MOLA[c]; f *= rapidez
                     for k in range(3):
@@ -102,7 +102,7 @@ def animar(nome, quadros, fim, volta=None, rapidez=1.0):
     for m in moves:
         for v in m.values():
             if isinstance(v, dict):
-                for k in v: v[k] = round(v[k], 2)
+                for k in v: v[k] = round(v[k], 4 if k == 'bend' else 2)   # a dobra vai em radianos: a biblioteca não converte
     json.dump(dict(version=3, name=nome, author='Magias da Jornada', emote=emote), open(f'{OUT}/{nome}.json', 'w'), separators=(',', ':'))
 
 def pose(tick, c, mem):
@@ -116,7 +116,7 @@ def pose(tick, c, mem):
     hd, jd, sd, kd = m('pd', ld, c['pd'], 6, 6, JOELHO, ((c['pd'][0] - ld[0]) * .12, -.5, -1))
     he, je, se, ke = m('pe', le, c['pe'], 6, 6, JOELHO, ((c['pe'][0] - le[0]) * .12, -.5, -1))
     mem['i'] = it = cajado(colunas(*mem['d'][5]), bd, c['i'][0], c['i'][1], mem.get('i', (0, 0, 0)))
-    parte = lambda o, p, y, r, b=None: dict(x=o[0], y=o[1], z=o[2], pitch=p, yaw=y, roll=r, **({} if b is None else dict(bend=b)))
+    parte = lambda o, p, y, r, b=None: dict(x=o[0], y=o[1], z=o[2], pitch=p, yaw=y, roll=r, **({} if b is None else dict(bend=math.radians(b))))
     return dict(tick=tick, easing='linear', torso=parte(pesc, *t), head=dict(x=pesc[0], y=pesc[1], z=pesc[2]),
                 rightArm=parte(od, pd, yd, rd, bd), leftArm=parte(oe, pe, ye, re, be),
                 rightLeg=parte(ld, hd, jd, sd, kd), leftLeg=parte(le, he, je, se, ke), rightItem=dict(pitch=it[0], roll=it[1], yaw=it[2]))

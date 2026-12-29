@@ -35,6 +35,7 @@ public class TesteVisual implements FabricClientGameTest {
 		cmd("tp @p 0 -60 0 " + yaw + " " + pitch);
 		s.getServer().runOnServer(sv -> {
 			var p = sv.getPlayerList().getPlayers().getFirst();
+			br.magias.frieren.Conjurador.testarSemRecarga(p);
 			Anexos.salvar(p, Anexos.dados(p).comMana(9999).comReserva(true, 9999));
 		});
 		c.waitTicks(4);
@@ -293,6 +294,14 @@ public class TesteVisual implements FabricClientGameTest {
 		cmd("time set 12900");
 		camera(CameraType.THIRD_PERSON_BACK);
 
+		// As duas abas do criativo, cada uma com os seus itens
+		c.runOnClient(mc -> {
+			for (String n : new String[] {"magias", "jujutsu"}) {
+				var aba = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getValue(br.magias.frieren.MagiasFrieren.id(n));
+				if (aba == null) throw new AssertionError("falta a aba " + n);
+			}
+		});
+
 		// Pergaminho de verdade, usado com o botão direito
 		cmd("clear @p");
 		cmd("give @p magiasfrieren:pergaminho_ilimitado");
@@ -315,7 +324,7 @@ public class TesteVisual implements FabricClientGameTest {
 		// Infinito contra uma flecha
 		preparar(0, 4);
 		camera(CameraType.THIRD_PERSON_FRONT);
-		c.getInput().pressKey(InputConstants.KEY_V);
+		c.getInput().pressKey(InputConstants.KEY_C);
 		c.waitTicks(5);
 		exigir(c.computeOnClient(mc -> Anexos.tem(mc.player, Anexos.INFINITO)), "o Infinito deveria ligar");
 		cmd("summon arrow 0 -58.4 7 {Motion:[0.0,0.1,-1.6]}");
@@ -324,13 +333,13 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(20);
 		float vida = c.computeOnClient(mc -> mc.player.getHealth());
 		exigir(vida >= 20, "o Infinito deveria segurar a flecha, vida " + vida);
-		c.getInput().pressKey(InputConstants.KEY_V);
+		c.getInput().pressKey(InputConstants.KEY_C);
 		c.waitTicks(5);
 		camera(CameraType.THIRD_PERSON_BACK);
-		c.getInput().holdKey(InputConstants.KEY_R);
+		c.getInput().holdKey(InputConstants.KEY_Z);
 		c.waitTicks(12);
 		foto("j_roda");
-		c.getInput().releaseKey(InputConstants.KEY_R);
+		c.getInput().releaseKey(InputConstants.KEY_Z);
 		c.waitTicks(5);
 
 		estilo(Magia.SANTUARIO_ESTILO);
