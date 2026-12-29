@@ -90,7 +90,10 @@ final class RoxoCeu extends Efeito {
 		if (!Double.isNaN(solo)) {
 			// O chão fica queimado por mais tempo que a luz
 			double q = noChao(r);
-			p.disco(new Vec3(c.x, solo + 0.05, c.z), X, Z, q, 0x0C0214, 0.92f * some(s, 50, 84), 0.5f * some(s, 50, 84));
+			Vec3 o = new Vec3(c.x, solo + 0.05, c.z);
+			float b = some(s, 50, 84);
+			p.anel(o, X, Z, 0, q * 0.75, 0x0C0214, 0.92f * b, 0.85f * b, 0, Math.TAU);
+			p.anel(o, X, Z, q * 0.75, q * 1.04, 0x0C0214, 0.85f * b, 0, 0, Math.TAU);
 		}
 		if (a > 0) casca(p, r, 0x5A18B8, 0x16002E, 0.55f * a);
 	}

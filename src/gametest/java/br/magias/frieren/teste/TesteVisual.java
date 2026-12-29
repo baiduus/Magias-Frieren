@@ -594,7 +594,10 @@ public class TesteVisual implements FabricClientGameTest {
 		segurar(Magia.ROXO, "roxo150", 60, 7, 88, new int[] {60, 78}, new int[] {3, 10});
 		segurar(Magia.ROXO, "roxo3", 60, 12, 170, new int[] {76, 90, 110, 135, 165}, new int[] {5, 9, 13, 18, 30});
 		segurar(Magia.ROXO, "roxoLonge", 60, 44, 170, new int[] {165}, new int[] {9, 13, 18, 26, 40, 55, 70});
-		exigir(vivos(net.minecraft.world.entity.EntityType.ZOMBIE) == 0, "o Roxo a 200% deveria apagar quem está em volta");
+		exigir(c.computeOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.monster.Enemy && e.isAlive()) return false;
+			return true;
+		}), "o Roxo a 200% deveria apagar quem está em volta");
 		exigir(c.computeOnClient(mc -> !Anexos.tem(mc.player, Anexos.VOANDO) && mc.player.getHealth() >= 20), "depois do Roxo ele deveria descer inteiro");
 		roxoCinema();
 		semTremer();
