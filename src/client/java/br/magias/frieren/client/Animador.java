@@ -124,7 +124,7 @@ final class Animador {
 			float giro = Mth.wrapDegrees(p.getYRot() - pose.yawAntes);
 			pose.yawAntes = p.getYRot();
 			boolean rapido = quer.equals("voo_rapido");
-			float curvaAlvo = voando ? Mth.clamp(giro * (rapido ? 3.2f : 1.4f), -38, 38) : 0;
+			float curvaAlvo = voando ? Mth.clamp(giro * (rapido ? 3.2f : 1.4f), -38f, 38f) : 0;
 			float inclinaAlvo = rapido ? -p.getXRot() * 0.85f : 0;
 			pose.curva += (curvaAlvo - pose.curva) * 0.18f;
 			pose.inclinacao += (inclinaAlvo - pose.inclinacao) * 0.2f;
