@@ -69,11 +69,17 @@ public class TesteVisual implements FabricClientGameTest {
 	private void lado(float angulo, float distancia) {
 		c.runOnClient(mc -> {
 			Camera3.foco = null;
+			br.magias.frieren.client.Cinematica.permitida = distancia <= 0;
 			Camera3.ligada = distancia > 0;
 			Camera3.angulo = angulo;
 			Camera3.distancia = distancia;
 			mc.options.setCameraType(CameraType.THIRD_PERSON_BACK);
 		});
+	}
+
+	/** Nenhuma animação pode ficar presa no corpo depois de acabar. */
+	private void solto(String quem) {
+		exigir(c.computeOnClient(mc -> br.magias.frieren.client.Animador.parado(mc.player)), quem + ": a animação ficou presa no corpo");
 	}
 
 	/** Uma sequência de quadros do corpo, visto de lado. */
@@ -94,6 +100,7 @@ public class TesteVisual implements FabricClientGameTest {
 			foto("m_" + m.id + "_" + (t < 10 ? "0" : "") + t);
 		}
 		c.waitTicks(espera);
+		solto(m.id);
 		cmd("time set 12900");
 		lado(0, 0);
 	}
@@ -107,20 +114,22 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(5);
 	}
 
-	/** Domínio visto de frente, com o cenário atrás do jogador. */
-	private void dominioDeFrente(Magia m) {
+	/** A sequência inteira do Fuga, com alvos longe. */
+	private void fuga() {
 		preparar(0, 4);
-		alvos();
-		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
+		for (int x = -4; x <= 4; x += 2) cmd("summon husk " + x + " -60 46 {NoAI:1b,PersistenceRequired:1b}");
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.FUGA.ordinal())));
 		c.waitTicks(4);
 		c.getInput().pressKey(InputConstants.KEY_X);
-		lado(15, 6);
-		for (int t : new int[] {40, 40}) {
-			c.waitTicks(t);
-			foto("k_dom_" + m.id + "_" + c.computeOnClient(mc -> mc.player.tickCount % 1000));
+		int antes = 0;
+		for (int t : new int[] {20, 46, 62, 80, 96, 100, 112, 136, 152, 176, 196, 202, 206, 212, 225, 250, 280, 292, 296, 302, 320, 380, 440, 490}) {
+			c.waitTicks(t - antes);
+			antes = t;
+			foto("f_" + (t < 100 ? "0" : "") + t);
 		}
-		lado(0, 0);
-		c.waitTicks(210);
+		c.waitTicks(80);
+		solto("fuga");
+		exigir(!c.computeOnClient(mc -> Anexos.tem(mc.player, Anexos.CENA)), "a cena do Fuga deveria soltar o jogador");
 	}
 
 	/** Usa a técnica com a câmera normal do jogo. */
@@ -139,7 +148,7 @@ public class TesteVisual implements FabricClientGameTest {
 			c.waitTicks(t - antes);
 			antes = t;
 			menor = Math.min(menor, c.computeOnClient(mc -> Anexos.dados(mc.player).energia()));
-			foto("j_" + m.id + "_" + (t < 10 ? "0" : t < 100 ? "" : "") + t);
+			foto("j_" + m.id + "_" + (t < 10 ? "00" : t < 100 ? "0" : "") + t);
 		}
 		exigir(menor < antesE, m.id + " deveria gastar energia: " + antesE + " -> " + menor);
 		c.waitTicks(espera);
@@ -185,7 +194,7 @@ public class TesteVisual implements FabricClientGameTest {
 					case SALVA -> conjurar(m, 9, 18);
 					case CORTE -> conjurar(m, 6, 9);
 					case RAIO -> conjurar(m, 16);
-					case CHAMAS -> conjurar(m, 14, 34);
+					case CHAMAS -> conjurar(m, 14, 34, 50);
 					case PASSO -> conjurar(m, 3, 7);
 					case FLORES -> conjurar(m, 14, 40);
 					default -> { }
@@ -199,7 +208,7 @@ public class TesteVisual implements FabricClientGameTest {
 			filmar(Magia.SALVA, 60, 4, 45, 5, 11, 14, 20);
 			filmar(Magia.CORTE, 50, 4, 25, 2, 4, 6, 9);
 			filmar(Magia.RAIO, 60, 4, 45, 4, 11, 15, 20);
-			filmar(Magia.CHAMAS, 60, 4, 60, 5, 14, 19, 30);
+			filmar(Magia.CHAMAS, 60, 5, 60, 5, 10, 15, 20, 32, 44);
 			filmar(Magia.FLORES, 40, 4, 50, 8, 16, 24, 34);
 			filmar(Magia.PASSO, 90, 5, 30, 2, 5);
 			lado(0, 0);
@@ -317,6 +326,10 @@ public class TesteVisual implements FabricClientGameTest {
 		cmd("time set 12900");
 		camera(CameraType.THIRD_PERSON_BACK);
 
+		// As trilhas do mod e o pacote pessoal (aqui, um de mentira que vem no jar de teste)
+		exigir(c.computeOnClient(mc -> mc.getSoundManager().getSoundEvent(br.magias.frieren.MagiasFrieren.id("dominio.vazio")) != null), "falta a trilha do domínio");
+		exigir(c.computeOnClient(mc -> mc.getSoundManager().getSoundEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath("magiasfrieren_pessoal", "fuga.solta")) != null), "o pacote pessoal não foi lido");
+
 		// As duas abas do criativo, cada uma com os seus itens
 		c.runOnClient(mc -> {
 			for (String n : new String[] {"magias", "jujutsu"}) {
@@ -341,8 +354,7 @@ public class TesteVisual implements FabricClientGameTest {
 		filmar(Magia.AZUL, 50, 4, 60, 4, 8, 14);
 		filmar(Magia.VERMELHO, 60, 4, 40, 6, 11, 14, 16);
 		filmar(Magia.ROXO, 40, 4, 70, 8, 22, 38, 47);
-		filmar(Magia.VAZIO, 30, 3, 200, 10, 24);
-		tecnica(Magia.VAZIO, 210, 30, 40, 70, 120);
+		tecnica(Magia.VAZIO, 60, 8, 30, 60, 100, 125, 146, 150, 156, 175, 215, 236, 250, 296, 308, 325, 340, 359, 366, 374);
 
 		// Infinito contra uma flecha
 		preparar(0, 4);
@@ -368,13 +380,10 @@ public class TesteVisual implements FabricClientGameTest {
 		estilo(Magia.SANTUARIO_ESTILO);
 		tecnica(Magia.DESMANTELAR, 30, 5, 9);
 		tecnica(Magia.CLIVAR, 30, 6, 11);
-		tecnica(Magia.FUGA, 70, 20, 35, 40, 50);
+		fuga();
 		filmar(Magia.DESMANTELAR, 50, 4, 30, 2, 4, 7);
 		filmar(Magia.CLIVAR, 70, 4, 30, 3, 6, 10);
-		filmar(Magia.FUGA, 75, 4, 70, 10, 25, 34);
-		filmar(Magia.SANTUARIO, 30, 3, 200, 10, 24);
-		tecnica(Magia.SANTUARIO, 210, 34, 60, 110);
-		dominioDeFrente(Magia.SANTUARIO);
+		tecnica(Magia.SANTUARIO, 60, 14, 50, 60, 75, 105, 120, 150, 180, 205, 218, 232, 238, 243, 256, 300, 400, 440, 450);
 
 		estilo(Magia.SOMBRAS);
 		tecnica(Magia.LOBOS, 10, 8, 18, 30, 50);
@@ -412,9 +421,12 @@ public class TesteVisual implements FabricClientGameTest {
 		}
 		lado(0, 0);
 		cmd("time set 12900");
-		filmar(Magia.LOBOS, 40, 4, 40, 6, 14);
-		tecnica(Magia.JARDIM, 210, 34, 60, 110);
-		dominioDeFrente(Magia.JARDIM);
+		filmar(Magia.LOBOS, 40, 5, 40, 6, 14, 20);
+		filmar(Magia.AVE, 30, 5, 40, 5, 10, 16);
+		filmar(Magia.COLOSSO, 30, 6, 50, 8, 22, 34, 42);
+		filmar(Magia.INVESTIDA, 80, 5, 50, 2, 6, 10, 14);
+		tecnica(Magia.JARDIM, 60, 9, 20, 40, 58, 62, 68, 78, 95, 130, 168, 180, 220, 262, 270);
+		solto("jardim");
 
 		filmar(Magia.PUNHO, 80, 4, 30, 3, 6, 9, 12);
 		tecnica(Magia.PUNHO, 30, 7, 13);
@@ -433,6 +445,14 @@ public class TesteVisual implements FabricClientGameTest {
 			foto("s_soco_" + i + "b");
 			c.waitTicks(8);
 		}
+		c.waitTicks(16);
+		foto("s_soco_volta");
+		solto("soco");
+		c.getInput().holdKey(InputConstants.KEY_C);
+		c.waitTicks(12);
+		foto("s_guarda");
+		c.getInput().releaseKey(InputConstants.KEY_C);
+		c.waitTicks(10);
 		lado(0, 0);
 		preparar(0, 4);
 		cmd("summon iron_golem 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
