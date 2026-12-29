@@ -43,7 +43,7 @@ final class Fogo {
 		}
 	}
 
-	private static double perfil(double f) {
+	static double perfil(double f) {
 		return 1.05 * Math.sin(Math.PI * Math.pow(f, 0.55)) + 0.02;
 	}
 

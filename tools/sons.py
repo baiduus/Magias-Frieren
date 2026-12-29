@@ -62,4 +62,6 @@ montar('fuga/carga', 11.8, (0, zumbido(11.6, (46.2, 69.3), (0, 0), (2, .5), (7, 
 montar('fuga/solta', 2.4, (0, estouro(2, 140, 1.3)), (0, vento(1.6, 5000, 300, (0, 1.6), (1.6, 0))), (0, brasas(2.2, 60, (0, 1), (2.2, 0))))
 montar('fuga/fim', 17.4, (0, estouro(2, 80, .9)), (.1, ronco(3.9, (0, .2), (3.4, 1.5), (3.9, .2))), (.4, vento(3.5, 120, 3000, (0, 0), (3.2, 1.3), (3.5, 0))), (4, estouro(6, 150, 2.4)), (4.05, ronco(12, (0, 1.8), (6, 1.3), (9, .8), (12, 0), f=170)),
     (4.1, vento(11, 700, 180, (0, 1.1), (7, .7), (11, 0))), (4.1, brasas(12.5, 55, (0, 1.4), (7, 1), (12.5, 0))), (11.2, zumbido(5, (41, 46), (0, .8), (5, 0))))
-json.dump({k: dict(sounds=[dict(name='magiasfrieren:' + k.replace('.', '/'), stream=True)]) for k in ('dominio.santuario', 'dominio.vazio', 'dominio.jardim', 'fuga.carga', 'fuga.solta', 'fuga.fim')}, open(R + '/sounds.json', 'w'), indent=1)
+for i, f in enumerate((1, .9, 1.1)):      # corte seco: o fio passa, o ar fecha atrás
+    montar(f'corte/fio{i + 1}', 1.1, (0, lamina(1.6)), (.01, vento(.5, 7000 * f, 900 * f, (0, 1.2), (.5, 0))), (.05, estouro(.6, 60 * f, .35)))
+json.dump({'corte.fio': dict(sounds=[f'magiasfrieren:corte/fio{i}' for i in (1, 2, 3)])} | {k: dict(sounds=[dict(name='magiasfrieren:' + k.replace('.', '/'), stream=True)]) for k in ('dominio.santuario', 'dominio.vazio', 'dominio.jardim', 'fuga.carga', 'fuga.solta', 'fuga.fim')}, open(R + '/sounds.json', 'w'), indent=1)

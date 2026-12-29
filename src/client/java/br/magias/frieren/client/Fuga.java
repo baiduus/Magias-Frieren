@@ -74,16 +74,180 @@ final class Fuga {
 			}
 		}
 
+		private static float janela(float t, float a, float b, float c, float d) {
+			return fase(t, a, b) * (1 - fase(t, c, d));
+		}
+
+		/** Fundo de cena: preto nos closes e um céu de brasa nos planos abertos. Só para quem está vendo a cena. */
+		private static void fundo(Pincel p, Vec3 c, float t, float a) {
+			float aberto = Math.max(janela(t, 33, 36, 91, 94), fase(t, 143, 146));
+			int alto = Pincel.misturar(0x000000, 0x1C0603, aberto), baixo = Pincel.misturar(0x000000, 0x7A2408, aberto);
+			int n = 10, m = 24;
+			for (int i = 0; i < n; i++) {
+				double e0 = -Math.PI / 2 + i * Math.PI / n, e1 = e0 + Math.PI / n;
+				int c0 = Pincel.cor(Pincel.misturar(baixo, alto, Math.clamp((i - 4) / 4f, 0f, 1f)), a), c1 = Pincel.cor(Pincel.misturar(baixo, alto, Math.clamp((i - 3) / 4f, 0f, 1f)), a);
+				for (int j = 0; j < m; j++) {
+					double g0 = j * Math.TAU / m, g1 = (j + 1) * Math.TAU / m;
+					p.quad(casca(c, g0, e0), c0, casca(c, g1, e0), c0, casca(c, g1, e1), c1, casca(c, g0, e1), c1);
+				}
+			}
+		}
+
+		private static Vec3 casca(Vec3 c, double g, double e) {
+			return c.add(Math.cos(g) * Math.cos(e) * 8, Math.sin(e) * 8 + 1, Math.sin(g) * Math.cos(e) * 8);
+		}
+
 		@Override
 		void sombra(Pincel p, float t, float pt) {
 			Entity e = entidade();
 			if (e == null) return;
 			Vec3 pes = e.getPosition(pt);
-			float a = fase(t, 10, 80) * some(t, 194, vida);
-			p.disco(pes.add(0, 0.03, 0), X, Z, 3.4 * fase(t, 0, 90), 0x140202, 0.85f * a, 0);
-			for (int i = 0; i < 9; i++) {
-				double g = i * Math.TAU / 9 + 0.3;
-				Fogo.fumaca(p, pes.add(Math.cos(g) * 1.7, 0, Math.sin(g) * 1.7), new Vec3(-Math.cos(g) * 0.2, 1, -Math.sin(g) * 0.2).normalize(), 2.2 + acaso(i, 1) * 1.6, 0.34, t, i, 0.3f * a);
+			if (Cinematica.ativa()) fundo(p, pes, t, fase(t, 0, 3) * some(t, 186, 191));
+			boolean cena = Cinematica.ativa();
+			float a = (cena ? fase(t, 0, 3) : fase(t, 6, 40)) * some(t, 194, vida), borda = cena ? a * some(t, 186, 191) : 0;
+			p.anel(pes.add(0, 0.03, 0), X, Z, 0, 4.2, 0x100201, 0.96f * a, 0.94f * a, 0, Math.TAU);
+			p.anel(pes.add(0, 0.03, 0), X, Z, 4.2, 8.2, 0x100201, 0.94f * a, borda, 0, Math.TAU);
+		}
+
+		/** Chão rachado, com a brasa pulsando nas frestas. */
+		private static void brasas(Pincel p, Vec3 pes, float t, float a, boolean cheio) {
+			float abre = fase(t, 16, 80);
+			for (int i = 0; i < 46; i++) {
+				double r = 0.5 + 5.4 * Math.sqrt(acaso(i, 21)), g = acaso(i, 22) * Math.TAU, vai = acaso(i, 23) * Math.TAU;
+				if (r > 6 * abre) continue;
+				float luz = a * (float) (0.55 + 0.45 * Math.sin(t * 0.13 + i * 1.9)) * (float) (1 - r / 7.5);
+				Vec3 q = pes.add(Math.cos(g) * r, 0.05, Math.sin(g) * r);
+				for (int k = 0; k < 5; k++) {
+					vai += (acaso(i * 7 + k, 24) - 0.5) * 1.9;
+					double comp = 0.22 + acaso(i * 7 + k, 25) * 0.42, larg = (0.075 - k * 0.012) * (cheio ? 1 : 3.6);
+					Vec3 z = q.add(Math.cos(vai) * comp, 0, Math.sin(vai) * comp), l = z.subtract(q).cross(CIMA).normalize().scale(larg), l1 = l.scale(0.8);
+					int c = Pincel.cor(cheio ? (k < 2 ? FogoCel.OURO : FogoCel.LARANJA) : 0xFF3A08, luz * (cheio ? 0.95f : 0.8f)), f = cheio ? c : Pincel.cor(0xFF3A08, 0);
+					p.quad(q, c, z, c, z.add(l1), f, q.add(l), f);
+					p.quad(q, c, z, c, z.subtract(l1), f, q.subtract(l), f);
+					q = z;
+				}
+			}
+		}
+
+		/** Tudo que é fogo nesta cena. Roda duas vezes: uma para o brilho e outra para as cores cheias. */
+		private void fogo(Pincel p, Entity e, float t, float pt, boolean cheio) {
+			Vec3 pes = e.getPosition(pt), f = frente(e, pt), l = new Vec3(-f.z, 0, f.x);
+			float a = some(t, 197, vida);
+			Vec3 d = MaosFuga.em(true, pes, f, l, t), m = MaosFuga.em(false, pes, f, l, t);
+			brasas(p, pes, t, a * fase(t, 14, 40), cheio);
+
+			// 1. O punho em chamas, com gotas de fogo pingando
+			float punho = janela(t, 1, 9, 33, 42);
+			for (int i = 0; i < 11 && punho > 0; i++) {
+				double g = i * Math.TAU / 11;
+				Vec3 b = d.add(l.scale(Math.cos(g) * 0.1)).add(0, Math.sin(g) * 0.09, 0).add(f.scale((acaso(i, 1) - 0.5) * 0.16));
+				FogoCel.lingua(p, b, l.scale(-0.75 + acaso(i, 2) * 0.35).add(0, 1, 0).add(f.scale(acaso(i, 3) * 0.3 - 0.1)).normalize(), (0.3 + 0.62 * acaso(i, 4)) * punho * (0.75 + 0.25 * fase(t, 8, 24)), 0.085, t, i, a * punho, cheio);
+			}
+			for (int i = 0; i < 3 && punho > 0; i++) {
+				double cai = (t * 0.05 + i * 0.37) % 1;
+				FogoCel.lingua(p, d.add(l.scale((i - 1) * 0.07)).add(0, -0.08 - cai * cai * 0.7, 0), new Vec3(0, 1, 0), 0.14 * (1 - cai * 0.5), 0.022, t, i + 20, a * punho, cheio);
+			}
+
+			// 2. O chicote: o fogo guarda o caminho que a mão fez
+			float chicote = janela(t, 32, 40, 87, 95);
+			if (chicote > 0) {
+				int n = 26;
+				Vec3[] v = new Vec3[n];
+				double[] w = new double[n];
+				for (int k = 0; k < n; k++) {
+					float quando = t - k * 1.75f;
+					Vec3 q = MaosFuga.em(true, pes, f, l, Math.max(34, quando));
+					double sobra = Math.max(0, 34 - quando), h = k * 0.55 - t * 0.24;
+					v[k] = q.add(l.scale(-sobra * 0.028 + Math.sin(h) * k * 0.009)).add(0, sobra * 0.06 + k * 0.007 + Math.cos(h * 0.9) * k * 0.006, 0).add(f.scale(Math.cos(h) * k * 0.008));
+					w[k] = (0.018 + 0.075 * Math.pow(Math.sin(Math.PI * (k + 0.8) / (n + 0.8)), 0.7)) * chicote * (k < 3 ? 1.25 : 1);
+				}
+				FogoCel.fita(p, v, w, t, 3, a * chicote, cheio);
+				for (int i = 0; i < 6; i++) FogoCel.lingua(p, d, l.scale(Math.cos(i * 1.05) * 0.8).add(0, 0.8, 0).add(f.scale(Math.sin(i * 1.05) * 0.8)).normalize(), 0.34 + 0.2 * acaso(i, 5), 0.06, t, i + 30, a * chicote, cheio);
+				// Outras fitas se abrem e envolvem o corpo
+				for (int j = 0; j < 5; j++) {
+					float cresce = fase(t, 46 + j * 6, 68 + j * 6) * (1 - fase(t, 86, 95));
+					if (cresce <= 0) continue;
+					int o = 34;
+					Vec3[] x = new Vec3[o];
+					double[] y = new double[o];
+					for (int k = 0; k < o; k++) {
+						double u = k / (o - 1.0), g = j * 1.35 + u * 3.6 - t * 0.075, r = 1 + 0.2 * j + 0.34 * Math.sin(u * 9 + t * 0.12 + j) + u * 0.5;
+						x[k] = pes.add(f.scale(Math.cos(g) * r)).add(l.scale(Math.sin(g) * r)).add(0, 0.35 + (j % 2 == 0 ? u : 1 - u) * 1.7 + 0.26 * Math.sin(u * 10 - t * 0.2 + j * 2), 0);
+						y[k] = u < cresce ? (0.01 + 0.06 * Math.pow(Math.sin(Math.PI * Math.min(1, u / cresce)), 0.7)) * (0.7 + 0.55 * Math.sin(u * 13 - t * 0.25 + j * 3)) : 0;
+					}
+					FogoCel.fita(p, x, y, t, j * 7 + 11, a, cheio);
+				}
+			}
+
+			// 3. Entre as palmas nasce uma bola, alimentada por filetes que vêm de longe
+			float bola = janela(t, 93, 104, 116, 121);
+			if (bola > 0) {
+				Vec3 c = d.lerp(m, 0.5).add(f.scale(0.1));
+				for (int j = 0; j < 9; j++) {
+					int n = 13;
+					Vec3[] v = new Vec3[n];
+					double[] w = new double[n];
+					double g = j * 2.39996 + t * 0.02;
+					Vec3 fora = l.scale(Math.cos(g)).add(0, Math.sin(g), 0), torto = l.scale(-Math.sin(g)).add(0, Math.cos(g), 0);
+					double vem = fase(t, 92 + j * 0.9f, 104 + j * 0.9f);
+					for (int k = 0; k < n; k++) {
+						double u = k / (n - 1.0), galho = Math.sin(u * 8 + j * 1.9 + FogoCel.quadro(t) * 0.12) * 0.13 + (acaso(j * 13 + k, 41) - 0.5) * 0.1;
+						v[k] = c.add(fora.scale(0.08 + u * 1.25)).add(torto.scale(galho * Math.min(1, u * 4))).add(f.scale((acaso(j, 42) - 0.3) * u * 0.5));
+						w[k] = u < 1 - vem ? 0 : (0.012 + 0.03 * acaso(j * 13 + k, 43)) * (1 - u * 0.45);
+					}
+					FogoCel.fita(p, v, w, t, j + 130, a * bola, cheio);
+				}
+				FogoCel.bola(p, c, (0.07 + 0.13 * fase(t, 95, 114)) * bola, t, a, cheio);
+			}
+			// ...e as mãos se afastam puxando uma coluna de chamas
+			float palma = janela(t, 114, 122, 137, 146);
+			if (palma > 0) {
+				double vao = d.distanceTo(m);
+				for (int j = 0; j < 5; j++) {
+					int n = 10;
+					Vec3[] v = new Vec3[n];
+					double[] w = new double[n];
+					for (int k = 0; k < n; k++) {
+						double u = k / (n - 1.0), g = j * Math.TAU / 5 + u * 3.2 - t * 0.28, r = (0.03 + 0.09 * Math.min(1, vao)) * (0.45 + Math.sin(u * Math.PI));
+						v[k] = m.lerp(d, u).add(l.scale(Math.cos(g) * r)).add(f.scale(Math.sin(g) * r));
+						w[k] = (0.045 + 0.05 * Math.min(1, vao)) * (0.72 + 0.4 * Math.sin(u * Math.PI)) * (1 + 0.22 * Math.sin(u * 9 - FogoCel.quadro(t) * 0.9 + j)) * palma;
+					}
+					FogoCel.fita(p, v, w, t, j * 5 + 50, a * palma, cheio);
+				}
+				for (int i = 0; i < 8; i++) {
+					double g = i * Math.TAU / 8;
+					Vec3 fora = l.scale(Math.cos(g)).add(f.scale(Math.sin(g)));
+					FogoCel.lingua(p, m.add(fora.scale(0.05)), fora.scale(0.8).add(0, 0.9, 0).normalize(), 0.2 + 0.14 * acaso(i, 6), 0.05, t, i + 70, a * palma, cheio);
+					FogoCel.lingua(p, d.add(fora.scale(0.05)), fora.scale(0.5).add(0, 1, 0).normalize(), 0.24 + 0.2 * acaso(i, 7), 0.05, t, i + 80, a * palma, cheio);
+				}
+			}
+
+			// 4. A flecha: ponta de fogo na mão da frente, haste até a mão que puxa
+			float arco = fase(t, 142, 160), tensao = fase(t, 160, 194);
+			if (arco > 0) {
+				Vec3 olhar = e.getViewVector(pt), centro = m.add(olhar.scale(0.2));
+				FogoCel.ponta(p, centro, olhar, l, (0.55 + 0.25 * tensao) * arco, t, a, cheio);
+				int n = 9;
+				Vec3[] v = new Vec3[n];
+				double[] w = new double[n];
+				for (int k = 0; k < n; k++) {
+					double u = k / (n - 1.0);
+					v[k] = d.lerp(centro.add(olhar.scale(0.2)), u).add(0, Math.sin(u * 9 - t * 0.5) * 0.012, 0);
+					w[k] = (0.026 + 0.03 * u) * arco;
+				}
+				FogoCel.fita(p, v, w, t, 90, a * arco, cheio);
+				for (int j = 0; j < 3; j++) {
+					int o = 14;
+					Vec3[] x = new Vec3[o];
+					double[] y = new double[o];
+					for (int k = 0; k < o; k++) {
+						double u = k / (o - 1.0);
+						x[k] = d.subtract(olhar.scale(u * (0.7 + 0.8 * tensao))).add(0, u * (0.5 - j * 0.28) + Math.sin(u * 6 - t * 0.32 + j * 2) * 0.13 * u, 0).add(l.scale((j - 1) * 0.16 * u));
+						y[k] = (0.02 + 0.075 * Math.sin(Math.PI * Math.min(1, u * 1.05))) * tensao;
+					}
+					FogoCel.fita(p, x, y, t, j * 3 + 95, a * tensao, cheio);
+				}
+				for (int i = 0; i < 4; i++) FogoCel.lingua(p, d, l.scale(Math.cos(i * 1.6)).add(0, 0.9, 0).normalize(), 0.24, 0.05, t, i + 110, a * arco, cheio);
 			}
 		}
 
@@ -91,107 +255,43 @@ final class Fuga {
 		void luz(Pincel p, float t, float pt) {
 			Entity e = entidade();
 			if (e == null) return;
-			Vec3 pes = e.getPosition(pt);
-			Vec3 f = frente(e, pt);
-			Vec3 l = new Vec3(-f.z, 0, f.x);
-			boolean fp = e == Minecraft.getInstance().getCameraEntity() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
-			float a = some(t, 198, vida);
-			// Chão em brasa
-			float chao = fase(t, 20, 120);
-			for (int i = 0; i < 26; i++) {
-				double g = i * Math.TAU / 26 + acaso(i, 3);
-				double d = (1.1 + acaso(i, 4) * 1.5) * chao;
-				Fogo.labareda(p, pes.add(Math.cos(g) * d, 0, Math.sin(g) * d), new Vec3(-Math.cos(g) * 0.25, 1, -Math.sin(g) * 0.25).normalize(), (0.35 + acaso(i, 5) * 0.7) * chao * (1 + fase(t, ARCO, SOLTA)), 0.17, t, i, Fogo.FUGA, a * 0.8f);
-			}
-			p.anel(pes.add(0, 0.05, 0), X, Z, 2.7 * chao, 3.1 * chao, 0xFF4A10, a * 0.5f, 0, 0, Math.TAU);
-
-			Vec3 centro = pes.add(f.scale(fp ? 0.9 : 0.56)).add(0, fp ? 1.32 : 1.2, 0);
-			if (t < ARCO) {
-				float abre = fase(t, 48, 66) * (1 - fase(t, 88, 95));
-				float bola = fase(t, 4, 48) * (1 - 0.35f * abre);
-				Vec3 dir = l.scale(0.60 * abre).add(0, -0.36 * abre, 0);
-				Vec3 mr = centro.add(dir), me = centro.subtract(dir);
-				// Fios de fogo que o corpo puxa do ar
-				float puxa = t < PALMAS ? 1 : 1 - fase(t, 128, ARCO);
-				for (int i = 0; i < 12; i++) {
-					double ciclo = (t * 0.03 + acaso(i, 7)) % 1;
-					double r0 = 2.6 * (1 - ciclo) * (1 - ciclo) + 0.08;
-					double g = i * Math.TAU / 12 + ciclo * 4.2;
-					Vec3 q0 = centro.add(l.scale(Math.cos(g) * r0)).add(0, Math.sin(g) * r0 * 0.7, 0).add(f.scale(0.25 * r0));
-					double c2 = Math.min(1, ciclo + 0.1), r1 = 2.6 * (1 - c2) * (1 - c2) + 0.05, g1 = i * Math.TAU / 12 + c2 * 4.2;
-					Vec3 q1 = centro.add(l.scale(Math.cos(g1) * r1)).add(0, Math.sin(g1) * r1 * 0.7, 0).add(f.scale(0.25 * r1));
-					float ai = (float) Math.sin(ciclo * Math.PI) * a * puxa * fase(t, 2, 14);
-					p.fita(q0, q1, 0.01, 0.045, 0xFF5A14, 0, ai);
-					p.fita(q0, q1, 0.005, 0.02, 0xFFE0A0, 0, ai);
-				}
-				if (abre > 0.02f) {
-					// A chama esticada entre as duas mãos
-					Vec3 eixo = me.subtract(mr);
-					double comp = eixo.length();
-					Vec3 u = eixo.scale(1 / Math.max(0.01, comp));
-					for (int i = 0; i < 9; i++) {
-						Fogo.labareda(p, mr, u.add(l.scale((acaso(i, 8) - 0.5) * 0.25)).add(0, (acaso(i, 9) - 0.5) * 0.25, 0).normalize(), comp * (0.75 + acaso(i, 10) * 0.4), 0.13, t, i, Fogo.FUGA, a * abre);
-						Fogo.labareda(p, mr.lerp(me, (i + 0.5) / 9), new Vec3((acaso(i, 11) - 0.5) * 0.5, 1, (acaso(i, 12) - 0.5) * 0.5).normalize(), 0.5, 0.12, t, i + 20, Fogo.FUGA, a * abre * 0.9f);
-					}
-					p.brilho(mr, 0.22, 0xFFC060, a * abre);
-					p.brilho(me, 0.22, 0xFFC060, a * abre);
-				}
-				double rb = (0.05 + 0.15 * bola) * (1 + 0.1 * Math.sin(t * 1.3)) * (1 + 1.1 * fase(t, PALMAS, 108));
-				p.brilho(centro, rb * 4, 0xFF4A10, a * 0.5f * bola);
-				p.brilho(centro, rb * 1.5, 0xFFB850, a * bola);
-				p.brilho(centro, rb * 0.75, 0xFFFFFF, a * bola);
-				for (int i = 0; i < 12; i++) {
-					double g = i * 2.4, el = Math.asin(acaso(i, 13) * 2 - 1);
-					Vec3 d = new Vec3(Math.cos(g) * Math.cos(el), Math.sin(el), Math.sin(g) * Math.cos(el));
-					Fogo.labareda(p, centro.add(d.scale(rb * 0.6)), d.add(0, 0.9, 0).normalize(), rb * 3.2, rb * 0.8, t, i + 40, Fogo.FUGA, a * bola);
-				}
+			fogo(p, e, t, pt, false);
+			Vec3 pes = e.getPosition(pt), f = frente(e, pt), l = new Vec3(-f.z, 0, f.x);
+			float a = some(t, 197, vida);
+			Vec3 d = MaosFuga.em(true, pes, f, l, t), m = MaosFuga.em(false, pes, f, l, t);
+			p.brilho(d, 0.55, 0xFF5A14, a * 0.55f * fase(t, 1, 9));
+			p.brilho(m, 0.5, 0xFF5A14, a * 0.55f * fase(t, 90, 98) * (1 - 0.6f * janela(t, 93, 104, 116, 121)));
+			// Fagulhas soltas, fora de foco
+			for (int i = 0; i < 40; i++) {
+				double sobe = (t * (0.004 + 0.004 * acaso(i, 31)) + acaso(i, 32)) % 1, g = acaso(i, 33) * Math.TAU + t * 0.004, r = 0.9 + acaso(i, 34) * 3.2;
+				float luz = (float) (Math.sin(sobe * Math.PI) * (0.6 + 0.4 * Math.sin(t * 0.3 + i * 2))) * a * fase(t, 10, 40);
+				p.brilho(pes.add(Math.cos(g) * r, 0.1 + sobe * 3.4, Math.sin(g) * r), 0.018 + 0.035 * acaso(i, 35), i % 3 == 0 ? 0xFFE9A0 : 0xFF9A30, luz);
 			}
 			if (t >= PALMAS && t < PALMAS + 22) {
 				float s = t - PALMAS;
+				Vec3 centro = d.lerp(m, 0.5);
 				for (int k = 0; k < 3; k++) {
-					double r = Pincel.suave((s - k * 2) / 14) * (3.6 - k * 0.8);
-					if (s > k * 2) p.anel(centro, l, CIMA, r, r + 0.28, k == 0 ? 0xFFF0C0 : 0xFF6A1C, some(s, 2, 16), 0, 0, Math.TAU);
+					double r = Pincel.suave((s - k * 2) / 14) * (3.2 - k * 0.8);
+					if (s > k * 2) p.anel(centro, l, CIMA, r, r + 0.12, k == 0 ? 0xFFF0C0 : 0xFF6A1C, some(s, 2, 16), 0, 0, Math.TAU);
 				}
 				double g = Pincel.suave(s / 20) * 6;
 				p.anel(pes.add(0, 0.08, 0), X, Z, g, g + 0.8, 0xFF7A28, some(s, 2, 20), 0, 0, Math.TAU);
 			}
-			if (t >= 126) {
-				// O arco: a mão esquerda na frente, a direita puxa a corda de fogo
-				float q = fase(t, 126, 160), tensao = fase(t, 160, 194);
-				Vec3 olhar = e.getViewVector(pt);
-				Vec3 mao = pes.add(olhar.scale(0.92)).add(0, 1.34, 0);
-				Vec3 corda = mao.subtract(olhar.scale(0.25 + 1.05 * tensao)).add(l.scale(0.12 * tensao));
-				double alto = 1.25 * q;
-				for (int s = -1; s <= 1; s += 2) {
-					Vec3 antes = mao;
-					Vec3 ponta = mao;
-					for (int i = 1; i <= 7; i++) {
-						double h = i / 7.0;
-						ponta = mao.add(0, s * alto * h, 0).subtract(olhar.scale(h * h * (0.35 + 0.4 * tensao)));
-						p.fita(antes, ponta, 0.17 * (1.1 - h), 0.17 * (1 - h) + 0.01, 0xFF5212, a * q, a * q);
-						p.fita(antes, ponta, 0.05, 0.03, 0xFFE8B0, a * q, a * q);
-						Fogo.labareda(p, ponta, new Vec3(-olhar.x * 0.6, s * 0.6 + 0.4, -olhar.z * 0.6).normalize(), 0.42, 0.09, t, i + (s > 0 ? 60 : 70), Fogo.FUGA, a * q * 0.8f);
-						antes = ponta;
-					}
-					p.fita(ponta, corda, 0.02, 0.03, 0xFFB050, a * tensao, a * tensao);
-				}
-				Vec3 bico = mao.add(olhar.scale(0.9 + 0.7 * q));
-				p.fita(corda, bico, 0.10, 0.30 * q, 0xFF4A0C, a, a);
-				p.fita(corda, bico, 0.03, 0.10 * q, 0xFFF0C0, a, a);
-				p.brilho(bico, 0.55 * q + 0.3 * tensao, 0xFF8428, a * 0.8f);
-				p.brilho(bico, 0.2 * q, 0xFFFFFF, a);
-				for (int i = 0; i < 16; i++) {
-					double h = acaso(i, 14);
-					double g = i * 2.4 + t * 0.3;
-					Vec3 d = l.scale(Math.cos(g)).add(0, Math.sin(g), 0);
-					Fogo.labareda(p, corda.lerp(bico, h), d.scale(0.45).subtract(olhar).normalize(), 0.75 * q + 0.7 * tensao, 0.13, t, i + 80, Fogo.FUGA, a * q);
-				}
+			float tensao = fase(t, 160, 194);
+			if (tensao > 0) {
+				Vec3 olhar = e.getViewVector(pt), bico = m.add(olhar.scale(1.1));
+				Vec3[] b = Pincel.base(olhar);
 				for (int k = 0; k < 3; k++) {
 					double h = (t * 0.06 + k / 3.0) % 1;
-					Vec3[] b = Pincel.base(olhar);
-					p.anel(bico.subtract(olhar.scale(h * 0.5)), b[0], b[1], 1.3 * (1 - h), 1.3 * (1 - h) + 0.09, 0xFF9A40, a * tensao * (float) h, 0, 0, Math.TAU);
+					p.anel(bico.subtract(olhar.scale(h * 0.5)), b[0], b[1], 1.4 * (1 - h), 1.4 * (1 - h) + 0.05, 0xFF9A40, a * tensao * (float) h * 0.7f, 0, 0, Math.TAU);
 				}
 			}
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			Entity e = entidade();
+			if (e != null) fogo(p, e, t, pt, true);
 		}
 	}
 
@@ -246,7 +346,30 @@ final class Fuga {
 				if (t > k) p.anel(de.add(dir.scale(k * 1.6)), b[0], b[1], r, r + 0.35, 0xFF7A28, some(t - k, 0, 9), 0, 0, Math.TAU);
 			}
 			p.brilho(c, 1.7, 0xFF7A1A, a * 0.8f);
-			p.brilho(c, 0.6, 0xFFF0C0, a);
+			if (f < 1) voando(p, c, dir, t, a, false);
+		}
+
+		private void voando(Pincel p, Vec3 c, Vec3 dir, float t, float a, boolean cheio) {
+			Vec3[] b = Pincel.base(dir);
+			FogoCel.ponta(p, c.subtract(dir.scale(1.4)), dir, b[0], 1.7, t, a, cheio);
+			for (int j = 0; j < 4; j++) {
+				int n = 14;
+				Vec3[] v = new Vec3[n];
+				double[] w = new double[n];
+				double anda = Math.min(9, c.distanceTo(de));
+				for (int k = 0; k < n; k++) {
+					double u = k / (n - 1.0), g = j * Math.TAU / 4 + u * 5 - t * 0.6;
+					v[k] = c.subtract(dir.scale(1.2 + u * anda)).add(b[0].scale(Math.cos(g) * 0.45)).add(b[1].scale(Math.sin(g) * 0.45));
+					w[k] = 0.24 * (1 - u) + 0.01;
+				}
+				FogoCel.fita(p, v, w, t, j * 9, a, cheio);
+			}
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			double f = Math.min(1, t / viagem);
+			if (f < 1) voando(p, de.lerp(ate, f), ate.subtract(de).normalize(), t, some(t, viagem, vida), true);
 		}
 	}
 
@@ -382,6 +505,33 @@ final class Fuga {
 			}
 			if (s < 14) p.fita(c, c.add(0, 150, 0), 2.6 * (1 - s / 14), 1.2 * (1 - s / 14), 0xFFFFFF, 1, 0.6f);
 			p.brilho(c.add(0, 4, 0), r * 2.6, 0xFF5A14, 0.4f * a);
+		}
+
+		/** O corpo desenhado do fogo, por cima do clarão. */
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			if (t < ESFERA) {
+				double r = esfera(t);
+				Vec3 o = c.add(0, r * 0.75, 0);
+				for (int i = 0; i < 26; i++) {
+					double el = Math.asin(1 - 2 * (i + 0.5) / 26), g = i * 2.39996 + t * 0.045;
+					Vec3 d = new Vec3(Math.cos(g) * Math.cos(el), Math.sin(el), Math.sin(g) * Math.cos(el));
+					FogoCel.lingua(p, o.add(d.scale(r * 0.72)), d.scale(0.8).add(d.cross(CIMA).scale(0.8)).add(0, 0.55, 0).normalize(), r * (0.7 + 0.6 * acaso(i, 2)), r * 0.13, t, i, 1, true);
+				}
+				return;
+			}
+			float col = fase(t, ESFERA, ESFERA + 8) * some(t, RECUO, FIM), a = Math.min(1, col * 1.6f);
+			double r = raio * (0.12 + 0.88 * some(t, RECUO, FIM)), alto = 64 * Pincel.suave((t - ESFERA) / 16);
+			for (int i = 0; i < 34; i++) {
+				double sobe = (t * (0.018 + 0.01 * acaso(i, 13)) + acaso(i, 14)) % 1, g = i * 2.39996 + t * 0.09 + sobe * 3;
+				Vec3 radial = new Vec3(Math.cos(g), 0, Math.sin(g)), giro = new Vec3(-Math.sin(g), 0, Math.cos(g));
+				FogoCel.lingua(p, c.add(radial.scale(r * 0.96)).add(0, sobe * alto * 0.7, 0), giro.scale(0.55).add(radial.scale(0.2)).add(0, 1.1, 0).normalize(), 8 + 7 * acaso(i, 15), r * 0.1, t, i, a * (float) Math.min(1, (1 - sobe) * 2), true);
+			}
+			for (int i = 0; i < 26; i++) {
+				double g = i * Math.TAU / 26 + acaso(i, 6);
+				Vec3 d = new Vec3(Math.cos(g), 0, Math.sin(g));
+				FogoCel.lingua(p, c.add(d.scale(r * 1.06)), d.scale(0.5).add(0, 1, 0).normalize(), 2.4 + 2.6 * acaso(i, 7), 0.5, t, i + 60, a, true);
+			}
 		}
 	}
 }

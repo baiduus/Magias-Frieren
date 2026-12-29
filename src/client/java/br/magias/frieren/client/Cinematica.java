@@ -10,7 +10,10 @@ import net.minecraft.world.phys.Vec3;
 /** Câmera de cena: gira em volta de quem conjura, com cortes e movimentos marcados no tempo. Só para o próprio jogador. */
 public final class Cinematica {
 	/** angulo: 0 = de frente para o rosto, 180 = pelas costas. Alturas em blocos a partir dos pés. */
-	record Plano(float t, double angulo, double distancia, double altura, double alvo, double adiante) {
+	record Plano(float t, double angulo, double distancia, double altura, double alvo, double adiante, double lado) {
+		Plano(float t, double angulo, double distancia, double altura, double alvo, double adiante) {
+			this(t, angulo, distancia, altura, alvo, adiante, 0);
+		}
 	}
 
 	public record Pose(Vec3 lugar, float yaw, float pitch) {
@@ -42,12 +45,16 @@ public final class Cinematica {
 			new Plano(0, 24, 3, 1.1, 1.2, 0), new Plano(9, 12, 2.2, 1.0, 1.2, 0), new Plano(44, -8, 1.5, 1.15, 1.25, 0),
 			new Plano(44, -30, 1.2, 0.7, 1.35, 0), new Plano(60, -20, 1.5, 0.45, 1.35, 0),
 			new Plano(60, -8, 4, 2.4, 1.8, 0), new Plano(88, 0, 12, 4, 3.4, 0)};
-	/** Órbita, distâncias e alturas do Fuga do Yas, no Herois_baiduu. */
+	/** Fuga: close no punho, o chicote de frente, as palmas de perto, o arqueiro de lado e a mira por cima do ombro. */
 	static final Plano[] FUGA = {
-			new Plano(0, -18, 1.75, 1.74, 1.5, 0), new Plano(24, 0, 1.8, 1.6, 1.35, 0.1), new Plano(48, 0, 1.55, 1.38, 1.25, 0.3),
-			new Plano(90, 0, 2.4, 1.5, 1.25, 0.3), new Plano(96, 0, 1.45, 1.45, 1.3, 0.3), new Plano(104, 0, 3.6, 1.6, 1.3, 0.2),
-			new Plano(128, 20, 4, 1.8, 1.3, 0.2), new Plano(144, 47, 4.2, 1.95, 1.35, 0.4), new Plano(172, 129, 3.9, 2.1, 1.5, 1.6), new Plano(200, 168, 3.3, 1.95, 1.75, 5)};
-
+			new Plano(0, 30, 1.75, 0.98, 0.84, 0.5, 0.26), new Plano(33, 22, 1.55, 0.92, 0.86, 0.5, 0.24),
+			new Plano(33, -26, 3.3, 1.05, 1.2, 0, 0.1), new Plano(91, -10, 3.0, 1.0, 1.25, 0, 0.1),
+			new Plano(91, 14, 1.5, 1.2, 1.06, 0.4, 0), new Plano(104, 10, 1.6, 1.16, 1.06, 0.4, 0), new Plano(143, -8, 2.0, 1.2, 1.12, 0.4, 0),
+			new Plano(143, -76, 2.7, 1.35, 1.36, 1.0, 0), new Plano(172, -62, 3.1, 1.3, 1.36, 0.8, 0), new Plano(187, -56, 2.9, 1.3, 1.38, 0.7, 0),
+			new Plano(187, 156, 3.4, 1.95, 1.75, 5, 0), new Plano(200, 166, 3.0, 1.9, 1.75, 6, 0)};
+	/** Corte do Mundo: por trás e do alto, para ver o que sobrou. */
+	static final Plano[] MUNDO = {
+			new Plano(0, 172, 3.4, 1.9, 1.5, 12), new Plano(7, 170, 6, 3.4, 0.4, 22), new Plano(30, 166, 13, 10, -3, 34), new Plano(62, 163, 15, 12.5, -4, 36)};
 	/** Vazio Roxo a 200%: de baixo, na hora em que a esfera encolhe, e de longe quando ela apaga tudo. */
 	static final Plano[] ROXO_CEU = {
 			new Plano(0, 28, 5.2, -0.6, 3.4, 0), new Plano(10, 12, 4.2, -1.0, 4.2, 0),
@@ -130,8 +137,9 @@ public final class Cinematica {
 		double y = Math.toRadians(giro);
 		Vec3 pes = p.getPosition(pt);
 		Vec3 frente = new Vec3(-Math.sin(y), 0, Math.cos(y));
-		Vec3 alvo = pes.add(frente.scale(valor(a.adiante, b.adiante, f))).add(0, valor(a.alvo, b.alvo, f), 0);
-		Vec3 lugar = pes.add(new Vec3(-Math.sin(ang), 0, Math.cos(ang)).scale(valor(a.distancia, b.distancia, f))).add(0, valor(a.altura, b.altura, f), 0);
+		Vec3 lado = new Vec3(-frente.z, 0, frente.x).scale(valor(a.lado, b.lado, f));
+		Vec3 alvo = pes.add(lado).add(frente.scale(valor(a.adiante, b.adiante, f))).add(0, valor(a.alvo, b.alvo, f), 0);
+		Vec3 lugar = pes.add(lado).add(new Vec3(-Math.sin(ang), 0, Math.cos(ang)).scale(valor(a.distancia, b.distancia, f))).add(0, valor(a.altura, b.altura, f), 0);
 		Vec3 peito = pes.add(0, 1.4, 0);
 		HitResult r = p.level().clip(new ClipContext(peito, lugar, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p));
 		if (r.getType() != HitResult.Type.MISS) lugar = peito.lerp(r.getLocation(), 0.9);

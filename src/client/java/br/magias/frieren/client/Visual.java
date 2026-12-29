@@ -99,7 +99,7 @@ final class Visual {
 			case Rede.Efeito.VERMELHO_ONDA -> ATIVOS.add(new EfeitosJujutsu.Onda(e.de(), e.ate().x));
 			case Rede.Efeito.GRADE -> ATIVOS.add(new Cortes.Grade(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.TEIA -> ATIVOS.add(new Cortes.Teia(e.de(), e.ate().x, e.extra()));
-			case Rede.Efeito.MUNDO -> ATIVOS.add(new Cortes.Mundo(e.de(), e.ate()));
+			case Rede.Efeito.MUNDO -> ATIVOS.add(new Cortes.Mundo(e.entidade(), e.de(), e.ate()));
 			default -> { }
 		}
 	}

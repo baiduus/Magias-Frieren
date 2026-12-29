@@ -487,8 +487,6 @@ final class Jujutsu {
 			Vec3 de = p.getEyePosition().add(0, -0.3, 0).add(p.getLookAngle().scale(1.2));
 			Vec3 ate = Conjurador.bloqueio(p, de, de.add(p.getLookAngle().scale(30)));
 			Rede.efeito(p, Rede.Efeito.DESMANTELAR, de, ate, p.getRandom().nextInt());
-			Conjurador.som(p, de, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 1.5f + p.getRandom().nextFloat() * 0.4f);
-			Conjurador.som(p, ate, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.4f, 2f);
 			for (LivingEntity e : Conjurador.noCaminho(p, de, ate, 1)) {
 				Conjurador.ferir(p, e, 7.5f * poder);
 				Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 2);
@@ -506,8 +504,6 @@ final class Jujutsu {
 			return;
 		}
 		Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 9);
-		Conjurador.som(p, e.position(), SoundEvents.PLAYER_ATTACK_SWEEP, 1.4f, 0.7f);
-		Conjurador.som(p, e.position(), SoundEvents.TRIDENT_RIPTIDE_3.value(), 0.7f, 1.7f);
 		Conjurador.agendar(p, 3, t -> {
 			if (e.isAlive()) Conjurador.ferir(p, e, Math.min(70, 10 * poder + e.getMaxHealth() * 0.25f));
 			return true;
@@ -525,8 +521,6 @@ final class Jujutsu {
 			Vec3 de = p.getEyePosition().add(0, -0.3, 0).add(dir.scale(1.2));
 			Vec3 ate = Conjurador.bloqueio(p, de, de.add(dir.scale(24)));
 			Rede.efeito(p, Rede.Efeito.DESMANTELAR, de, ate, r.nextInt());
-			Conjurador.som(p, de, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.4f + r.nextFloat() * 0.6f);
-			if (t % 6 == 0) Conjurador.som(p, ate, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.4f, 1.9f);
 			for (LivingEntity e : Conjurador.noCaminho(p, de, ate, 1.1)) {
 				Conjurador.ferir(p, e, 3.4f * poder);
 				if (t % 4 == 0) Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 2);
@@ -545,8 +539,6 @@ final class Jujutsu {
 		Vec3 cima = lado.cross(dir).normalize();
 		int viagem = Math.max(2, (int) (longe / 1.6));
 		Rede.efeito(p, Rede.Efeito.GRADE, de, de.add(dir.scale(longe)), viagem);
-		Conjurador.som(p, de, SoundEvents.TRIDENT_RIPTIDE_3.value(), 1f, 1.5f);
-		Conjurador.som(p, de, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6f, 0.6f);
 		Set<LivingEntity> atingidos = new HashSet<>();
 		Conjurador.agendar(p, 0, t -> {
 			Vec3 c = de.add(dir.scale(t * 1.6));
@@ -560,7 +552,6 @@ final class Jujutsu {
 				lancar(e, dir.scale(0.5).add(0, 0.15, 0));
 			}
 			quebrar(p, c, 2.6, 6);
-			if (t % 4 == 0) Conjurador.som(p, c, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 1.6f);
 			return t >= viagem;
 		});
 	}
@@ -570,7 +561,6 @@ final class Jujutsu {
 		Vec3 c = Conjurador.bloqueio(p, p.position().add(0, 0.3, 0), p.position().add(0, -6, 0));
 		Rede.efeito(p, Rede.Efeito.TEIA, c, new Vec3(10, 0, 0), p.getRandom().nextInt());
 		Conjurador.som(p, c, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.5f, 0.6f);
-		Conjurador.som(p, c, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.8f, 1.5f);
 		Set<LivingEntity> atingidos = new HashSet<>();
 		Conjurador.agendar(p, 0, t -> {
 			double raio = Math.min(10, 1.5 + t * 1.1);
@@ -590,38 +580,100 @@ final class Jujutsu {
 		});
 	}
 
-	/** Corte do Mundo: um único corte que divide o próprio espaço. Nem o Infinito segura. */
+	private static final int MUNDO_PASSO = 7, MUNDO_ALCANCE = 112;
+
+	private static void abrirBloco(ServerPlayer p, ServerLevel nivel, Vec3 onde) {
+		BlockPos pos = BlockPos.containing(onde);
+		if (nivel.isLoaded(pos) && quebravel(p, nivel, pos, 60)) nivel.setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+	}
+
+	/** Altura do primeiro bloco sólido abaixo de um ponto, ou NaN. */
+	private static double solo(ServerLevel nivel, Vec3 q, int abaixo) {
+		for (int k = 0; k <= abaixo; k++) {
+			BlockPos b = BlockPos.containing(q.x, q.y - k, q.z);
+			if (nivel.isLoaded(b) && !nivel.getBlockState(b).getCollisionShape(nivel, b).isEmpty()) return b.getY() + 1;
+		}
+		return Double.NaN;
+	}
+
+	/**
+	 * Corte do Mundo. Um leque de 112 blocos fatia tudo na altura da mira, um abismo se abre no chão por baixo dele
+	 * e, depois que o corte passa, o caminho inteiro explode de perto para longe. Nem o Infinito segura.
+	 */
 	private static void mundo(ServerPlayer p, float poder) {
+		ServerLevel nivel = p.level();
 		Vec3 dir = p.getLookAngle();
 		Vec3 de = p.getEyePosition().add(0, -0.25, 0).add(dir.scale(1.4));
 		double g = Math.toRadians(-6);
 		Vec3 plano = Math.abs(dir.y) > 0.98 ? new Vec3(1, 0, 0) : dir.cross(new Vec3(0, 1, 0)).normalize();
 		Vec3 lado = plano.scale(Math.cos(g)).add(plano.cross(dir).normalize().scale(Math.sin(g)));
 		Vec3 normal = lado.cross(dir).normalize();
-		Rede.efeitoPerto(p.level(), de, 128, new Rede.Efeito(Rede.Efeito.MUNDO, p.getId(), de, dir, 0));
-		Conjurador.som(p, de, SoundEvents.TRIDENT_THUNDER.value(), 2f, 0.5f);
-		Conjurador.som(p, de, SoundEvents.PLAYER_ATTACK_SWEEP, 2f, 0.4f);
-		Conjurador.som(p, de, SoundEvents.WARDEN_SONIC_BOOM, 1.4f, 0.5f);
+		Vec3 eixo = new Vec3(0, 1, 0).cross(plano).normalize();
+		boolean destroi = (nivel.getGameRules().get(Regras.CORTE_DO_MUNDO_DESTROI) || nivel.getGameRules().get(Regras.DESTRUIR_BLOCOS)) && p.mayBuild();
+		Rede.efeitoPerto(nivel, de, 160, new Rede.Efeito(Rede.Efeito.MUNDO, p.getId(), de, dir, 0));
+		Conjurador.som(p, de, SoundEvents.TRIDENT_THUNDER.value(), 6f, 0.5f);
+		Conjurador.som(p, de, SoundEvents.WARDEN_SONIC_BOOM, 4f, 0.5f);
+		Conjurador.Sessao s = Conjurador.sessao(p);
+		s.cenaAte = s.relogio + 50;
+		s.ocupadoAte = s.relogio + 50;
+		Anexos.marcar(p, Anexos.CENA, true);
+		// Medido antes de abrir o chão, para a segunda onda saber onde ele estava
+		double[] altura = new double[MUNDO_ALCANCE + 1];
+		for (int f = 0; f <= MUNDO_ALCANCE; f++) altura[f] = solo(nivel, de.add(eixo.scale(f)).add(0, 3, 0), 28);
 		Set<LivingEntity> atingidos = new HashSet<>();
 		Conjurador.agendar(p, 0, t -> {
-			double a = t * 8, b = a + 8;
-			Vec3 m = de.add(dir.scale(a + 4));
-			for (LivingEntity e : Conjurador.alvos(p, new AABB(m, m).inflate(4 + b * 0.35 + 6))) {
+			double a = t * MUNDO_PASSO, b = a + MUNDO_PASSO;
+			Vec3 m = de.add(dir.scale(a + MUNDO_PASSO * 0.5));
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(m, m).inflate(10 + b * 0.42))) {
 				Vec3 rel = e.getBoundingBox().getCenter().subtract(de);
 				double f = rel.dot(dir);
-				// O corte abre como um leque: mais largo quanto mais longe
-				if (atingidos.contains(e) || f < a - 1 || f > b + 1 || Math.abs(rel.dot(lado)) > 3 + f * 0.4 || Math.abs(rel.dot(normal)) > 0.9 + e.getBbHeight() * 0.6) continue;
+				if (atingidos.contains(e) || f < a - 1 || f > b + 1) continue;
+				boolean noLeque = Math.abs(rel.dot(lado)) < 3 + f * 0.42 && Math.abs(rel.dot(normal)) < 1.2 + e.getBbHeight() * 0.6 + f * 0.02;
+				boolean noAbismo = Math.abs(rel.dot(plano)) < 9 && rel.y < 4 && rel.y > -14;
+				if (!noLeque && !noAbismo) continue;
 				atingidos.add(e);
 				Conjurador.atravessaInfinito = true;
 				try {
-					Conjurador.ferir(p, e, 110 * poder);
+					Conjurador.ferir(p, e, (noLeque ? 260 : 120) * poder);
 				} finally {
 					Conjurador.atravessaInfinito = false;
 				}
-				Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight() * 1.4, 0, 0), 6);
+				lancar(e, dir.multiply(1, 0, 1).scale(1.2).add(0, 0.9, 0));
+				Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight() * 1.6, 0, 0), 6);
 			}
-			for (double x = -2 - a * 0.3; x <= 2 + a * 0.3; x += 2.4) quebrar(p, m.add(lado.scale(x)), 1.3, 50);
-			return t >= 7;
+			if (destroi) for (int f = (int) a; f < b && f <= MUNDO_ALCANCE; f++) {
+				double meia = Math.min(42, 2 + f * 0.4);
+				for (double x = -meia; x <= meia; x++) for (int n = -1; n <= 1; n++) abrirBloco(p, nivel, de.add(dir.scale(f)).add(lado.scale(x)).add(normal.scale(n)));
+				double y = altura[f];
+				if (Double.isNaN(y)) continue;
+				double larg = (1.5 + Math.min(5, f * 0.09)) * (0.8 + p.getRandom().nextDouble() * 0.4), fundo = 4 + Math.min(10, f * 0.16);
+				Vec3 c = de.add(eixo.scale(f));
+				for (double x = -larg; x <= larg; x++) {
+					double desce = fundo * Math.sqrt(Math.max(0, 1 - x * x / (larg * larg)));
+					for (double d = -3; d <= desce; d++) abrirBloco(p, nivel, new Vec3(c.x + plano.x * x, y - 0.5 - d, c.z + plano.z * x));
+				}
+			}
+			return b >= MUNDO_ALCANCE;
+		});
+		// Segunda onda: o que foi cortado explode em sequência
+		Conjurador.agendar(p, 20, t -> {
+			if (t % 2 != 0) return false;
+			int f = 6 + t / 2 * 9;
+			if (f > MUNDO_ALCANCE) return true;
+			double y = Double.isNaN(altura[f]) ? de.y : altura[f];
+			Vec3 c = new Vec3(de.x + eixo.x * f, y, de.z + eixo.z * f);
+			Rede.efeitoPerto(nivel, c, 160, new Rede.Efeito(Rede.Efeito.EXPLOSAO, p.getId(), c, new Vec3(9, 0, 0), 0xE01028));
+			Conjurador.som(p, c, SoundEvents.GENERIC_EXPLODE.value(), 5f, 0.5f + t * 0.01f);
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(c, c).inflate(10))) {
+				if (e.getBoundingBox().getCenter().distanceTo(c) > 10) continue;
+				Conjurador.ferir(p, e, 60 * poder);
+				lancar(e, new Vec3(0, 1.1, 0));
+			}
+			if (destroi) for (int i = 0; i < 90; i++) {
+				Vec3 q = new Vec3(p.getRandom().nextGaussian() * 3.4, -Math.abs(p.getRandom().nextGaussian()) * 2.2, p.getRandom().nextGaussian() * 3.4);
+				abrirBloco(p, nivel, c.add(q));
+			}
+			return false;
 		});
 	}
 
@@ -910,7 +962,6 @@ final class Jujutsu {
 				double r = 4 + p.getRandom().nextDouble() * (d.raio - 4);
 				Vec3 q = d.centro.add(Math.cos(a) * r, 1, Math.sin(a) * r);
 				quebrar(p, Conjurador.bloqueio(p, q.add(0, 8, 0), q.add(0, -4, 0)), 1.5, 3);
-				if (d.idade % 8 == 0) Conjurador.som(p, q, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 1.2f + p.getRandom().nextFloat() * 0.7f);
 			}
 			return false;
 		});

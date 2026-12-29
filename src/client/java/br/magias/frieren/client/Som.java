@@ -19,6 +19,7 @@ final class Som extends AbstractTickableSoundInstance {
 	private final double alcance;
 	private float forca = 1;
 	private boolean parando;
+	private static long ultimoCorte;
 
 	private Som(SoundEvent som, Vec3 onde, double alcance) {
 		super(som, SoundSource.PLAYERS, SoundInstance.createUnseededRandom());
@@ -38,6 +39,22 @@ final class Som extends AbstractTickableSoundInstance {
 		Som s = new Som(SoundEvent.createVariableRangeEvent(id), onde, alcance);
 		mc.getSoundManager().play(s);
 		return s;
+	}
+
+	/** Som de corte. Muitos cortes juntos dividem o mesmo som, para não virar chiado. */
+	static void corte(Vec3 onde, float forca, float tom) {
+		var mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null || mc.player.position().distanceTo(onde) > 52) return;
+		long agora = mc.level.getGameTime();
+		if (forca < 1 && agora - ultimoCorte < 3 && agora >= ultimoCorte) return;
+		ultimoCorte = agora;
+		Identifier pessoal = Identifier.fromNamespaceAndPath(PESSOAL, "corte.fio");
+		Identifier id = mc.getSoundManager().getSoundEvent(pessoal) != null ? pessoal : MagiasFrieren.id("corte.fio");
+		Som s = new Som(SoundEvent.createVariableRangeEvent(id), onde, 52);
+		s.forca = Math.min(1, forca);
+		s.volume = s.ganho();
+		s.pitch = tom * (0.95f + mc.player.getRandom().nextFloat() * 0.1f);
+		mc.getSoundManager().play(s);
 	}
 
 	private float ganho() {

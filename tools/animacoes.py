@@ -70,7 +70,9 @@ def cajado(braco, dobra, elev, azim, antes):
 CANAIS = dict(q=(0, 0, 0), t=(0, 0, 0), d=(-6, 12, 0), e=(6, 12, 0), pd=(-2, 24, 0), pe=(2, 24, 0), i=(30, 0, 0), b=(0, 0, 0), h=(0, 0, 0))
 MOLA = dict(q=(17, .78), t=(18, .72), d=(23, .66), e=(19, .62), pd=(24, .9), pe=(24, .9), i=(20, .7), b=(20, .8), h=(14, .85))
 
+NOME = ''
 def animar(nome, quadros, fim, volta=None, rapidez=1.0, zera=None):
+    global NOME; NOME = nome
     """quadros: (tick, {canal: alvo}). q = quadril, t = giro do tronco, d/e = mãos, pd/pe = pés, i = cajado."""
     alvo = {c: v for c, v in CANAIS.items()}
     inicio = {**CANAIS, **(quadros[0][1] if volta is not None else {})}
@@ -121,6 +123,8 @@ def pose(tick, c, mem):
     q, t = c['q'], c['t']
     bacia = soma((0, 12, 0), q); pesc = soma(bacia, girar((0, -12, 0), *t))
     od, oe = soma(pesc, girar((-5, 2, 0), *t)), soma(pesc, girar((5, 2, 0), *t))
+    if NOME == 'flecha_de_fogo' and tick % 2 == 0:      # onde as mãos chegam de verdade, para o fogo sair delas
+        MAOS[int(tick)] = [soma(o, vezes(norma(sub(a, o)), min(9.95, math.sqrt(dot(sub(a, o), sub(a, o)))))) for o, a in ((od, c['d']), (oe, c['e']))]
     ld, le = soma(bacia, ry((-1.9, 0, .1), math.radians(t[1] * .35))), soma(bacia, ry((1.9, 0, .1), math.radians(t[1] * .35)))
     def m(nome, *a): mem[nome] = membro(*a, mem.get(nome, (0, 0, 0))); return mem[nome][:4]
     pd, yd, rd, bd = m('d', od, c['d'], 4, 6, COTOVELO, girar((-.7, .6, .6), 0, t[1], 0))
@@ -272,21 +276,56 @@ animar('clivar', [              # passo longo, a palma encosta e rasga para o la
     (16, dict(q=(0, 2.4, -3), t=(6, -50, -6), d=(-14, 2, -5))),
     (24, dict(**calmo, q=(0, .4, 0), t=(0, 8, 0), d=(-6, 11, -3), e=(6, 11.6, -2)))], 32, rapidez=1.55)
 # Fuga: os tempos são os do Fuga do Yas, do Herois_baiduu (palmas em 95, arco de 144 a 200, disparo em 200)
-animar('flecha_de_fogo', [
-    (0, dict(pd=(-2.8, 24, 1.6), pe=(2.8, 24, -1.6), q=(0, .8, 0), t=(2, 0, 0), d=(-3, 7, -8), e=(3, 7, -8), h=(0, 0, 0))),
-    (14, dict(q=(0, 1.2, 0), t=(6, 0, 0), d=(-1.1, 4.6, -9.6), e=(1.1, 4.6, -9.6), h=(14, 0, 0))),
-    (48, dict(q=(0, 1.8, .4), t=(2, 0, 0), d=(-7.4, 8.4, -9), e=(7.4, 0, -9), h=(4, 0, 4))),
-    (64, dict(q=(0, 2.4, .6), t=(-2, 0, 0), d=(-10, 9.6, -7.6), e=(10, -2, -7.6), h=(-4, 0, 6))),
-    (90, dict(q=(0, 1.4, 1), t=(-8, 0, 0), d=(-12, 5, -5), e=(12, 1, -5), h=(-8, 0, 0))),
-    (93, dict(q=(0, 2.8, -1), t=(12, 0, 0), d=(-.6, 3, -10), e=(.6, 3, -10), h=(10, 0, 0))),
-    (104, dict(q=(0, 2.2, 0), t=(6, 0, 0), d=(-.6, 3.4, -9.6), e=(.6, 3.4, -9.6), h=(4, 0, 0))),
-    (128, dict(q=(0, 2.4, 0), t=(4, 0, 0), d=(-1.4, 2.8, -11), e=(1, 2.8, -11), h=(0, 0, 0))),
+MAOS = {}
+animar('flecha_de_fogo', [      # punho em chamas, chicote, palmas que se afastam e a flecha
+    (0, dict(pd=(-2.8, 24, 1.6), pe=(2.8, 24, -1.6), q=(0, .8, 0), t=(4, 14, 0), d=(-5, 11, -9), e=(7, 11.6, -1), h=(20, 0, 0))),
+    (26, dict(q=(0, 1, 0), t=(6, 18, 0), d=(-4, 10.4, -9.6), h=(24, 0, 0))),
+    (36, dict(q=(0, 1.2, .2), t=(2, 34, 2), d=(3, 8.4, -10), h=(4, -10, 4))),
+    (46, dict(q=(0, 1.4, 0), t=(0, 10, 0), d=(-5, 10.6, -12), h=(2, 0, 6))),
+    (56, dict(q=(0, 1.6, .4), t=(-3, -22, -4), d=(-14, 11, -6), e=(7, 11, 1), h=(0, 10, 8))),
+    (72, dict(q=(0, 1.8, .4), t=(-5, -26, -4), d=(-15, 6.4, -4), h=(-4, 12, 9))),
+    (86, dict(q=(0, 2, .6), t=(-4, -10, 0), d=(-13, 3, -6), e=(12, 5, -5), h=(-4, 2, 4))),
+    (92, dict(q=(0, 3, -1), t=(12, 0, 0), d=(-.6, 4.4, -10), e=(.6, 6.4, -10), h=(14, 0, 0))),
+    (101, dict(q=(0, 2.4, 0), t=(6, 0, 0), d=(-5.2, 5, -9.6), e=(5.2, 5.6, -9.6), h=(12, 0, 0))),
+    (111, dict(q=(0, 2, 0), t=(4, 0, 0), d=(-4.4, 2, -9.8), e=(4.2, 8.6, -9.8), h=(8, 0, 0))),
+    (117, dict(q=(0, 2, 0), t=(4, 2, 0), d=(-1.4, 3, -9.8), e=(1.8, 8, -9.8), h=(8, 0, 0))),
+    (128, dict(q=(0, 1.8, .4), t=(0, 4, 0), d=(-2, -.6, -9.4), e=(2.4, 10.6, -9.4), h=(4, 0, 0))),
+    (138, dict(q=(0, 2, .4), t=(-2, 8, 0), d=(-2.4, -1.6, -9), e=(2.8, 11, -9), h=(2, 0, 3))),
     (144, dict(pd=(-4, 24, 5), pe=(4, 24, -5), q=(0, 3.2, .6), t=(2, 30, 0), e=(2, 2.2, -15), d=(-2.6, 2.4, -9), h=(0, 0, 0))),
     (172, dict(q=(0, 3.8, 1.6), t=(0, 56, 0), e=(2.6, 2, -15), d=(-7.6, 1.8, 2), h=(0, 0, 0))),
     (190, dict(q=(0, 4.2, 2), t=(-3, 66, 0), d=(-9.4, 1.6, 5.6), e=(2.8, 1.8, -15), h=(2, 0, 0))),
     (200, dict(q=(0, 3, -1.6), t=(6, 44, 0), d=(-15, 3, 8), e=(1.6, 2, -16.4), h=(0, 0, 0))),
     (207, dict(q=(0, 3.2, 0), t=(0, 50, 0), d=(-14, 6, 7), e=(2, 2.4, -14))),
     (222, dict(**calmo, q=(0, 1, 0), t=(0, 14, 0), d=(-7, 10, -2), e=(6, 9, -5)))], 236, rapidez=.95)
+
+def tabela(k):                  # direita, altura e frente, em blocos a partir dos pés
+    v = [MAOS[t][k] for t in range(0, 212, 2)]; n = [f'{x:.3f}f' for q in v for x in (-q[0] / 16 * .9375, (24 - q[1]) / 16 * .9375, -q[2] / 16 * .9375)]
+    return ',\n'.join('\t\t\t' + ', '.join(n[i:i + 12]) for i in range(0, len(n), 12))
+open(os.path.join(AQUI, '../src/client/java/br/magias/frieren/client/MaosFuga.java'), 'w').write(f'''package br.magias.frieren.client;
+
+import net.minecraft.world.phys.Vec3;
+
+/** Onde ficam as mãos durante o Fuga, a cada 2 ticks. Gerado por tools/animacoes.py junto com a animação. */
+final class MaosFuga {{
+	private static final float[] DIREITA = {{
+{tabela(0)}}};
+	private static final float[] ESQUERDA = {{
+{tabela(1)}}};
+
+	private MaosFuga() {{
+	}}
+
+	/** f é a frente do corpo e l a direita dele. */
+	static Vec3 em(boolean direita, Vec3 pes, Vec3 f, Vec3 l, float t) {{
+		float[] v = direita ? DIREITA : ESQUERDA;
+		double x = Math.clamp(t / 2, 0, v.length / 3 - 1.001);
+		int i = (int) x;
+		double q = x - i;
+		int k = i * 3;
+		return pes.add(l.scale(v[k] + (v[k + 3] - v[k]) * q)).add(0, v[k + 1] + (v[k + 4] - v[k + 1]) * q, 0).add(f.scale(v[k + 2] + (v[k + 5] - v[k + 2]) * q));
+	}}
+}}
+''')
 
 # Golpes novos do Santuário
 risca = lambda k: (4 + k * 4, dict(d=(-14, 3, -7) if k % 4 == 0 else (-2, -3, -13), e=(2, 5, -9)) if k % 2 == 0 else dict(e=(14, 2, -7) if k % 4 == 1 else (1, -3, -13), d=(-3, 5, -9)))

@@ -123,14 +123,58 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(4);
 		c.getInput().pressKey(InputConstants.KEY_X);
 		int antes = 0;
-		for (int t : new int[] {20, 46, 62, 80, 96, 100, 112, 136, 152, 176, 196, 202, 206, 212, 225, 250, 280, 292, 296, 302, 320, 380, 440, 490}) {
+		for (int t : new int[] {8, 20, 30, 40, 50, 62, 72, 84, 94, 98, 104, 110, 116, 124, 136, 146, 160, 176, 186, 194, 202, 206, 212, 225, 250, 280, 292, 296, 302, 320, 380, 440, 490}) {
 			c.waitTicks(t - antes);
 			antes = t;
-			foto("f_" + (t < 100 ? "0" : "") + t);
+			foto("f_" + (t < 10 ? "00" : t < 100 ? "0" : "") + t);
 		}
 		c.waitTicks(80);
 		solto("fuga");
 		exigir(!c.computeOnClient(mc -> Anexos.tem(mc.player, Anexos.CENA)), "a cena do Fuga deveria soltar o jogador");
+	}
+
+	private boolean ar(int x, int y, int z) {
+		return s.getServer().computeOnServer(sv -> sv.overworld().getBlockState(new net.minecraft.core.BlockPos(x, y, z)).isAir());
+	}
+
+	/** O Corte do Mundo num planalto de verdade: precisa abrir o abismo, cortar o morro e poupar o baú. */
+	private void terrenoAberto() {
+		preparar(0, 4);
+		cmd("gamerule magiasfrieren:corte_do_mundo_destroi true");
+		cmd("tp @p 0 -44 0 0 4");
+		for (int z = -6; z < 118; z += 25) {
+			cmd("fill -40 -60 " + z + " 40 -46 " + (z + 24) + " stone");
+			cmd("fill -40 -45 " + z + " 40 -45 " + (z + 24) + " grass_block");
+		}
+		cmd("tp @p 0 -44 0 0 4");
+		cmd("fill -16 -44 40 16 -32 54 stone");
+		cmd("fill 7 -44 24 11 -34 28 oak_planks");
+		cmd("fill -13 -44 20 -8 -36 25 bricks");
+		cmd("setblock 0 -44 16 chest");
+		for (int x = -4; x <= 4; x += 4) cmd("summon husk " + x + " -44 22 {NoAI:1b,PersistenceRequired:1b}");
+		cmd("time set 1000");
+		c.waitTicks(40);
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.MUNDO.ordinal())));
+		c.waitTicks(4);
+		foto("w_000");
+		c.getInput().pressKey(InputConstants.KEY_X);
+		int antes = 0;
+		for (int t : new int[] {40, 54, 57, 61, 66, 74, 84, 96, 108, 125}) {
+			c.waitTicks(t - antes);
+			antes = t;
+			foto("w_" + (t < 100 ? "0" : "") + t);
+		}
+		c.waitTicks(60);
+		foto("w_185");
+		exigir(ar(0, -46, 30) && ar(0, -47, 47) && ar(0, -48, 90), "o abismo deveria ter aberto");
+		exigir(!ar(0, -44, 16), "o baú deveria ter sobrado");
+		exigir(!ar(38, -46, 30), "longe do corte o chão deveria continuar inteiro");
+		exigir(!c.computeOnClient(mc -> Anexos.tem(mc.player, Anexos.CENA)), "a cena do Corte do Mundo deveria soltar o jogador");
+		cmd("gamerule magiasfrieren:corte_do_mundo_destroi false");
+		cmd("kill @e[type=item]");
+		for (int z = -6; z < 118; z += 25) for (int y = -60; y < -28; y += 16) cmd("fill -40 " + y + " " + z + " 40 " + (y + 15) + " " + (z + 24) + " air");
+		cmd("tp @p 0 -60 0 0 4");
+		c.waitTicks(20);
 	}
 
 	/** Usa a técnica com a câmera normal do jogo. */
@@ -396,6 +440,8 @@ public class TesteVisual implements FabricClientGameTest {
 			s = mundo;
 			cmd("gamerule advance_time false");
 			cmd("gamerule mob_drops false");
+			exigir(s.getServer().computeOnServer(sv -> sv.overworld().getGameRules().get(br.magias.frieren.Regras.CORTE_DO_MUNDO_DESTROI)), "o Corte do Mundo deveria vir abrindo o terreno");
+			cmd("gamerule magiasfrieren:corte_do_mundo_destroi false");
 			cmd("time set 12900");
 			cmd("gamemode survival @p");
 			cmd("difficulty normal");
@@ -559,6 +605,7 @@ public class TesteVisual implements FabricClientGameTest {
 		// As trilhas do mod e o pacote pessoal (aqui, um de mentira que vem no jar de teste)
 		exigir(c.computeOnClient(mc -> mc.getSoundManager().getSoundEvent(br.magias.frieren.MagiasFrieren.id("dominio.vazio")) != null), "falta a trilha do domínio");
 		exigir(c.computeOnClient(mc -> mc.getSoundManager().getSoundEvent(net.minecraft.resources.Identifier.fromNamespaceAndPath("magiasfrieren_pessoal", "fuga.solta")) != null), "o pacote pessoal não foi lido");
+		exigir(c.computeOnClient(mc -> mc.getSoundManager().getSoundEvent(br.magias.frieren.MagiasFrieren.id("corte.fio")) != null), "faltou o som dos cortes");
 
 		// As duas abas do criativo, cada uma com os seus itens
 		c.runOnClient(mc -> {
@@ -639,6 +686,8 @@ public class TesteVisual implements FabricClientGameTest {
 		filmar(Magia.DESMANTELAR, 50, 4, 30, 2, 4, 7);
 		filmar(Magia.CLIVAR, 70, 4, 30, 3, 6, 10);
 		tecnica(Magia.SANTUARIO, 60, 14, 50, 60, 75, 105, 120, 150, 180, 205, 218, 232, 238, 243, 256, 300, 400, 440, 450);
+
+		terrenoAberto();
 
 		// Tirar o poder pelo comando
 		cmd("execute as @p run magias tirarpoder");

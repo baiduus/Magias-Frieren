@@ -1,4 +1,11 @@
 {
+ "corte.fio": {
+  "sounds": [
+   "magiasfrieren:corte/fio1",
+   "magiasfrieren:corte/fio2",
+   "magiasfrieren:corte/fio3"
+  ]
+ },
  "dominio.santuario": {
   "sounds": [
    {

@@ -52,12 +52,13 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 
 ## Trocar os sons
 
-As trilhas `dominio.santuario`, `dominio.vazio`, `dominio.jardim`, `fuga.carga`, `fuga.solta` e `fuga.fim` podem ser trocadas por um pacote seu com o espaço de nomes `magiasfrieren_pessoal`. Se ele existir, toca no lugar.
+As trilhas `dominio.santuario`, `dominio.vazio`, `dominio.jardim`, `fuga.carga`, `fuga.solta`, `fuga.fim` e `corte.fio` podem ser trocadas por um pacote seu com o espaço de nomes `magiasfrieren_pessoal`. Se ele existir, toca no lugar.
 
 ## Comandos
 
 - `/magias tirarpoder` remove a técnica de jujutsu atual, sem mexer no nível
 - `/magias nivel 25` sobe o nível, para testar rápido
+- `/gamerule magiasfrieren:corte_do_mundo_destroi false` impede o Corte do Mundo de abrir o terreno (vem ligado; nunca toca em baús, outros blocos com itens ou bedrock)
 - `/gamerule magiasfrieren:destruir_blocos true` faz técnicas fortes quebrarem blocos (vem desligado para proteger construções)
 
 Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.

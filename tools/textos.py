@@ -49,6 +49,7 @@ item.magiasfrieren.pergaminho.uso|Botão direito para despertar esta técnica|Ri
 entity.magiasfrieren.lobo_de_sombra|Lobo de Sombra|Shadow Wolf
 entity.magiasfrieren.ave_do_trovao|Ave do Trovão|Thunder Bird
 entity.magiasfrieren.colosso_de_sombra|Colosso de Sombra|Shadow Colossus
+gamerule.magiasfrieren.corte_do_mundo_destroi|Corte do Mundo destrói o terreno|World-Cutting Slash destroys terrain
 gamerule.magiasfrieren.destruir_blocos|Técnicas destroem blocos|Techniques destroy blocks
 mensagem.magiasfrieren.sem_energia|Energia amaldiçoada insuficiente|Not enough cursed energy
 mensagem.magiasfrieren.estilo.1|Técnica despertada: Ilimitado|Technique awakened: Limitless
@@ -69,7 +70,7 @@ magia.magiasfrieren.grade_de_cortes.desc|Parede de cortes cruzados que avança f
 magia.magiasfrieren.teia_de_cortes|Teia de Cortes|Slash Web
 magia.magiasfrieren.teia_de_cortes.desc|Toque no chão: os cortes se espalham à sua volta|Touch the ground: slashes spread around you
 magia.magiasfrieren.corte_do_mundo|Corte do Mundo|World-Cutting Slash
-magia.magiasfrieren.corte_do_mundo.desc|Um corte que divide o espaço; nem o Infinito segura|A slash that splits space; not even Infinity stops it
+magia.magiasfrieren.corte_do_mundo.desc|Divide tudo por 112 blocos e abre um abismo no chão|Splits everything for 112 blocks and opens a chasm
 mensagem.magiasfrieren.infinito_on|Infinito ligado|Infinity on
 mensagem.magiasfrieren.infinito_off|Infinito desligado|Infinity off
 mensagem.magiasfrieren.kokusen|KOKUSEN|BLACK FLASH
