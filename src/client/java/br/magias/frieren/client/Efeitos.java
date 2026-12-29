@@ -19,7 +19,7 @@ final class Efeitos {
 	private static final Vec3 CIMA = new Vec3(0, 1, 0);
 
 	/** Onde fica a ponta do cajado quando ele está recolhido para o Reelseiden. */
-	private static final double PONTA_LADO = 1.3, PONTA_ATRAS = -1.85, PONTA_ALTO = 0.6;
+	private static final double PONTA_LADO = 1.1, PONTA_ATRAS = -1.5, PONTA_ALTO = 0.72;
 
 	private Efeitos() {
 	}
@@ -65,9 +65,8 @@ final class Efeitos {
 				Vec3 pes = e.getPosition(pt), f = olhar.multiply(1, 0, 1).normalize(), l = new Vec3(-f.z, 0, f.x);
 				p.circulo(pes.add(0, 0.04, 0), CIMA, 1.35 * pulso, magia.cor, a * 0.85f, t * 0.16, prog, 21);
 				Vec3 ponta = pes.add(l.scale(PONTA_LADO)).add(f.scale(PONTA_ATRAS)).add(0, PONTA_ALTO, 0);
-				float q = Pincel.suave(t / 4) * some(t, magia.preparo - 1.5f, magia.preparo + 0.5f);
-				p.brilho(ponta, 0.5 * q, 0x6FC4FF, q * 0.8f);
-				p.brilho(ponta, 0.16 * q, BRANCO, q);
+				float q = Pincel.suave((t - 3) / 3) * some(t, magia.preparo - 1.5f, magia.preparo + 0.5f);
+				p.brilho(ponta, 0.24, 0x6FC4FF, q * 0.6f);
 				for (int i = 0; i < 12; i++) {
 					double h = (t * 0.11 + i * 0.29) % 1, g = i * 2.4 + h * 2.6, d = 1.9 * (1 - h);
 					Vec3 o = ponta.add(l.scale(Math.cos(g) * d)).add(0, Math.sin(g) * d * 0.7, 0).add(f.scale(Math.sin(g * 1.7) * d * 0.5));
