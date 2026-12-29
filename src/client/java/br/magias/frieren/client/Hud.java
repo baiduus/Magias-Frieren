@@ -32,6 +32,7 @@ final class Hud {
 	static void iniciar() {
 		HudElementRegistry.attachElementBefore(VanillaHudElements.CHAT, MagiasFrieren.id("mana"), Hud::desenhar);
 		HudElementRegistry.attachElementBefore(VanillaHudElements.HOTBAR, MagiasFrieren.id("tela"), Hud::tela);
+		HudElementRegistry.addLast(MagiasFrieren.id("cena"), Hud::cena);
 	}
 
 	static void tick(Minecraft mc) {
@@ -67,6 +68,36 @@ final class Hud {
 			g.blit(GuiPipeline.TEXTURED, IMPACTO, -t / 2, -t / 2, 0, 0, t, t, 256, 256, 256, 256);
 			g.pose().popMatrix();
 		}
+	}
+
+	/** Faixas de cinema e o nome do domínio, na hora em que ele é dito. */
+	private static void cena(GuiGraphicsExtractor g) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null || mc.player == null) return;
+		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		int w = g.guiWidth();
+		int h = g.guiHeight();
+		int alto = Math.round(h * 0.14f * Cinematica.faixas(pt));
+		if (alto > 0) {
+			g.fill(0, 0, w, alto, 0xFF000000);
+			g.fill(0, h - alto, w, h, 0xFF000000);
+		}
+		Dominio d = Visual.dominioPerto(mc.player.position());
+		if (d == null) return;
+		Dominio.Legenda l = d.legenda(d.idade + pt);
+		if (l == null) return;
+		int a = (int) (255 * l.alfa());
+		if (a < 8) return;
+		escrever(g, mc, l.kanji(), w / 2f, h * 0.60f, 3.2f + l.cresce() * 0.25f, (a << 24) | 0xFFFFFF);
+		escrever(g, mc, l.nome().getString(), w / 2f, h * 0.60f + 32, 1.15f, (a << 24) | l.cor());
+	}
+
+	private static void escrever(GuiGraphicsExtractor g, Minecraft mc, String texto, float x, float y, float escala, int cor) {
+		g.pose().pushMatrix();
+		g.pose().translate(x, y);
+		g.pose().scale(escala, escala);
+		g.text(mc.font, texto, -mc.font.width(texto) / 2, 0, cor, true);
+		g.pose().popMatrix();
 	}
 
 	private static void desenhar(GuiGraphicsExtractor g) {

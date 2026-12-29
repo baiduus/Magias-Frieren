@@ -4,6 +4,7 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.WeakHashMap;
 
+import com.zigythebird.playeranim.animation.PlayerAnimResources;
 import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
@@ -24,21 +25,35 @@ import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.player.Player;
 
 /** Três camadas de animação: voo (corpo todo), escudo (braços) e magia (braços e tronco). */
-final class Animador {
+public final class Animador {
 	private static final Identifier VOO = MagiasFrieren.id("camada_voo");
 	private static final Identifier ESCUDO = MagiasFrieren.id("camada_escudo");
 	private static final Identifier MAGIA = MagiasFrieren.id("camada_magia");
 
 	/** Mistura a camada com a pose normal, para entrar e sair sem tranco. */
 	private static final class Peso extends AbstractModifier {
+		final float entra;
+		final float sai;
+		/** Ticks que faltam para a animação acabar; -1 quando ela fica até ser desligada. */
+		int resta = -1;
 		float antes;
 		float agora;
 		float alvo;
 		float parcial;
 
+		Peso(float entra, float sai) {
+			this.entra = entra;
+			this.sai = sai;
+		}
+
 		void passo() {
+			// Toda animação de golpe tem hora para soltar o corpo, aconteça o que acontecer
+			if (resta >= 0 && --resta <= 0) {
+				resta = -1;
+				alvo = 0;
+			}
 			antes = agora;
-			agora = Math.clamp(agora + (alvo > agora ? 0.2f : -0.16f), 0f, 1f);
+			agora = Math.clamp(agora + (alvo > agora ? entra : -sai), 0f, 1f);
 			if (alvo > 0 && agora > 0.99f) agora = 1;
 		}
 
@@ -91,17 +106,17 @@ final class Animador {
 
 	static void iniciar() {
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(VOO, 1000, avatar -> avatar instanceof Player p ? new PoseVoo(p) : null);
-		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ESCUDO, 1500, avatar -> comPeso(criar(avatar, true)));
+		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ESCUDO, 1500, avatar -> comPeso(criar(avatar, true), 0.2f, 0.16f));
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(MAGIA, 2000, avatar -> {
-			PlayerAnimationController c = criar(avatar, true);
+			PlayerAnimationController c = comPeso(criar(avatar, true), 0.5f, 0.17f);
 			if (c != null) c.addModifierLast(new SoBracosNoAr((Player) avatar));
 			return c;
 		});
 	}
 
-	private static PlayerAnimationController comPeso(PlayerAnimationController c) {
+	private static PlayerAnimationController comPeso(PlayerAnimationController c, float entra, float sai) {
 		if (c == null) return null;
-		Peso p = new Peso();
+		Peso p = new Peso(entra, sai);
 		c.addModifierLast(p);
 		PESOS.put(c, p);
 		return c;
@@ -147,7 +162,20 @@ final class Animador {
 
 	static void tocar(int entidade, String nome) {
 		var nivel = Minecraft.getInstance().level;
-		if (nivel != null && nivel.getEntity(entidade) instanceof Player p) trocar(p, MAGIA, nome, 3);
+		if (nivel == null || !(nivel.getEntity(entidade) instanceof Player p)) return;
+		trocar(p, MAGIA, nome, nome.startsWith("soco") ? 2 : 3);
+		PlayerAnimationController c = camada(p, MAGIA);
+		Peso peso = c == null ? null : PESOS.get(c);
+		var animacao = PlayerAnimResources.getAnimation(MagiasFrieren.id(nome));
+		if (peso != null) peso.resta = animacao == null ? 1 : Math.max(2, (int) animacao.length() - 5);
+		if (nome.startsWith("soco")) Visual.somar(new EfeitosJujutsu.Rasgo(p.getId(), nome));
+	}
+
+	/** Verdadeiro quando nenhuma pose de golpe ou magia está segurando o corpo. */
+	public static boolean parado(Player p) {
+		PlayerAnimationController c = camada(p, MAGIA);
+		Peso peso = c == null ? null : PESOS.get(c);
+		return peso == null || peso.agora <= 0 && peso.alvo <= 0;
 	}
 
 	static void tick(Minecraft mc) {
@@ -160,11 +188,12 @@ final class Animador {
 			if (PlayerAnimationAccess.getPlayerAnimationLayer(p, VOO) instanceof PoseVoo voo) voo.passo();
 			boolean escudo = Anexos.tem(p, Anexos.ESCUDO);
 			if (escudo != pose.escudo) {
-				trocar(p, ESCUDO, escudo ? "escudo" : "", 5);
+				trocar(p, ESCUDO, !escudo ? "" : br.magias.frieren.Itens.cajadoNaMao(p) == null ? "guarda_punhos" : "escudo", 5);
 				pose.escudo = escudo;
 			}
 
 			pesar(p, ESCUDO);
+			pesar(p, MAGIA);
 		}
 		POSES.keySet().removeIf(id -> mc.level.getEntity(id) == null);
 	}

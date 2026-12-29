@@ -51,6 +51,7 @@ public class MagiasCliente implements ClientModInitializer {
 			teclas(mc);
 			Visual.tick(mc);
 			Animador.tick(mc);
+			if (!mc.isPaused()) Cinematica.tick(mc);
 			Hud.tick(mc);
 			if (!mc.isPaused()) Tremor.tick();
 		});

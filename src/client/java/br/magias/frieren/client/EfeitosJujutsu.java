@@ -134,7 +134,6 @@ final class EfeitosJujutsu {
 			Entity e = entidade(dono);
 			if (e == null) return;
 			if (m == Magia.ROXO && idade > 20) Tremor.bater(e.position(), 0.05, 20);
-			if (m.dominio()) Tremor.vinheta(m == Magia.SANTUARIO ? 0x300004 : 0x050814, 0.5f);
 			var r = n.getRandom();
 			if (idade % 2 == 0) {
 				double a = r.nextDouble() * Math.TAU;
@@ -148,7 +147,13 @@ final class EfeitosJujutsu {
 			if (e == null) return;
 			if (m.estilo == Magia.SOMBRAS) {
 				double r = 1.9 * Pincel.suave(t / m.preparo) * some(t, m.preparo, vida);
-				p.disco(e.getPosition(pt).add(0, 0.03, 0), X, Z, r, PRETO, 0.95f, 0.5f);
+				Vec3 pes = e.getPosition(pt);
+				p.disco(pes.add(0, 0.03, 0), X, Z, r, PRETO, 0.95f, 0.5f);
+				// A sombra do sinal de mãos cresce atrás de quem invoca
+				double y = Math.toRadians(e.getViewYRot(pt));
+				Vec3 f = new Vec3(-Math.sin(y), 0, Math.cos(y));
+				float q = Pincel.suave(t / m.preparo) * some(t, m.preparo, vida);
+				silhueta(p, pes.subtract(f.scale(1.5)), new Vec3(-f.z, 0, f.x), m, (m == Magia.COLOSSO ? 3.4 : 2.1) * (0.6 + 0.4 * q), 0.9f * q, t);
 			}
 		}
 
@@ -182,18 +187,6 @@ final class EfeitosJujutsu {
 					}
 				}
 				case VERMELHO -> orbe(p, olho.add(olhar.scale(fp ? 1.6 : 1.15)).add(lado.scale(0.3)).add(0, -0.25, 0), 0.1 + 0.16 * q, 0xFF2A2A, 0xFFB8A0, a, -t * 1.6f, 6, 3.2 * (1 - q));
-				case FUGA -> {
-					Vec3 mao = olho.add(olhar.scale(0.9)).add(0, -0.25, 0);
-					Vec3 cauda = mao.subtract(olhar.scale(1.4 * q));
-					p.fita(cauda, mao.add(olhar.scale(1.2 * q)), 0.05, 0.3 * q, 0xFF6A14, a * 0.8f, a);
-					p.fita(cauda, mao.add(olhar.scale(1.25 * q)), 0.01, 0.1 * q, 0xFFF0B0, a, a);
-					p.brilho(mao, 0.8 * q, 0xFF8A2A, a * 0.6f);
-					for (int i = 0; i < 6; i++) {
-						double g = i * 1.05 + t * 0.35;
-						Vec3 u = mao.add(lado.scale(Math.cos(g) * 0.5 * q)).add(0, Math.sin(g) * 0.5 * q, 0);
-						p.fita(u, u.add(olhar.scale(-0.5)), 0.08, 0.01, 0xFF9A3A, a * 0.8f, 0);
-					}
-				}
 				default -> {
 					// Aura de energia subindo pelo corpo
 					for (int i = 0; i < 9; i++) {
@@ -203,12 +196,76 @@ final class EfeitosJujutsu {
 						Vec3 topo = base.add(Math.cos(g + 0.6) * 0.18, 1.3 + pulso * 0.9, Math.sin(g + 0.6) * 0.18);
 						p.fita(base, topo, 0.2, 0.01, m.cor, a * 0.55f, 0);
 					}
-					if (m.dominio()) {
-						double r = 0.6 + 2.6 * q;
-						p.anel(pes.add(0, 0.06, 0), X, Z, r, r + 0.35, m.cor, a * 0.9f, 0, 0, Math.TAU);
-						p.brilho(olho.add(olhar.scale(0.5)).add(0, -0.3, 0), 0.5 * q, m.cor, a);
-					}
 				}
+			}
+		}
+	}
+
+	private static final double[][] LOBO = {{-.5, .7, .5, .7, .36, 1.35, -.36, 1.35}, {-.36, 1.35, .36, 1.35, .3, 1.75, -.3, 1.75}, {-.36, 1.7, -.1, 1.7, -.3, 2.3, -.34, 2.25}, {.1, 1.7, .36, 1.7, .34, 2.25, .3, 2.3},
+			{-.2, .35, .2, .35, .34, .8, -.34, .8}, {-.95, 0, .95, 0, .5, .8, -.5, .8}};
+	private static final double[][] AVE = {{-.22, .7, .22, .7, .2, 1.7, -.2, 1.7}, {-.14, 1.65, .14, 1.65, .05, 2.15, -.12, 2.05}, {.15, 1.6, .15, 1.05, 1.2, 1.6, 1.1, 2.1}, {-.15, 1.6, -.15, 1.05, -1.2, 1.6, -1.1, 2.1},
+			{1.1, 2.1, 1.2, 1.6, 2.0, 1.75, 2.05, 1.8}, {-1.1, 2.1, -1.2, 1.6, -2.0, 1.75, -2.05, 1.8}, {-.2, .75, .2, .75, .42, .1, -.42, .1}};
+	private static final double[][] GIGANTE = {{-.62, .75, .62, .75, .95, 1.6, -.95, 1.6}, {-.26, 1.55, .26, 1.55, .24, 2.05, -.24, 2.05}, {-.2, 2, -.06, 2, -.3, 2.5, -.36, 2.45}, {.06, 2, .2, 2, .36, 2.45, .3, 2.5},
+			{-.95, 1.6, -.7, 1.5, -1.0, .5, -1.35, .55}, {.7, 1.5, .95, 1.6, 1.35, .55, 1.0, .5}, {-.55, .8, -.08, .8, -.14, 0, -.62, 0}, {.08, .8, .55, .8, .62, 0, .14, 0}};
+
+	/** Recorte escuro da criatura invocada, com olhos acesos. */
+	private static void silhueta(Pincel p, Vec3 o, Vec3 l, Magia m, double esc, float a, float t) {
+		double[][] forma = m == Magia.LOBOS ? LOBO : m == Magia.AVE ? AVE : m == Magia.COLOSSO ? GIGANTE : null;
+		if (forma == null || a <= 0.02f) return;
+		int cor = Pincel.cor(PRETO, a);
+		double bate = m == Magia.AVE ? Math.sin(t * 0.6) * 0.3 : 0;
+		for (double[] q : forma) {
+			Vec3[] v = new Vec3[4];
+			for (int i = 0; i < 4; i++) {
+				double x = q[i * 2], y = q[i * 2 + 1] + Math.abs(x) * bate + Math.sin(t * 0.35 + x * 3) * 0.03;
+				v[i] = o.add(l.scale(x * esc)).add(0, y * esc, 0);
+			}
+			p.quad(v[0], cor, v[1], cor, v[2], cor, v[3], cor);
+		}
+	}
+
+	/** Rastro do punho ou do pé, com a forma de cada golpe do combo. */
+	static final class Rasgo extends Efeito {
+		final int dono;
+		final String golpe;
+
+		Rasgo(int dono, String golpe) {
+			super(9);
+			this.dono = dono;
+			this.golpe = golpe;
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			Entity e = entidade(dono);
+			if (e == null || primeiraPessoa(e)) return;
+			Vec3 f = e.getViewVector(pt).multiply(1, 0, 1).normalize();
+			Vec3 l = new Vec3(-f.z, 0, f.x);
+			Vec3 o = e.getPosition(pt).add(0, 1.25, 0);
+			float a = some(t, 1.5f, vida);
+			double q = Pincel.suave(t / 4);
+			switch (golpe) {
+				case "soco_2" -> arco(p, o, l.scale(-1), f, 1.35, -0.3, 2.3 * q, 0.3, a);
+				case "soco_3" -> arco(p, o.add(l.scale(0.15)), new Vec3(0, -1, 0).add(f.scale(0.2)).normalize(), f, 1.3, 0, 2.5 * q, 0.34, a);
+				case "soco_4" -> arco(p, o.add(0, -0.1, 0), l, f, 1.7, -2.4, 4.6 * q, 0.42, a);
+				default -> {
+					double comp = golpe.equals("soco_final") ? 3 : 1.9;
+					Vec3 m = o.add(l.scale(0.1));
+					p.fita(m, m.add(f.scale(comp * q)), 0.02, 0.3, 0x5FAEFF, 0, a);
+					p.fita(m, m.add(f.scale(comp * q)), 0.01, 0.09, BRANCO, 0, a);
+					for (int k = 0; k < 2; k++) p.anel(m.add(f.scale(comp * (0.55 + k * 0.35))), l, new Vec3(0, 1, 0), 0.16 + q * (0.42 - k * 0.14), 0.24 + q * (0.5 - k * 0.14), 0xA8D4FF, a, 0, 0, Math.TAU);
+				}
+			}
+		}
+
+		private static void arco(Pincel p, Vec3 o, Vec3 u, Vec3 v, double r, double de, double abre, double larg, float a) {
+			int n = 14;
+			for (int i = 0; i < n; i++) {
+				double f0 = (double) i / n, f1 = (i + 1.0) / n;
+				Vec3 a0 = Pincel.ponto(o, u, v, r, de + abre * f0), a1 = Pincel.ponto(o, u, v, r, de + abre * f1);
+				Vec3 b0 = Pincel.ponto(o, u, v, r - larg * f0, de + abre * f0), b1 = Pincel.ponto(o, u, v, r - larg * f1, de + abre * f1);
+				float c0 = (float) (a * f0), c1 = (float) (a * f1);
+				p.quad(a0, Pincel.cor(BRANCO, c0), a1, Pincel.cor(BRANCO, c1), b1, Pincel.cor(0x4F9BFF, 0), b0, Pincel.cor(0x4F9BFF, 0));
 			}
 		}
 	}
@@ -497,42 +554,6 @@ final class EfeitosJujutsu {
 		@Override
 		void luz(Pincel p, float t, float pt) {
 			desenhar(p, t, false);
-		}
-	}
-
-	static final class Fuga extends Efeito {
-		final Vec3 de;
-		final Vec3 ate;
-		final int viagem;
-
-		Fuga(Vec3 de, Vec3 ate, int viagem) {
-			super(viagem + 6);
-			this.de = de;
-			this.ate = ate;
-			this.viagem = viagem;
-			Tremor.bater(de, 0.6, 14);
-			Tremor.clarear(de, 0xFFC080, 0.4f, 16);
-		}
-
-		@Override
-		void tick(ClientLevel n) {
-			Vec3 c = de.lerp(ate, Math.min(1, (double) idade / viagem));
-			for (int i = 0; i < 6; i++) n.addParticle(ParticleTypes.FLAME, c.x, c.y, c.z, n.getRandom().nextGaussian() * 0.08, n.getRandom().nextGaussian() * 0.08, n.getRandom().nextGaussian() * 0.08);
-		}
-
-		@Override
-		void luz(Pincel p, float t, float pt) {
-			double f = Math.min(1, t / viagem);
-			double comp = de.distanceTo(ate);
-			Vec3 c = de.lerp(ate, f);
-			Vec3 cauda = de.lerp(ate, Math.max(0, f - 9 / Math.max(9, comp)));
-			float a = some(t, viagem, vida);
-			p.fita(cauda, c, 0.05, 1.1, 0xFF4A0A, 0, a * 0.7f);
-			p.fita(cauda, c, 0.02, 0.45, 0xFFB040, 0, a);
-			p.fita(cauda, c, 0.01, 0.14, 0xFFF6D0, 0, a);
-			p.brilho(c, 1.8, 0xFF7A1A, a * 0.8f);
-			p.brilho(c, 0.7, 0xFFF0C0, a);
-			p.fita(de, cauda, 0.03, 0.12, 0xFF6A20, a * 0.1f, a * 0.5f);
 		}
 	}
 

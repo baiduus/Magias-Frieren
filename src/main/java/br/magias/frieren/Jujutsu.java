@@ -27,8 +27,6 @@ import net.minecraft.world.phys.Vec3;
 
 /** Técnicas amaldiçoadas. Usa as ferramentas do Conjurador. */
 final class Jujutsu {
-	static final int DURACAO_DOMINIO = 200;
-
 	/** Uma expansão de domínio aberta. */
 	static final class Dominio {
 		final ServerPlayer dono;
@@ -74,7 +72,6 @@ final class Jujutsu {
 			case DESMANTELAR -> desmantelar(p, poder);
 			case CLIVAR -> clivar(p, poder);
 			case FUGA -> fuga(p, poder);
-			case VAZIO, SANTUARIO, JARDIM -> abrir(p, m, poder);
 			case LOBOS -> lobos(p);
 			case AVE -> invocar(p, Criaturas.AVE, 0, 900, new Vec3(0, 2.5, 0));
 			case COLOSSO -> invocar(p, Criaturas.COLOSSO, 0, 900, frente(p).scale(3));
@@ -255,32 +252,54 @@ final class Jujutsu {
 				.min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
 	}
 
+	private static final int ESFERA = 80, RECUO = 225, FIM = 305;
+	private static final double RAIO_COLUNA = 12;
+
+	/** Fuga: a mesma sequência do Fuga do Yas. Flecha, esfera que cresce por 80 ticks, coluna de fogo e recuo. */
 	private static void fuga(ServerPlayer p, float poder) {
 		Vec3 de = Conjurador.ponta(p);
-		Vec3 ate = Conjurador.mira(p, 64);
-		int viagem = Math.max(1, (int) (de.distanceTo(ate) / 4.5));
+		Vec3 ate = Conjurador.mira(p, 90);
+		int viagem = Math.max(2, (int) (de.distanceTo(ate) / 4));
 		Rede.efeito(p, Rede.Efeito.FUGA, de, ate, viagem);
-		Conjurador.som(p, de, SoundEvents.FIRECHARGE_USE, 1.6f, 0.7f);
 		Conjurador.som(p, de, SoundEvents.TRIDENT_THUNDER.value(), 0.6f, 1.6f);
+		Vec3 chao = Conjurador.bloqueio(p, ate.add(0, 0.3, 0), ate.add(0, -14, 0));
 		Conjurador.agendar(p, viagem, t -> {
 			if (t == 0) {
-				Rede.efeito(p, Rede.Efeito.EXPLOSAO, ate, new Vec3(8, 1, 0), 0xFF7A1A);
-				Rede.efeito(p, Rede.Efeito.CHAMAS, Conjurador.bloqueio(p, ate.add(0, 0.3, 0), ate.add(0, -8, 0)), ate, 0);
-				Conjurador.som(p, ate, SoundEvents.GENERIC_EXPLODE.value(), 2.4f, 0.6f);
-				for (LivingEntity e : Conjurador.alvos(p, new AABB(ate, ate).inflate(7.5))) {
-					Vec3 rel = e.getBoundingBox().getCenter().subtract(ate);
-					double d = rel.length();
-					if (d > 7.5) continue;
-					Conjurador.ferir(p, e, (float) (34 * poder * (1 - d * 0.07)));
-					e.igniteForSeconds(8);
-					lancar(e, rel.normalize().scale(1.2 - d * 0.1).add(0, 0.5, 0));
-				}
-				quebrar(p, ate, 4, 5);
-			} else if (t % 12 == 0) {
-				for (LivingEntity e : Conjurador.alvos(p, new AABB(ate, ate).inflate(4.5))) Conjurador.ferir(p, e, 5 * poder);
+				Rede.efeitoPerto(p.level(), chao, 128, new Rede.Efeito(Rede.Efeito.FUGA_IMPACTO, p.getId(), chao, new Vec3(RAIO_COLUNA, 0, 0), 0));
+				for (LivingEntity e : Conjurador.alvos(p, new AABB(ate, ate).inflate(3))) Conjurador.ferir(p, e, 12 * poder);
 			}
-			return t >= 48;
+			if (t < ESFERA) {
+				// A esfera puxa tudo para perto antes de estourar
+				if (t % 2 == 0) for (LivingEntity e : Conjurador.alvos(p, new AABB(chao, chao).inflate(RAIO_COLUNA + 3))) {
+					Vec3 rel = chao.subtract(e.position());
+					double d = rel.horizontalDistance();
+					if (d > 1.5) lancar(e, e.getDeltaMovement().multiply(0.4, 1, 0.4).add(rel.x / d * 0.16, 0, rel.z / d * 0.16));
+				}
+				return false;
+			}
+			if (t == ESFERA) {
+				for (LivingEntity e : naColuna(p, chao, RAIO_COLUNA)) {
+					Conjurador.ferir(p, e, 70 * poder);
+					e.igniteForSeconds(12);
+					lancar(e, new Vec3(0, 0.9, 0));
+				}
+				Conjurador.som(p, chao, SoundEvents.GENERIC_EXPLODE.value(), 4f, 0.5f);
+				quebrar(p, chao, 7, 30);
+				return false;
+			}
+			double raio = t < RECUO ? RAIO_COLUNA : RAIO_COLUNA * (FIM - t) / (FIM - RECUO);
+			if (t % 10 == 0) for (LivingEntity e : naColuna(p, chao, raio)) {
+				Conjurador.ferir(p, e, 5 * poder);
+				e.igniteForSeconds(6);
+			}
+			return t >= FIM;
 		});
+	}
+
+	private static List<LivingEntity> naColuna(ServerPlayer p, Vec3 chao, double raio) {
+		List<LivingEntity> lista = Conjurador.alvos(p, new AABB(chao.x - raio, chao.y - 3, chao.z - raio, chao.x + raio, chao.y + 40, chao.z + raio));
+		lista.removeIf(e -> e.position().subtract(chao).horizontalDistance() > raio);
+		return lista;
 	}
 
 	// ------------------------------------------------------------------ Dez Sombras
@@ -428,26 +447,38 @@ final class Jujutsu {
 
 	// ------------------------------------------------------------------ expansão de domínio
 
-	private static void abrir(ServerPlayer p, Magia m, float poder) {
+	/** Começa a cena. O domínio só fere depois da abertura, no instante da explosão do áudio. */
+	static void abrir(ServerPlayer p, Magia m, float poder) {
 		DOMINIOS.removeIf(d -> d.dono == p);
 		Dominio d = new Dominio(p, m, p.position(), poder);
 		DOMINIOS.add(d);
-		Rede.efeitoPerto(d.nivel, d.centro, 96, new Rede.Efeito(Rede.Efeito.DOMINIO, p.getId(), d.centro, new Vec3(d.raio, DURACAO_DOMINIO, 0), m.ordinal()));
-		Conjurador.som(p, d.centro, SoundEvents.WARDEN_EMERGE, 1.2f, 0.8f);
-		Conjurador.som(p, d.centro, m == Magia.VAZIO ? SoundEvents.PORTAL_TRAVEL : SoundEvents.BELL_BLOCK, m == Magia.VAZIO ? 0.35f : 2f, m == Magia.VAZIO ? 1.3f : 0.5f);
+		Rede.efeitoPerto(d.nivel, d.centro, 128, new Rede.Efeito(Rede.Efeito.DOMINIO, p.getId(), d.centro, new Vec3(d.raio, m.duracaoDominio(), p.getYRot()), m.ordinal()));
 	}
 
 	static void tickDominios() {
 		DOMINIOS.removeIf(d -> {
 			d.idade++;
 			ServerPlayer p = d.dono;
-			boolean fim = d.idade > DURACAO_DOMINIO || !p.isAlive() || p.isRemoved() || p.level() != d.nivel || p.position().distanceTo(d.centro) > d.raio + 6;
+			int abertura = d.tipo.preparo;
+			boolean fim = d.idade > d.tipo.duracaoDominio() || !p.isAlive() || p.isRemoved() || p.level() != d.nivel || p.position().distanceTo(d.centro) > d.raio + 6;
 			if (fim) {
-				Rede.efeitoPerto(d.nivel, d.centro, 96, new Rede.Efeito(Rede.Efeito.DOMINIO_FIM, p.getId(), d.centro, new Vec3(d.raio, 0, 0), d.tipo.ordinal()));
+				Rede.efeitoPerto(d.nivel, d.centro, 128, new Rede.Efeito(Rede.Efeito.DOMINIO_FIM, p.getId(), d.centro, new Vec3(d.raio, 0, 0), d.tipo.ordinal()));
 				Conjurador.som(p, d.centro, SoundEvents.SHIELD_BREAK.value(), 1.6f, 0.6f);
 				return true;
 			}
-			if (d.idade < 14) return false;
+			if (d.idade < abertura) {
+				// Quem está dentro sente a pressão enquanto o domínio se forma
+				if (d.idade % 10 == 0) for (LivingEntity e : Conjurador.alvos(p, new AABB(d.centro, d.centro).inflate(d.raio))) e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 25, 3, false, false), p);
+				return false;
+			}
+			if (d.tipo == Magia.JARDIM && (d.idade == abertura + 14 || d.idade == abertura + 105)) {
+				// Os lobos se multiplicam na sombra
+				int n = d.idade == abertura + 14 ? 3 : 2;
+				for (int i = 0; i < n; i++) {
+					double a = Math.TAU * i / n + p.getRandom().nextDouble();
+					surgir(p, Criaturas.LOBO, i % 2, d.tipo.duracaoDominio() - d.idade, d.centro.subtract(p.position()).add(Math.cos(a) * 5, 0.1, Math.sin(a) * 5));
+				}
+			}
 			for (LivingEntity e : Conjurador.alvos(p, new AABB(d.centro, d.centro).inflate(d.raio))) {
 				double longe = e.position().distanceTo(d.centro);
 				if (longe > d.raio) continue;

@@ -67,7 +67,7 @@ public final class Rede {
 		public static final int CIRCULO = 0, FEIXE = 1, SALVA = 2, RAIO = 3, CHAMAS = 4, CORTE = 5, PASSO = 6, FLORES = 7,
 				ESCUDO_IMPACTO = 8, ESCUDO_QUEBRA = 9, NIVEL = 10, DECOLAGEM = 11,
 				AZUL = 12, VERMELHO = 13, EXPLOSAO = 14, ROXO = 15, DESMANTELAR = 16, CLIVAR = 17, FUGA = 18, DOMINIO = 19, DOMINIO_FIM = 20,
-				KOKUSEN = 21, SOCO = 22, SOMBRA = 23, INFINITO = 24, PREPARO = 25, ESPINHO = 26, DESPERTAR = 27;
+				KOKUSEN = 21, SOCO = 22, SOMBRA = 23, INFINITO = 24, PREPARO = 25, ESPINHO = 26, DESPERTAR = 27, FUGA_IMPACTO = 28;
 		public static final Type<Efeito> TYPE = new Type<>(MagiasFrieren.id("efeito"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Efeito> CODEC = codec((b, e) -> {
 			b.writeVarInt(e.tipo);

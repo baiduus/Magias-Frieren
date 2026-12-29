@@ -36,7 +36,7 @@ magia.magiasfrieren.reelseiden.desc|Lâmina de mana que corta em arco|Mana blade
 magia.magiasfrieren.judradjim|Judradjim|Judradjim
 magia.magiasfrieren.judradjim.desc|Relâmpago que salta entre inimigos|Lightning that jumps between enemies
 magia.magiasfrieren.vollzanbel|Vollzanbel|Vollzanbel
-magia.magiasfrieren.vollzanbel.desc|Redemoinho de fogo no lugar que você mira|Fire vortex where you aim
+magia.magiasfrieren.vollzanbel.desc|Jato de fogo dourado que segue a sua mira|Golden fire stream that follows your aim
 magia.magiasfrieren.jilwer|Jilwer|Jilwer
 magia.magiasfrieren.jilwer.desc|Avanço em alta velocidade|High-speed dash
 magia.magiasfrieren.campo_de_flores|Campo de Flores|Field of Flowers
@@ -57,6 +57,7 @@ mensagem.magiasfrieren.estilo.3|Técnica despertada: Dez Sombras|Technique awake
 mensagem.magiasfrieren.infinito_on|Infinito ligado|Infinity on
 mensagem.magiasfrieren.infinito_off|Infinito desligado|Infinity off
 mensagem.magiasfrieren.kokusen|KOKUSEN|BLACK FLASH
+tela.magiasfrieren.expansao|Expansão de Domínio|Domain Expansion
 mensagem.magiasfrieren.dominio|Expansão de Domínio: %s|Domain Expansion: %s
 magia.magiasfrieren.azul|Azul|Blue
 magia.magiasfrieren.azul.desc|Ponto de atração que esmaga quem for puxado|Attraction point that crushes what it pulls
@@ -71,7 +72,7 @@ magia.magiasfrieren.desmantelar.desc|Cortes invisíveis à distância|Invisible 
 magia.magiasfrieren.clivar|Clivar|Cleave
 magia.magiasfrieren.clivar.desc|Corte de toque que se ajusta à vida do alvo|Touch slash that adapts to the target's health
 magia.magiasfrieren.fuga|Fuga|Fuga
-magia.magiasfrieren.fuga.desc|Flecha de fogo com explosão enorme|Fire arrow with a huge explosion
+magia.magiasfrieren.fuga.desc|Arco de fogo: a flecha vira esfera e a esfera vira coluna|Fire bow: the arrow becomes a sphere, the sphere a pillar
 magia.magiasfrieren.santuario_malevolente|Santuário Malevolente|Malevolent Shrine
 magia.magiasfrieren.santuario_malevolente.desc|Domínio aberto: cortes sem parar na área toda|Open domain: endless slashes over the whole area
 magia.magiasfrieren.lobos_de_sombra|Lobos de Sombra|Shadow Wolves

@@ -51,6 +51,7 @@ public final class Conjurador {
 		final List<Tarefa> novas = new ArrayList<>();
 		long escudoAte;
 		long ocupadoAte;
+		long cenaAte;
 		int relogio;
 		boolean quedaSegura;
 		int combo;
@@ -151,16 +152,20 @@ public final class Conjurador {
 		}
 
 		s.recargas[m.ordinal()] = s.relogio + m.recarga;
-		s.ocupadoAte = s.relogio + m.preparo + 3;
+		s.ocupadoAte = s.relogio + m.preparo + (m == Magia.CHAMAS ? 44 : 3);
+		if (m.cena()) {
+			if (Anexos.tem(p, Anexos.VOANDO) && m.dominio()) voo(p, false);
+			s.cenaAte = s.relogio + m.preparo + 12;
+			Anexos.marcar(p, Anexos.CENA, true);
+		}
 		ServerPlayNetworking.send(p, new Rede.Recarga(m.ordinal(), m.recarga));
 		Rede.transmitir(p, new Rede.Animar(p.getId(), m.animacao));
 		if (jujutsu) {
-			if (m.preparo > 3) Rede.efeito(p, Rede.Efeito.PREPARO, p.position(), p.position(), m.ordinal());
-			if (m.preparo > 20) som(p, p.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.9f, m == Magia.ROXO ? 0.9f : 1.2f);
-			else som(p, p.position(), SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 0.3f, 1.6f);
-			if (m.dominio()) {
-				Component nome = Component.translatable("mensagem.magiasfrieren.dominio", m.nome()).withStyle(e -> e.withColor(m.cor));
-				for (ServerPlayer perto : p.level().players()) if (perto.distanceToSqr(p) < 2500) perto.sendOverlayMessage(nome);
+			if (m.preparo > 3 && !m.dominio()) Rede.efeito(p, Rede.Efeito.PREPARO, p.position(), p.position(), m.ordinal());
+			// As cenas longas têm trilha própria, tocada no cliente junto com o visual
+			if (!m.cena()) {
+				if (m.preparo > 20) som(p, p.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.9f, m == Magia.ROXO ? 0.9f : 1.2f);
+				else som(p, p.position(), SoundEvents.ILLUSIONER_PREPARE_BLINDNESS, 0.3f, 1.6f);
 			}
 		} else if (m.preparo > 0) {
 			Rede.efeito(p, m == Magia.SALVA ? Rede.Efeito.SALVA : Rede.Efeito.CIRCULO, p.position(), p.position(), m.ordinal());
@@ -169,6 +174,10 @@ public final class Conjurador {
 		}
 
 		float poder = d.poder() * (jujutsu ? 1.15f : cajado.poder);
+		if (m.dominio()) {
+			Jujutsu.abrir(p, m, poder);
+			return;
+		}
 		agendar(p, m.preparo, t -> {
 			if (jujutsu) Jujutsu.soltar(p, m, poder);
 			else soltar(p, m, poder);
@@ -357,23 +366,32 @@ public final class Conjurador {
 		});
 	}
 
+	/** Vollzanbel: um jato contínuo que acompanha a mira. */
 	private static void chamas(ServerPlayer p, float poder) {
-		Vec3 mira = mira(p, 32);
-		Vec3 chao = bloqueio(p, mira.add(0, 0.3, 0), mira.add(0, -12, 0));
-		Rede.efeito(p, Rede.Efeito.CHAMAS, chao, chao, 0);
-		som(p, chao, SoundEvents.FIRECHARGE_USE, 1.5f, 0.6f);
-		som(p, chao, SoundEvents.BLAZE_SHOOT.value(), 1f, 0.5f);
+		Vec3 de = ponta(p);
+		Rede.efeito(p, Rede.Efeito.CHAMAS, de, de, 0);
+		som(p, de, SoundEvents.FIRECHARGE_USE, 1.5f, 0.6f);
+		som(p, de, SoundEvents.WARDEN_SONIC_BOOM, 0.5f, 1.4f);
 		agendar(p, 0, t -> {
-			if (t % 10 == 4) {
-				AABB coluna = new AABB(chao.x - 4.2, chao.y - 1, chao.z - 4.2, chao.x + 4.2, chao.y + 6, chao.z + 4.2);
-				for (LivingEntity alvo : alvos(p, coluna)) {
-					if (alvo.position().subtract(chao).horizontalDistance() > 4.2) continue;
-					ferir(p, alvo, 5 * poder);
-					alvo.igniteForSeconds(4);
+			if (Itens.cajadoNaMao(p) == null) return true;
+			Vec3 olhar = p.getLookAngle();
+			if (t % 5 == 2) {
+				Vec3 o = ponta(p);
+				// O jato leva uns instantes para chegar ao alcance máximo
+				Vec3 fim = bloqueio(p, o, o.add(olhar.scale(Math.min(22, 4 + t * 2.6))));
+				for (LivingEntity alvo : noCaminho(p, o, fim, 1.7)) {
+					ferir(p, alvo, 3.6f * poder);
+					alvo.igniteForSeconds(5);
+					alvo.push(olhar.x * 0.28, 0.05, olhar.z * 0.28);
 				}
-				som(p, chao, SoundEvents.BLAZE_SHOOT.value(), 0.6f, 0.6f);
+				som(p, o, SoundEvents.BLAZE_SHOOT.value(), 0.8f, 0.5f + (t % 3) * 0.08f);
+				som(p, fim, SoundEvents.FIRE_AMBIENT, 1.2f, 0.7f);
 			}
-			return t >= 54;
+			if (!Anexos.tem(p, Anexos.VOANDO) && t % 4 == 0) {
+				p.push(-olhar.x * 0.03, 0, -olhar.z * 0.03);
+				p.syncVelocity = true;
+			}
+			return t >= 42;
 		});
 	}
 
@@ -440,6 +458,7 @@ public final class Conjurador {
 	/** Devolve false quando o escudo segura o golpe. */
 	private static boolean defender(LivingEntity alvo, DamageSource fonte, float dano) {
 		if (!(alvo instanceof ServerPlayer p)) return true;
+		if (Anexos.tem(p, Anexos.CENA) && !fonte.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		if (Anexos.tem(p, Anexos.INFINITO) && !Jujutsu.defenderInfinito(p, fonte, dano)) return false;
 		if (!Anexos.tem(p, Anexos.ESCUDO)) return true;
 		boolean jujutsu = feiticeiro(p);
@@ -509,11 +528,14 @@ public final class Conjurador {
 			if (Anexos.tem(p, Anexos.VOANDO)) voo(p, false);
 			Anexos.marcar(p, Anexos.ESCUDO, false);
 			Anexos.marcar(p, Anexos.INFINITO, false);
+			Anexos.marcar(p, Anexos.CENA, false);
 			return;
 		}
 		s.tarefas.addAll(s.novas);
 		s.novas.clear();
 		s.tarefas.removeIf(t -> s.relogio >= t.inicio && t.passo.test(s.relogio - t.inicio));
+
+		if (s.relogio >= s.cenaAte) Anexos.marcar(p, Anexos.CENA, false);
 
 		// Quem sai do voo no ar chega ao chão sem se machucar
 		if (s.quedaSegura) {

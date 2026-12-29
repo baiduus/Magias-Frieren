@@ -251,67 +251,94 @@ final class Efeitos {
 		}
 	}
 
-	/** Vollzanbel: um redemoinho de fogo. */
+	/** Vollzanbel: três círculos em linha sopram um jato dourado que desabrocha onde bate. */
 	static final class Chamas extends Efeito {
-		final Vec3 c;
+		static final int DURA = 42;
+		final int dono;
+		private double alcance = 3;
+		private double alcanceAntes = 3;
+		private boolean bateu;
 
-		Chamas(Vec3 c) {
-			super(66);
-			this.c = c;
-			Tremor.bater(c, 0.75, 26);
-			Tremor.clarear(c, 0xFFB070, 0.35f, 16);
+		Chamas(int dono) {
+			super(DURA + 12);
+			this.dono = dono;
+			Entity e = entidade(dono);
+			if (e != null) {
+				Tremor.bater(e.position(), 0.8, 20);
+				Tremor.clarear(e.position(), 0xFFE0A0, 0.35f, 12);
+			}
 		}
 
 		@Override
 		void tick(ClientLevel n) {
-			if (idade > 54) return;
-			Tremor.bater(c, 0.075, 16);
-			if (idade % 4 == 0) EfeitosJujutsu.detritos(n, c, 3.6, 8);
+			Entity e = entidade(dono);
+			if (e == null || idade > DURA) return;
+			Vec3 o = e.getEyePosition().add(e.getLookAngle().scale(1.6));
+			Vec3 longe = o.add(e.getLookAngle().scale(22));
+			var toque = n.clip(new net.minecraft.world.level.ClipContext(o, longe, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
+			double max = toque.getLocation().distanceTo(o);
+			alcanceAntes = alcance;
+			alcance = Math.min(max, 4 + idade * 2.6);
+			bateu = max < 21.5 && alcance >= max - 0.1;
+			Tremor.bater(e.position(), 0.09, 14);
 			var r = n.getRandom();
-			for (int i = 0; i < 7; i++) {
-				double a = r.nextDouble() * Math.TAU;
-				double d = 1.2 + r.nextDouble() * 2.6;
-				double x = Math.cos(a);
-				double z = Math.sin(a);
-				n.addParticle(ParticleTypes.FLAME, c.x + x * d, c.y + r.nextDouble() * 2.5, c.z + z * d, -z * 0.18, 0.16 + r.nextDouble() * 0.12, x * 0.18);
+			Vec3 d = e.getLookAngle();
+			for (int i = 0; i < 6; i++) {
+				double f = r.nextDouble();
+				Vec3 q = o.add(d.scale(alcance * f)).add(r.nextGaussian() * (0.2 + f), r.nextGaussian() * (0.2 + f), r.nextGaussian() * (0.2 + f));
+				n.addParticle(i % 3 == 0 ? ParticleTypes.CHERRY_LEAVES : ParticleTypes.FLAME, q.x, q.y, q.z, d.x * 0.4, d.y * 0.4 + 0.03, d.z * 0.4);
 			}
-			if (idade % 2 == 0) n.addParticle(ParticleTypes.LAVA, c.x, c.y + 0.4, c.z, 0, 0, 0);
-			n.addParticle(ParticleTypes.LARGE_SMOKE, c.x + r.nextGaussian(), c.y + 5.5, c.z + r.nextGaussian(), 0, 0.1, 0);
+			if (bateu && idade % 2 == 0) EfeitosJujutsu.detritos(n, toque.getLocation(), 1.6, 8);
 		}
 
 		@Override
 		void luz(Pincel p, float t, float pt) {
-			float a = some(t, 50, vida);
-			float nasce = Pincel.suave(t / 9);
-			p.circulo(c.add(0, 0.06, 0), CIMA, 4.3 * nasce, 0xFF6A24, a, t * 0.05, nasce, 77);
-			double altura = 7 * nasce;
-			for (int k = 0; k < 7; k++) {
+			Entity e = entidade(dono);
+			if (e == null) return;
+			boolean fp = primeiraPessoa(e);
+			Vec3 d = e.getViewVector(pt);
+			Vec3 o = e.getEyePosition(pt).add(d.scale(1.6)).add(0, -0.12, 0);
+			float a = some(t, DURA, vida) * (fp ? 0.55f : 1);
+			double comp = alcanceAntes + (alcance - alcanceAntes) * pt;
+			Vec3[] b = Pincel.base(d);
+			// Os três círculos por onde o fogo passa, cada um maior e girando ao contrário do anterior
+			for (int k = 0; k < 3; k++) {
+				float nasce = Pincel.suave((t + 6 - k * 2) / 7);
+				p.circulo(o.add(d.scale(k * 1.15)), d, (0.95 + k * 0.55) * nasce, k == 1 ? 0xB26BFF : 0xFFC060, a * 0.9f, t * (k % 2 == 0 ? 0.13 : -0.17), nasce, 77 + k);
+			}
+			Vec3 fim = o.add(d.scale(comp));
+			p.fita(o, fim, 0.5, 2.3, 0xFF9A2E, a * 0.6f, a * 0.35f);
+			p.fita(o, fim, 0.2, 0.9, 0xFFF3C4, a, a * 0.45f);
+			for (int i = 0; i < 42; i++) {
+				double f = (i * 0.6180339 + t * 0.075) % 1;
+				double g = i * 2.39996 + t * 0.22;
+				double r = 0.22 + f * 1.9;
+				Vec3 lado = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+				Fogo.labareda(p, o.add(d.scale(comp * f)).add(lado.scale(r * 0.6)), d.add(lado.scale(0.32)).normalize(), 1.6 + f * 3, 0.2 + f * 0.6, t, i, Fogo.MAGO, a * (float) Math.min(1, 1.5 - f));
+			}
+			// Duas fitas de mana trançadas em volta do jato
+			for (int k = 0; k < 2; k++) {
 				Vec3 antes = null;
-				double la = 0;
-				float aa = 0;
-				for (int i = 0; i <= 16; i++) {
-					double f = i / 16.0;
-					double r = (1.0 + 1.9 * Math.pow(f, 0.7) + 0.3 * Math.sin(t * 0.35 + k * 2 + f * 5)) * nasce * (k % 2 == 0 ? 1 : 0.62);
-					double ang = k * Math.TAU / 7 + f * 3.6 + t * (0.3 + 0.03 * (k % 3));
-					Vec3 q = c.add(Math.cos(ang) * r, f * altura * (0.75 + 0.25 * Math.sin(k * 1.7)), Math.sin(ang) * r);
-					double lb = 0.62 * (0.35 + 0.75 * Math.sin(f * Math.PI)) * (1 - f * 0.45);
-					float ab = (float) (a * 0.75 * (1 - f * f));
-					if (antes != null) {
-						int cor = Pincel.misturar(0xFFC247, 0xE0260A, (float) f);
-						p.fita(antes, q, la * 1.7, lb * 1.7, cor, aa * 0.5f, ab * 0.5f);
-						p.fita(antes, q, la * 0.7, lb * 0.7, Pincel.misturar(0xFFF3C4, 0xFF7A1A, (float) f), aa, ab);
-					}
+				for (int i = 0; i <= 26; i++) {
+					double f = i / 26.0;
+					Vec3 q = Pincel.ponto(o.add(d.scale(comp * f)), b[0], b[1], 0.55 + f * 2.1, k * Math.PI + f * 9 - t * 0.55);
+					if (antes != null) p.fita(antes, q, 0.13, 0.13, k == 0 ? 0xE3B8FF : 0xFFE6A0, a * 0.8f, a * 0.8f);
 					antes = q;
-					la = lb;
-					aa = ab;
 				}
 			}
-			p.fita(c, c.add(0, altura * 0.9, 0), 2.6 * nasce, 1.2 * nasce, 0xFF5A14, a * 0.35f, 0);
-			p.brilho(c.add(0, 1.2, 0), 3.8 * nasce, 0xFF7A2A, a * 0.4f);
-			if (t < 12) {
-				double onda = Pincel.suave(t / 12) * 6;
-				p.anel(c.add(0, 0.12, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), onda, onda + 0.9, 0xFFB25A, 1 - t / 12, 0, 0, Math.TAU);
+			for (int k = 0; k < 3; k++) {
+				double f = (t * 0.07 + k / 3.0) % 1;
+				p.anel(o.add(d.scale(comp * f)), b[0], b[1], 0.8 + f * 2.2, 1.05 + f * 2.4, 0xFFD890, a * 0.5f * (float) (1 - f), 0, 0, Math.TAU);
 			}
+			// Flor de fogo no ponto de impacto
+			double abre = bateu || t > DURA ? 1 : 0.45;
+			for (int i = 0; i < 12; i++) {
+				double g = i * Math.TAU / 12 + t * 0.05;
+				Vec3 lado = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+				Fogo.labareda(p, fim, lado.subtract(d.scale(0.35 + 0.25 * (i % 2))).normalize(), (2.6 + (i % 2) * 1.1) * abre, 0.8, t, i + 50, Fogo.MAGO, a);
+			}
+			p.brilho(fim, 2.4 * abre, 0xFFB24A, a * 0.6f);
+			p.brilho(o, 0.7, 0xFFFFFF, a);
 		}
 	}
 

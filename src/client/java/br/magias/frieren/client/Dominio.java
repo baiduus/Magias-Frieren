@@ -7,275 +7,697 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-/** Visual das expansões de domínio. O cenário de cada uma é desenhado do zero, por geometria. */
+/**
+ * Expansões de domínio, da primeira pose ao fim. O tempo conta desde que a cena começa e cada acontecimento
+ * está preso a uma batida da trilha. Todo o cenário é desenhado do zero, por geometria.
+ */
 final class Dominio extends Efeito {
+	/** Nome do domínio na tela, no momento em que ele é dito. */
+	record Legenda(String kanji, Component nome, int cor, float alfa, float cresce) {
+	}
+
+	static final int SAIDA = 26;
+	// Santuário: sino, templo começa a subir, templo de pé, nome, explosão
+	private static final int SINO = 59, SOBE = 112, DE_PE = 210, NOME_S = 212, CORTES = 237;
+	// Vazio: silêncio, nome, abertura, segundo impacto, fuga da luz, clarão, volta
+	private static final int SILENCIO = 40, NOME_V = 106, ABRE_V = 148, OLHO = 230, CORRE = 288, BRANCURA = 302, VOLTA = 332;
+	// Jardim: estalo, explosão de sombra, segunda onda
+	private static final int ESTALO = 8, ABRE_J = 61, ONDA_J = 166;
+
 	private static final int PRETO = 0x020106;
 	private static final Vec3 X = new Vec3(1, 0, 0);
 	private static final Vec3 Z = new Vec3(0, 0, 1);
+	private static final Vec3 CIMA = new Vec3(0, 1, 0);
 	private static final int ANEIS = 14, GOMOS = 28;
 
 	final int dono;
 	final Magia tipo;
 	final Vec3 c;
 	final double raio;
+	/** Para onde o conjurador olhava, e a direita dele. */
+	final Vec3 f;
+	final Vec3 l;
+	final Som som;
 	int fim = -1;
 
-	Dominio(int dono, Magia tipo, Vec3 c, double raio, int duracao) {
-		super(duracao + 40);
+	Dominio(int dono, Magia tipo, Vec3 c, double raio, float yaw) {
+		super(tipo.duracaoDominio() + 60);
 		this.dono = dono;
 		this.tipo = tipo;
 		this.c = c;
 		this.raio = raio;
-		Tremor.bater(c, 1, raio * 2);
+		double y = Math.toRadians(yaw);
+		f = new Vec3(-Math.sin(y), 0, Math.cos(y));
+		l = new Vec3(-f.z, 0, f.x);
+		som = Som.tocar(tipo == Magia.VAZIO ? "dominio.vazio" : tipo == Magia.SANTUARIO ? "dominio.santuario" : "dominio.jardim", c, 72);
+		Cinematica.comecar(dono, tipo == Magia.VAZIO ? Cinematica.VAZIO : tipo == Magia.SANTUARIO ? Cinematica.SANTUARIO : Cinematica.JARDIM, tipo.preparo);
 	}
 
-	/** 0 a 1 ao abrir, e volta a 0 quando o domínio se desfaz. */
-	private float abre(float t) {
-		float a = Pincel.suave(t / 13);
-		return fim < 0 ? a : a * some(t, fim, fim + 12);
+	void acabar() {
+		fim = idade;
+		if (som != null) som.parar();
+		if (idade > tipo.preparo) {
+			Tremor.bater(c, 0.8, raio * 2);
+			if (tipo == Magia.VAZIO) Tremor.clarear(c, 0xFFFFFF, 0.7f, raio * 2);
+		}
+	}
+
+	private static float fase(float t, float a, float b) {
+		float q = Math.clamp((t - a) / (b - a), 0f, 1f);
+		return q * q * (3 - 2 * q);
+	}
+
+	private float vivo(float t) {
+		return fim < 0 ? 1 : some(t, fim, fim + 22);
 	}
 
 	private boolean dentro(Vec3 q) {
 		return q.distanceTo(c) < raio;
 	}
 
+	private Entity quem() {
+		var n = Minecraft.getInstance().level;
+		return n == null ? null : n.getEntity(dono);
+	}
+
+	Legenda legenda(float t) {
+		if (fim >= 0) return null;
+		int a = tipo == Magia.VAZIO ? 9 : tipo == Magia.SANTUARIO ? 12 : 12;
+		int b = tipo == Magia.VAZIO ? NOME_V : tipo == Magia.SANTUARIO ? NOME_S : ABRE_J;
+		if (t > a && t < a + 36) return new Legenda("\u9818\u57DF\u5C55\u958B", Component.translatable("tela.magiasfrieren.expansao"), tipo.cor, fase(t, a, a + 5) * some(t, a + 26, a + 36), (t - a) / 36);
+		if (t > b && t < b + 40) {
+			String k = tipo == Magia.VAZIO ? "\u7121\u91CF\u7A7A\u51E6" : tipo == Magia.SANTUARIO ? "\u4F0F\u9B54\u5FA1\u53A8\u5B50" : "\u5D4C\u5408\u6697\u7FF3\u5EAD";
+			return new Legenda(k, tipo.nome(), tipo.cor, fase(t, b, b + 4) * some(t, b + 28, b + 40), (t - b) / 40);
+		}
+		return null;
+	}
+
+	// ------------------------------------------------------------------ partículas, tremor e tela
+
 	@Override
 	void tick(ClientLevel n) {
 		var p = Minecraft.getInstance().player;
-		if (fim >= 0 && idade > fim + 13 || p == null) return;
+		if (p == null || fim >= 0) return;
 		boolean aqui = dentro(p.position());
 		var r = n.getRandom();
-		if (idade < 13) Tremor.bater(c, 0.12, raio * 2);
+		int t = idade;
 		switch (tipo) {
-			case VAZIO -> {
-				if (aqui) Tremor.vinheta(0x000208, 0.35f);
-				for (int i = 0; i < 3; i++) {
-					Vec3 q = c.add(r.nextGaussian() * 6, 1 + r.nextDouble() * 6, r.nextGaussian() * 6);
-					n.addParticle(ParticleTypes.END_ROD, q.x, q.y, q.z, 0, 0.01, 0);
+			case SANTUARIO -> {
+				if (aqui) Tremor.vinheta(0x240004, 0.35f + 0.35f * fase(t, 20, SINO));
+				if (t == SINO) {
+					Tremor.bater(c, 0.55, raio * 2);
+					Tremor.clarear(c, 0x000000, 0.9f, raio * 2);
+				}
+				if (t > SOBE && t < DE_PE) {
+					Tremor.bater(c, 0.07 + 0.05 * fase(t, SOBE, DE_PE), raio * 2);
+					Vec3 b = c.subtract(f.scale(11));
+					if (t % 2 == 0) EfeitosJujutsu.detritos(n, b, 7, 12);
+				}
+				if (t == CORTES) {
+					Tremor.bater(c, 1, raio * 3);
+					Tremor.impacto(c);
+					Tremor.clarear(c, 0xFF3020, 0.8f, raio * 3);
+					EfeitosJujutsu.detritos(n, c, raio * 0.8, 160);
+				}
+				if (t > SINO) for (int i = 0; i < 4; i++) {
+					double a = r.nextDouble() * Math.TAU, d = r.nextDouble() * raio;
+					n.addParticle(i == 0 ? ParticleTypes.CRIMSON_SPORE : new DustParticleOptions(0x7A0A10, 1.6f), c.x + Math.cos(a) * d, c.y + r.nextDouble() * 6, c.z + Math.sin(a) * d, 0, 0.05, 0);
+				}
+				if (t > CORTES) {
+					if (aqui && t % 5 == 0) Tremor.bater(p.position(), 0.15, 10);
+					double a = r.nextDouble() * Math.TAU, d = 3 + r.nextDouble() * (raio - 3);
+					Vec3 q = c.add(Math.cos(a) * d, 0.6 + r.nextDouble() * 4, Math.sin(a) * d);
+					Visual.somar(new EfeitosJujutsu.Clivar(q, 3.6, 2));
+					if (t % 3 == 0) Visual.somar(new EfeitosJujutsu.Clivar(q.add(0, 1.5, 0), 11, 1));
+					if (t % 2 == 0) EfeitosJujutsu.detritos(n, q, 1.2, 6);
 				}
 			}
-			case SANTUARIO -> {
-				if (aqui) Tremor.vinheta(0x3A0006, 0.55f);
-				if (aqui && idade % 6 == 0) Tremor.bater(p.position(), 0.12, 10);
-				for (int i = 0; i < 4; i++) {
-					double a = r.nextDouble() * Math.TAU;
-					double d = r.nextDouble() * raio;
-					n.addParticle(new DustParticleOptions(0x7A0A10, 1.6f), c.x + Math.cos(a) * d, c.y + r.nextDouble() * 5, c.z + Math.sin(a) * d, 0, 0.05, 0);
+			case VAZIO -> {
+				if (aqui) Tremor.vinheta(0x000208, t < ABRE_V ? 0.25f + 0.55f * fase(t, SILENCIO, NOME_V) : 0.3f);
+				if (t == ABRE_V) {
+					Tremor.bater(c, 0.9, raio * 3);
+					Tremor.clarear(c, 0xFFFFFF, 1, raio * 3);
 				}
-				if (idade > 14 && fim < 0 && idade % 2 == 0) {
-					double a = r.nextDouble() * Math.TAU;
-					double d = 3 + r.nextDouble() * (raio - 3);
-					Visual.somar(new EfeitosJujutsu.Clivar(c.add(Math.cos(a) * d, 0.6 + r.nextDouble() * 3.5, Math.sin(a) * d), 3.4, 2));
+				if (t == OLHO) {
+					Tremor.bater(c, 0.7, raio * 3);
+					Tremor.clarear(c, 0x9FC8FF, 0.6f, raio * 2);
 				}
+				if (t > CORRE && t < BRANCURA) Tremor.bater(c, 0.09, raio * 2);
+				if (t == BRANCURA - 1) Tremor.clarear(c, 0xFFFFFF, 1, raio * 2);
+				if (t == VOLTA) {
+					Tremor.clarear(c, 0xFFFFFF, 0.8f, raio * 2);
+					Tremor.bater(c, 0.5, raio * 2);
+				}
+				if (t > ABRE_V) for (int i = 0; i < 3; i++) n.addParticle(ParticleTypes.END_ROD, c.x + r.nextGaussian() * 6, c.y + 1 + r.nextDouble() * 6, c.z + r.nextGaussian() * 6, 0, 0.01, 0);
 			}
 			default -> {
-				if (aqui) Tremor.vinheta(0x02030A, 0.3f);
-				double a = r.nextDouble() * Math.TAU;
-				double d = Math.sqrt(r.nextDouble()) * raio;
-				for (int i = 0; i < 3; i++) n.addParticle(ParticleTypes.SQUID_INK, c.x + Math.cos(a + i * 2) * d, c.y + 0.1, c.z + Math.sin(a + i * 2) * d, 0, 0.09, 0);
+				if (aqui) Tremor.vinheta(0x02030A, 0.3f + 0.3f * fase(t, 20, ABRE_J));
+				if (t == ESTALO) {
+					Tremor.bater(c, 0.45, 14);
+					Visual.somar(new EfeitosJujutsu.Sombra(c, 1.6));
+				}
+				if (t == ABRE_J) {
+					Tremor.bater(c, 1, raio * 3);
+					Tremor.clarear(c, 0x000000, 1, raio * 3);
+					EfeitosJujutsu.detritos(n, c, raio * 0.7, 120);
+				}
+				if (t > ABRE_J && t < ABRE_J + 34) Tremor.bater(c, 0.09, raio * 2);
+				if (t == ONDA_J) Tremor.bater(c, 0.6, raio * 2);
+				if (t > ESTALO) {
+					double a = r.nextDouble() * Math.TAU, d = Math.sqrt(r.nextDouble()) * (t < ABRE_J ? 3 : raio);
+					for (int i = 0; i < 3; i++) n.addParticle(ParticleTypes.SQUID_INK, c.x + Math.cos(a + i * 2) * d, c.y + 0.1, c.z + Math.sin(a + i * 2) * d, 0, 0.09, 0);
+				}
 			}
 		}
 	}
 
-	private void cupula(Pincel p, double r, int rgbTopo, int rgbBase, float alfa, float t) {
-		for (int i = 0; i < ANEIS; i++) {
-			double f0 = -0.12 + i * (Math.PI / 2 + 0.12) / ANEIS;
-			double f1 = -0.12 + (i + 1) * (Math.PI / 2 + 0.12) / ANEIS;
-			int c0 = Pincel.cor(Pincel.misturar(rgbBase, rgbTopo, (float) i / ANEIS), alfa);
-			int c1 = Pincel.cor(Pincel.misturar(rgbBase, rgbTopo, (float) (i + 1) / ANEIS), alfa);
-			for (int j = 0; j < GOMOS; j++) {
-				double a0 = j * Math.TAU / GOMOS;
-				double a1 = (j + 1) * Math.TAU / GOMOS;
-				p.quad(esfera(r, a0, f0), c0, esfera(r, a1, f0), c0, esfera(r, a1, f1), c1, esfera(r, a0, f1), c1);
-			}
-		}
-	}
+	// ------------------------------------------------------------------ peças comuns
 
 	private Vec3 esfera(double r, double a, double elev) {
 		return c.add(Math.cos(a) * Math.cos(elev) * r, Math.sin(elev) * r, Math.sin(a) * Math.cos(elev) * r);
 	}
 
-	@Override
-	void sombra(Pincel p, float t, float pt) {
-		float ab = abre(t);
-		if (ab <= 0.01f) return;
-		switch (tipo) {
-			case VAZIO -> {
-				cupula(p, raio * ab, 0x010108, 0x050818, 1, t);
-				chao(p, raio * ab, 0x03040E, 0.94f);
-			}
-			case JARDIM -> {
-				cupula(p, raio * ab, 0x070A1C, 0x35488F, 0.97f, t);
-				chao(p, raio * ab, 0x04050E, 0.96f);
-				// Ondas grossas na água de sombra
-				for (int k = 0; k < 14; k++) {
-					double a = k * 2.4;
-					double d = (0.2 + 0.75 * ((k * 0.37) % 1)) * raio * ab;
-					double h = 1.6 + 1.4 * Math.sin(t * 0.09 + k * 1.7);
-					Vec3 b = c.add(Math.cos(a) * d, 0, Math.sin(a) * d);
-					Vec3 m = b.add(Math.sin(t * 0.07 + k) * 0.5, h * 0.6, Math.cos(t * 0.08 + k) * 0.5);
-					p.barra(b, m, 0.55, 0.28, 0x000000, 1, 1);
-					p.barra(m, m.add(Math.sin(t * 0.1 + k) * 0.7, h * 0.5, Math.cos(t * 0.09 + k * 2) * 0.7), 0.28, 0.02, 0x000000, 1, 0.8f);
+	/** Casca do domínio. "Ate" desenha só até uma altura (0 a 1); "racha" espalha os cacos. */
+	private void cupula(Pincel p, double r, int topo, int base, float alfa, float ate, float racha) {
+		double el0 = -0.12, vao = (Math.PI / 2 + 0.12) / ANEIS;
+		for (int i = 0; i < ANEIS && i < ate * ANEIS; i++) {
+			double f0 = el0 + i * vao, f1 = el0 + Math.min(i + 1, ate * ANEIS) * vao;
+			int c0 = Pincel.cor(Pincel.misturar(base, topo, (float) i / ANEIS), alfa);
+			int c1 = Pincel.cor(Pincel.misturar(base, topo, (float) (i + 1) / ANEIS), alfa);
+			for (int j = 0; j < GOMOS; j++) {
+				double a0 = j * Math.TAU / GOMOS, a1 = (j + 1) * Math.TAU / GOMOS;
+				Vec3 q0 = esfera(r, a0, f0), q1 = esfera(r, a1, f0), q2 = esfera(r, a1, f1), q3 = esfera(r, a0, f1);
+				if (racha > 0) {
+					// Cada placa vira um caco: encolhe, gira e cai para fora
+					Vec3 m = q0.add(q2).scale(0.5);
+					double s = Math.sin(i * 12.9 + j * 78.2) * 43758.5, u = s - Math.floor(s);
+					double k = racha * (0.6 + u), enc = 1 - racha * 0.75;
+					Vec3 vai = m.subtract(c).normalize().scale(k * 7).add(0, -k * k * 5, 0);
+					double g = k * (u - 0.5) * 7;
+					q0 = caco(q0, m, enc, g).add(vai);
+					q1 = caco(q1, m, enc, g).add(vai);
+					q2 = caco(q2, m, enc, g).add(vai);
+					q3 = caco(q3, m, enc, g).add(vai);
 				}
-			}
-			default -> {
-				chao(p, raio * ab, 0x1C0003, 0.8f);
-				templo(p, ab);
+				p.quad(q0, c0, q1, c0, q2, c1, q3, c1);
 			}
 		}
 	}
 
-	private void chao(Pincel p, double r, int rgb, float alfa) {
+	private static Vec3 caco(Vec3 q, Vec3 m, double enc, double g) {
+		Vec3 d = q.subtract(m).scale(enc);
+		return m.add(d.x * Math.cos(g) - d.y * Math.sin(g), d.x * Math.sin(g) + d.y * Math.cos(g), d.z);
+	}
+
+	private void chao(Pincel p, double r, int rgb, float alfa, float borda) {
+		if (r <= 0.05) return;
 		Vec3 q = c.add(0, 0.04, 0);
 		p.anel(q, X, Z, 0, r * 0.8, rgb, alfa, alfa, 0, Math.TAU);
-		p.anel(q, X, Z, r * 0.8, r, rgb, alfa, tipo == Magia.SANTUARIO ? 0 : alfa, 0, Math.TAU);
+		p.anel(q, X, Z, r * 0.8, r, rgb, alfa, borda, 0, Math.TAU);
 	}
 
-	/** Santuário original: um portal de pedra escura em camadas, com lanças e telhados curvos. */
-	private void templo(Pincel p, float ab) {
-		var e = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(dono);
-		Vec3 olho = e == null ? new Vec3(0, 0, 1) : frenteInicial(e.getYRot());
-		Vec3 f = frente == null ? frente = olho : frente;
-		Vec3 l = new Vec3(-f.z, 0, f.x);
-		Vec3 b = c.subtract(f.scale(8)).add(0, -9 * (1 - ab), 0);
-		int pedra = 0x1B1216, claro = 0x35242A, osso = 0x8E8272, brasa = 0x5A0A10;
-		for (int i = 0; i < 3; i++) caixa(p, b, l, f, 0, i * 0.5, 0, 5.4 - i * 0.7, 0.5, 3.6 - i * 0.5, i % 2 == 0 ? pedra : claro);
+	/** Chamas de energia em volta de quem conjura, durante a pose. */
+	private void aura(Pincel p, float t, float pt, int cor, int claro, float a) {
+		Entity e = quem();
+		if (e == null || a <= 0.02f) return;
+		Vec3 pes = e.getPosition(pt);
+		for (int i = 0; i < 16; i++) {
+			double g = i * Math.TAU / 16 + t * 0.05;
+			double h = 1.5 + 0.9 * Math.sin(t * 0.4 + i * 2.1);
+			Vec3 b = pes.add(Math.cos(g) * 0.55, 0.03, Math.sin(g) * 0.55);
+			Vec3 m = pes.add(Math.cos(g + 0.5) * 0.62, h * 0.55, Math.sin(g + 0.5) * 0.62);
+			p.fita(b, m, 0.2, 0.16, cor, a * 0.55f, a * 0.45f);
+			p.fita(m, pes.add(Math.cos(g + 1) * 0.36, h + 0.5, Math.sin(g + 1) * 0.36), 0.16, 0.01, claro, a * 0.45f, 0);
+		}
+	}
+
+	// ------------------------------------------------------------------ camada escura
+
+	@Override
+	void sombra(Pincel p, float t, float pt) {
+		float v = vivo(t);
+		if (v <= 0.01f) return;
+		switch (tipo) {
+			case VAZIO -> {
+				// Antes de abrir, o chão já vai virando céu
+				if (t < ABRE_V) {
+					chao(p, 7 * fase(t, SILENCIO, NOME_V + 20) * v, 0x03040E, 0.9f, 0);
+					return;
+				}
+				double r = raio * Pincel.suave((t - ABRE_V) / 9);
+				float claro = fase(t, BRANCURA - 2, BRANCURA + 1) * some(t, VOLTA - 1, VOLTA + 3);
+				float racha = fim < 0 ? 0 : fase(t, fim, fim + 22);
+				cupula(p, r, Pincel.misturar(0x010108, 0xFFFFFF, claro), Pincel.misturar(0x050818, 0xDCE8FF, claro), fim < 0 ? 1 : v, 1, racha);
+				if (fim < 0) chao(p, r, Pincel.misturar(0x03040E, 0xF2F6FF, claro), 0.95f, 0.95f);
+				if (claro > 0.02f) {
+					// No clarão tudo inverte: o buraco negro continua no centro do branco
+					Vec3 o = nucleo(r);
+					p.brilho(o, r * 0.30, 0x05060C, claro);
+					p.brilho(o, r * 0.18, 0x000000, claro);
+					informacao(p, t, r, claro);
+				}
+			}
+			case JARDIM -> {
+				if (t < ABRE_J) {
+					chao(p, (1.2 + 2.2 * fase(t, ESTALO, ABRE_J)) * fase(t, ESTALO, ESTALO + 5) * v, 0x030309, 0.96f, 0.4f);
+					tentaculos(p, t, 2.6 * fase(t, ESTALO, ABRE_J), 7, 0.55, v);
+					return;
+				}
+				float sobe = fase(t, ABRE_J, ABRE_J + 24);
+				// Ao acabar, a sombra escorre de volta para o chão
+				cupula(p, raio, 0x070A1C, 0x35488F, 0.97f, sobe * v, 0);
+				chao(p, raio * Pincel.suave((t - ABRE_J) / 16) * v, 0x04050E, 0.96f, 0.96f);
+				costelas(p, t, fase(t, ABRE_J + 6, ABRE_J + 46) * v, false);
+				tentaculos(p, t, raio * Pincel.suave((t - ABRE_J) / 16), 16, 1.6, v);
+				if (t > ONDA_J) onda(p, t - ONDA_J, v);
+			}
+			default -> {
+				float ceu = fase(t, SINO, SINO + 26) * v;
+				var cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
+				float perto = (float) Math.clamp((44 - cam.distanceTo(c)) / 10, 0, 1);
+				if (ceu * perto > 0.01f) cupula(p, 48, 0x0B0002, 0x4A060B, 0.86f * ceu * perto, 1, 0);
+				chao(p, raio * fase(t, SINO + 4, SOBE + 14), 0x1C0003, 0.86f * v, 0);
+				if (t > SOBE) templo(p, t, fase(t, SOBE, DE_PE) * v);
+			}
+		}
+	}
+
+	private void tentaculos(Pincel p, float t, double r, int n, double alto, float v) {
+		for (int k = 0; k < n; k++) {
+			double a = k * 2.4;
+			double d = (0.25 + 0.7 * ((k * 0.37) % 1)) * r;
+			double h = alto * (1 + 0.8 * Math.sin(t * 0.09 + k * 1.7)) * v;
+			if (h <= 0) continue;
+			Vec3 b = c.add(Math.cos(a) * d, 0, Math.sin(a) * d);
+			Vec3 m = b.add(Math.sin(t * 0.07 + k) * 0.3 * alto, h * 0.6, Math.cos(t * 0.08 + k) * 0.3 * alto);
+			p.barra(b, m, 0.32 * alto, 0.17 * alto, 0x000000, 1, 1);
+			p.barra(m, m.add(Math.sin(t * 0.1 + k) * 0.45 * alto, h * 0.5, Math.cos(t * 0.09 + k * 2) * 0.45 * alto), 0.17 * alto, 0.01, 0x000000, 1, 0.8f);
+		}
+	}
+
+	/** Espinhaço gigante que se fecha sobre o jardim. Com "luz", desenha só o contorno aceso. */
+	private void costelas(Pincel p, float t, float q, boolean luz) {
+		if (q <= 0.01f) return;
+		int pares = 7;
+		Vec3 antes = null;
+		for (int i = 0; i < pares; i++) {
+			double z = -10 + i * 3.3;
+			double larg = 10.5 * Math.sqrt(Math.max(0.1, 1 - Math.pow(z / 15, 2)));
+			double alto = 9.5 * Math.sqrt(Math.max(0.1, 1 - Math.pow(z / 17, 2)));
+			float qi = Math.clamp(q * 1.7f - i * 0.1f, 0f, 1f);
+			for (int s = -1; s <= 1; s += 2) {
+				Vec3 a = null;
+				int n = 9;
+				for (int k = 0; k <= n * qi; k++) {
+					double h = (double) k / n;
+					double ang = h * Math.PI * 0.5;
+					Vec3 b = c.add(f.scale(z + Math.sin(h * 3) * 0.7)).add(l.scale(s * larg * Math.cos(ang))).add(0, alto * Math.sin(ang) - 0.2, 0);
+					if (a != null) {
+						double g0 = 0.62 - (h - 1.0 / n) * 0.28, g1 = 0.62 - h * 0.28;
+						if (luz) p.fita(a.add(0, g0 * 0.6, 0), b.add(0, g1 * 0.6, 0), 0.16, 0.16, 0x6F8CFF, 0.5f * q, 0.5f * q);
+						else p.barra(a, b, g0, g1, 0x05060F, 1, 1);
+					}
+					a = b;
+				}
+			}
+			if (qi > 0.95f) {
+				Vec3 v = c.add(f.scale(z)).add(0, alto, 0);
+				if (!luz) {
+					p.brilho(v, 1.1, 0x05060F, 1);
+					p.barra(v, v.add(0, 1.5, 0).subtract(f.scale(0.8)), 0.34, 0.02, 0x05060F, 1, 1);
+				}
+				if (antes != null && !luz) p.barra(antes, v, 0.62, 0.62, 0x05060F, 1, 1);
+				antes = v;
+			}
+		}
+	}
+
+	/** Segunda onda: um anel de espinhos varre o jardim. */
+	private void onda(Pincel p, float s, float v) {
+		for (int k = 0; k < 2; k++) {
+			double r = (s - k * 12) * 0.62;
+			if (r < 0.5 || r > raio) continue;
+			int n = 26;
+			for (int i = 0; i < n; i++) {
+				double a = i * Math.TAU / n + k;
+				Vec3 b = c.add(Math.cos(a) * r, 0, Math.sin(a) * r);
+				double h = (2.2 + 1.3 * Math.sin(i * 2.7)) * v;
+				p.barra(b, b.add(Math.cos(a) * 0.9, h, Math.sin(a) * 0.9), 0.42, 0.01, 0x000000, 1, 1);
+			}
+		}
+	}
+
+	/** Riscos de informação que cruzam o branco. */
+	private void informacao(Pincel p, float t, double r, float a) {
+		Random g = new Random(91);
+		for (int i = 0; i < 90; i++) {
+			double an = g.nextDouble() * Math.TAU, el = g.nextDouble() * 1.2;
+			double q = (g.nextDouble() + t * 0.03) % 1;
+			Vec3 b = esfera(r * 0.92, an, el), o = nucleo(r);
+			p.barra(b.lerp(o, q * 0.8), b.lerp(o, Math.min(0.82, q * 0.8 + 0.06)), 0.03, 0.015, 0x10131E, 0, a * 0.8f);
+		}
+	}
+
+	// ------------------------------------------------------------------ templo
+
+	/** Santuário original: templo de pedra e osso, com uma bocarra no lugar do altar. */
+	private void templo(Pincel p, float t, float q) {
+		double esc = 1.5;
+		double treme = t < DE_PE ? Math.sin(t * 2.3) * 0.07 : 0;
+		Vec3 lx = l.scale(esc), fx = f.scale(esc);
+		Vec3 b = c.subtract(f.scale(12)).add(l.scale(treme)).add(0, -17 * (1 - q), 0);
+		int pedra = 0x1B1216, claro = 0x35242A, osso = 0x9A8D7C, brasa = 0x6A0C14;
+		// Monte de crânios
+		Random g = new Random(8);
+		for (int i = 0; i < 34; i++) {
+			double a = Math.PI * (i / 33.0) ;
+			double d = 4.6 + g.nextDouble() * 1.9;
+			cranio(p, b, lx, fx, Math.cos(a) * d * 1.15, g.nextDouble() * 0.35, Math.sin(a) * d * 0.85, 0.34 + g.nextDouble() * 0.2, osso, esc);
+		}
+		for (int i = 0; i < 4; i++) caixa(p, b, lx, fx, 0, i * 0.5, 0, 5.6 - i * 0.6, 0.5, 3.9 - i * 0.45, i % 2 == 0 ? pedra : claro, esc);
 		for (int s = -1; s <= 1; s += 2) {
-			for (int k = 0; k < 2; k++) {
-				caixa(p, b, l, f, s * (3.1 - k * 1.7), 1.5, k * -1.2 + 1.2, 0.34, 4.6, 0.34, claro);
-				caixa(p, b, l, f, s * (3.1 - k * 1.7), 1.5, k * -1.2 + 1.2, 0.5, 0.35, 0.5, brasa);
+			for (int k = 0; k < 3; k++) {
+				double x = s * (3.4 - k * 1.1), z = 1.7 - k * 1.5;
+				caixa(p, b, lx, fx, x, 2, z, 0.32, 4.4, 0.32, claro, esc);
+				caixa(p, b, lx, fx, x, 2, z, 0.5, 0.35, 0.5, brasa, esc);
+				caixa(p, b, lx, fx, x, 5.9, z, 0.5, 0.3, 0.5, brasa, esc);
 			}
-			// Lanças de osso saindo dos lados
-			for (int k = 0; k < 5; k++) {
-				Vec3 o = b.add(l.scale(s * (4.2 + k * 0.25))).add(f.scale(1.6 - k * 0.8)).add(0, 0.8, 0);
-				p.barra(o, o.add(l.scale(s * (1.7 + k * 0.2))).add(0, 2.6 + (k % 3) * 0.7, 0), 0.2, 0.015, osso, 1, 1);
+			// Costelas saindo dos lados, curvas como garras
+			for (int k = 0; k < 6; k++) {
+				Vec3 o = em(b, lx, fx, s * 4.3, 1.2 * esc, 1.8 - k * 0.8);
+				Vec3 m = em(b, lx, fx, s * (6.3 + k * 0.12), (3.2 + (k % 3) * 0.4) * esc, 1.8 - k * 0.8);
+				p.barra(o, m, 0.34, 0.24, osso, 1, 1);
+				p.barra(m, em(b, lx, fx, s * 5.4, (5.4 + (k % 3) * 0.5) * esc, 1.8 - k * 0.8), 0.24, 0.015, osso, 1, 1);
 			}
+			// Chifres no alto
+			Vec3 h0 = em(b, lx, fx, s * 1.7, 12.2 * esc, 0), h1 = em(b, lx, fx, s * 3.1, 13.4 * esc, 0.3);
+			p.barra(h0, h1, 0.5, 0.34, osso, 1, 1);
+			p.barra(h1, em(b, lx, fx, s * 2.7, 15.4 * esc, 0.9), 0.34, 0.02, osso, 1, 1);
 		}
-		telhado(p, b, l, f, 6.1, 5.2, 3.5, 1.5, pedra, claro);
-		caixa(p, b, l, f, 0, 7.3, 0, 2.3, 1.4, 1.5, pedra);
-		telhado(p, b, l, f, 8.7, 3.6, 2.4, 1.7, pedra, claro);
-		// Dentes no beiral
-		for (int k = -6; k <= 6; k++) {
-			Vec3 o = b.add(l.scale(k * 0.72)).add(f.scale(3.4)).add(0, 6.05, 0);
-			p.barra(o, o.add(0, -0.7 - 0.2 * Math.abs(k % 2), 0), 0.13, 0.01, osso, 1, 1);
+		// A bocarra: fundo preto, dentes em cima e embaixo
+		caixa(p, b, lx, fx, 0, 2, -1.2, 2.3, 4.1, 1.2, 0x070002, esc);
+		double abre = 0.35 * Math.sin(t * 0.09) + 0.35;
+		for (int k = -5; k <= 5; k++) {
+			double x = k * 0.42, cur = 0.09 * k * k * 0.25;
+			Vec3 cimaD = em(b, lx, fx, x, (5.9 - cur) * esc, 0.12), baixoD = em(b, lx, fx, x, (2.1 + cur) * esc, 0.12);
+			p.barra(cimaD, cimaD.add(0, -(1.5 - abre) * esc * (k % 2 == 0 ? 1 : 0.7), 0), 0.3, 0.015, osso, 1, 1);
+			p.barra(baixoD, baixoD.add(0, (1.3 - abre) * esc * (k % 2 == 0 ? 0.75 : 1), 0), 0.3, 0.015, osso, 1, 1);
 		}
-	}
-
-	private Vec3 frente;
-
-	private static Vec3 frenteInicial(float yaw) {
-		double y = Math.toRadians(yaw);
-		return new Vec3(-Math.sin(y), 0, Math.cos(y));
+		telhado(p, b, lx, fx, 6.2, 6, 4.1, 1.6, pedra, claro, esc);
+		caixa(p, b, lx, fx, 0, 7.4, 0, 2.7, 1.5, 1.8, pedra, esc);
+		telhado(p, b, lx, fx, 8.9, 4.3, 3, 1.5, pedra, claro, esc);
+		caixa(p, b, lx, fx, 0, 10, 0, 1.7, 1.1, 1.2, claro, esc);
+		telhado(p, b, lx, fx, 11, 2.9, 2.1, 1.5, pedra, claro, esc);
+		for (int k = -7; k <= 7; k++) {
+			Vec3 o = em(b, lx, fx, k * 0.76, 6.95 * esc, 4);
+			p.barra(o, o.add(0, -1.1 - 0.4 * Math.abs(k % 2), 0), 0.2, 0.01, osso, 1, 1);
+		}
 	}
 
 	private static Vec3 em(Vec3 b, Vec3 l, Vec3 f, double x, double y, double z) {
 		return b.add(l.x * x + f.x * z, y, l.z * x + f.z * z);
 	}
 
-	private static void caixa(Pincel p, Vec3 b, Vec3 l, Vec3 f, double x, double y, double z, double mx, double alto, double mz, int cor) {
-		Vec3[] v = new Vec3[8];
-		for (int i = 0; i < 8; i++) v[i] = em(b, l, f, x + ((i & 1) == 0 ? -mx : mx), y + ((i & 2) == 0 ? 0 : alto), z + ((i & 4) == 0 ? -mz : mz));
-		int fr = Pincel.cor(cor, 1), la = Pincel.cor(Pincel.misturar(cor, 0, 0.35f), 1), to = Pincel.cor(Pincel.misturar(cor, 0xFFFFFF, 0.08f), 1);
-		p.quad(v[0], la, v[1], la, v[3], la, v[2], la);
-		p.quad(v[0], la, v[4], la, v[6], la, v[2], la);
-		p.quad(v[1], la, v[5], la, v[7], la, v[3], la);
-		p.quad(v[2], to, v[3], to, v[7], to, v[6], to);
-		p.quad(v[4], fr, v[5], fr, v[7], fr, v[6], fr);
+	private static void cranio(Pincel p, Vec3 b, Vec3 l, Vec3 f, double x, double y, double z, double s, int cor, double esc) {
+		caixa(p, b, l, f, x, y + s * 0.5, z, s, s * 1.5, s, cor, esc);
+		caixa(p, b, l, f, x, y, z + s * 0.2, s * 0.65, s * 0.6, s * 0.7, Pincel.misturar(cor, 0, 0.25f), esc);
+		for (int k = -1; k <= 1; k += 2) {
+			Vec3 o = em(b, l, f, x + k * s * 0.45, (y + s * 1.15) * esc, z + s * 1.04);
+			p.quad(o.add(l.scale(-s * 0.24)), 0xFF080203, o.add(l.scale(s * 0.24)), 0xFF080203, o.add(l.scale(s * 0.2)).add(0, s * 0.6, 0), 0xFF080203, o.add(l.scale(-s * 0.2)).add(0, s * 0.6, 0), 0xFF080203);
+		}
 	}
 
-	private static void telhado(Pincel p, Vec3 b, Vec3 l, Vec3 f, double y, double mx, double mz, double alto, int cor, int claro) {
-		int n = 8;
+	private static void caixa(Pincel p, Vec3 b, Vec3 l, Vec3 f, double x, double y, double z, double mx, double alto, double mz, int cor, double esc) {
+		Vec3[] v = new Vec3[8];
+		for (int i = 0; i < 8; i++) v[i] = em(b, l, f, x + ((i & 1) == 0 ? -mx : mx), (y + ((i & 2) == 0 ? 0 : alto)) * esc, z + ((i & 4) == 0 ? -mz : mz));
+		int fr = Pincel.cor(cor, 1), pe = Pincel.cor(Pincel.misturar(cor, 0, 0.45f), 1), la = Pincel.cor(Pincel.misturar(cor, 0, 0.35f), 1), to = Pincel.cor(Pincel.misturar(cor, 0xFF5040, 0.10f), 1);
+		p.quad(v[0], la, v[1], la, v[3], la, v[2], la);
+		p.quad(v[0], pe, v[4], pe, v[6], la, v[2], la);
+		p.quad(v[1], pe, v[5], pe, v[7], la, v[3], la);
+		p.quad(v[2], to, v[3], to, v[7], to, v[6], to);
+		p.quad(v[4], pe, v[5], pe, v[7], fr, v[6], fr);
+	}
+
+	private static void telhado(Pincel p, Vec3 b, Vec3 l, Vec3 f, double y, double mx, double mz, double alto, int cor, int claro, double esc) {
+		int n = 10;
 		for (int s = -1; s <= 1; s += 2) {
 			for (int i = 0; i < n; i++) {
 				double u0 = -1 + 2.0 * i / n, u1 = -1 + 2.0 * (i + 1) / n;
-				double h0 = 0.75 * u0 * u0 * u0 * u0, h1 = 0.75 * u1 * u1 * u1 * u1;
-				Vec3 a0 = em(b, l, f, u0 * mx, y + h0, s * mz), a1 = em(b, l, f, u1 * mx, y + h1, s * mz);
-				Vec3 t0 = em(b, l, f, u0 * mx * 0.72, y + alto + h0 * 0.6, 0), t1 = em(b, l, f, u1 * mx * 0.72, y + alto + h1 * 0.6, 0);
-				int k0 = Pincel.cor(i % 2 == 0 ? cor : claro, 1), k1 = Pincel.cor(Pincel.misturar(cor, 0x5A0A10, 0.35f), 1);
+				double h0 = 0.9 * u0 * u0 * u0 * u0, h1 = 0.9 * u1 * u1 * u1 * u1;
+				Vec3 a0 = em(b, l, f, u0 * mx, (y + h0) * esc, s * mz), a1 = em(b, l, f, u1 * mx, (y + h1) * esc, s * mz);
+				Vec3 t0 = em(b, l, f, u0 * mx * 0.7, (y + alto + h0 * 0.5) * esc, 0), t1 = em(b, l, f, u1 * mx * 0.7, (y + alto + h1 * 0.5) * esc, 0);
+				int k0 = Pincel.cor(i % 2 == 0 ? cor : claro, 1), k1 = Pincel.cor(Pincel.misturar(cor, 0x6A0C14, 0.4f), 1);
 				p.quad(a0, k0, a1, k0, t1, k1, t0, k1);
+				int borda = Pincel.cor(0x5A0A10, 1);
+				p.quad(a0, borda, a1, borda, a1.add(0, -0.22, 0), k0, a0.add(0, -0.22, 0), k0);
 			}
+		}
+	}
+
+	// ------------------------------------------------------------------ camada de luz
+
+	@Override
+	void luz(Pincel p, float t, float pt) {
+		float v = vivo(t);
+		if (v <= 0.01f) return;
+		switch (tipo) {
+			case VAZIO -> luzVazio(p, t, pt, v);
+			case JARDIM -> luzJardim(p, t, pt, v);
+			default -> luzSantuario(p, t, pt, v);
+		}
+	}
+
+	private void anelChao(Pincel p, double r, double larg, int cor, float a) {
+		p.anel(c.add(0, 0.09, 0), X, Z, r, r + larg, cor, a, 0, 0, Math.TAU);
+	}
+
+	private void luzSantuario(Pincel p, float t, float pt, float v) {
+		aura(p, t, pt, 0xB0101A, 0xFF5A48, fase(t, 4, 24) * some(t, CORTES + 6, CORTES + 30) * v);
+		// O sino: três ondas que correm pelo chão e pelo ar
+		if (t > SINO && t < SINO + 50) {
+			for (int k = 0; k < 3; k++) {
+				float s = t - SINO - k * 6;
+				if (s < 0) continue;
+				double r = Pincel.suave(s / 40) * raio;
+				anelChao(p, r, 0.7, k == 0 ? 0xFFD0C0 : 0xFF3028, some(s, 4, 36) * v);
+				Vec3[] cam = Pincel.base(c.add(0, 1.4, 0).subtract(p.cam).normalize());
+				p.anel(c.add(0, 1.4, 0), cam[0], cam[1], r * 0.4, r * 0.4 + 0.12, 0xFFB0A0, some(s, 0, 22) * 0.8f * v, 0, 0, Math.TAU);
+			}
+		}
+		if (t > SINO) {
+			// Lua de sangue atrás do templo
+			float lua = fase(t, SINO + 10, SOBE) * v;
+			Vec3 o = c.subtract(f.scale(40)).add(l.scale(9)).add(0, 21, 0);
+			p.brilho(o, 13, 0xB00A14, 0.35f * lua);
+			p.brilho(o, 5.6, 0xFF2A20, 0.9f * lua);
+			p.brilho(o, 4.4, 0xFF8A70, 0.5f * lua);
+			for (int k = 0; k < 4; k++) {
+				double q = (t * 0.014 + k / 4.0) % 1;
+				anelChao(p, raio * q, 0.35, 0xC00A14, 0.45f * (float) (1 - q) * fase(t, SINO + 20, SOBE) * v);
+			}
+			// Brasas flutuando
+			for (int i = 0; i < 40; i++) {
+				double a = i * 2.39996, d = raio * Math.sqrt((i + 0.5) / 40), h = (t * 0.012 + i * 0.137) % 1;
+				p.brilho(c.add(Math.cos(a + h) * d, h * 9, Math.sin(a + h) * d), 0.09, 0xFF4A20, (float) Math.sin(h * Math.PI) * 0.8f * v);
+			}
+		}
+		if (t > SOBE) {
+			float q = fase(t, SOBE, DE_PE) * v;
+			Vec3 boca = c.subtract(f.scale(10.2)).add(0, 6 - 17 * (1 - q), 0);
+			p.brilho(boca, 5.2, 0xC00C14, 0.5f * q * (0.8f + 0.2f * (float) Math.sin(t * 0.2)));
+			p.brilho(boca, 2.2, 0xFF6040, 0.35f * q);
+			// Fendas de luz no chão de onde o templo sai
+			for (int i = 0; i < 14; i++) {
+				double a = i * Math.TAU / 14;
+				Vec3 b = c.subtract(f.scale(12)).add(l.scale(Math.cos(a) * 8)).add(f.scale(Math.sin(a) * 6));
+				p.fita(b, b.add(0, 4 + 2 * Math.sin(i * 3), 0), 0.8, 0.1, 0xFF2A18, 0.5f * v * some(t, DE_PE - 20, DE_PE + 20), 0);
+			}
+		}
+		if (t > CORTES) {
+			float s = t - CORTES;
+			for (int k = 0; k < 3; k++) {
+				double r = Pincel.suave((s - k * 3) / 26) * raio * 1.9;
+				if (s > k * 3) anelChao(p, r, 2.4, k == 0 ? 0xFFE0D0 : 0xFF2A20, some(s, 4, 28) * v);
+			}
+			if (s < 10) p.fita(c, c.add(0, 60, 0), 3 * (1 - s / 10), 1, 0xFF6A58, 1 - s / 10, 0);
+			// Cortes longos que atravessam a área inteira
+			Random g = new Random((long) (t / 4) * 17L);
+			for (int i = 0; i < 3; i++) {
+				double a = g.nextDouble() * Math.TAU, d = g.nextDouble() * raio * 0.8;
+				Vec3 o = c.add(Math.cos(a) * d, 1 + g.nextDouble() * 6, Math.sin(a) * d);
+				Vec3 dir = new Vec3(g.nextGaussian(), g.nextGaussian() * 0.6, g.nextGaussian()).normalize();
+				EfeitosJujutsu.lamina(p, o, dir, 16 + g.nextDouble() * 12, t % 4, 4, 0xFF4030, false);
+			}
+		}
+	}
+
+	private Vec3 nucleo(double r) {
+		return c.add(f.scale(r * 0.62)).add(0, r * 0.5, 0);
+	}
+
+	private void luzVazio(Pincel p, float t, float pt, float v) {
+		if (t < ABRE_V) {
+			aura(p, t, pt, 0x3F8CFF, 0xCFE6FF, fase(t, 4, 24) * some(t, ABRE_V - 4, ABRE_V) * v);
+			Entity e = quem();
+			if (e == null) return;
+			float q = fase(t, SILENCIO, NOME_V + 30) * v;
+			Vec3 pes = e.getPosition(pt);
+			for (int i = 0; i < 70; i++) {
+				double a = i * 2.39996, d = 6.6 * Math.sqrt((i + 0.5) / 70);
+				float luz = (float) (0.5 + 0.5 * Math.sin(t * 0.15 + i));
+				if (d < 7 * q) p.brilho(c.add(Math.cos(a) * d, 0.08, Math.sin(a) * d), 0.06 + 0.05 * luz, i % 4 == 0 ? 0x9FC4FF : 0xFFFFFF, luz * q);
+			}
+			for (int k = 0; k < 3; k++) {
+				double h = (t * 0.02 + k / 3.0) % 1;
+				anelChao(p, 7 * (1 - h) * q, 0.14, 0x8FC0FF, (float) h * 0.6f * q);
+			}
+			// Na ponta dos dedos, o espaço se dobra
+			Vec3 dedo = pes.add(f.scale(0.62)).add(l.scale(0.1)).add(0, 1.5, 0);
+			float aperta = fase(t, NOME_V, ABRE_V);
+			double r = 0.05 + 0.13 * q + 0.1 * aperta;
+			p.brilho(dedo, r * 4, 0x4F8CFF, 0.5f * q);
+			p.brilho(dedo, r * 1.2, 0xFFFFFF, q);
+			for (int k = 0; k < 4; k++) {
+				Vec3[] b = Pincel.base(new Vec3(Math.sin(k * 2.1 + t * 0.05), Math.cos(k * 1.3 + t * 0.04), Math.sin(k * 3.7)).normalize());
+				p.anel(dedo, b[0], b[1], r * (1.8 + k * 0.5), r * (2.0 + k * 0.5), 0xBFDCFF, q * 0.8f, q * 0.2f, t * 0.2 * (k % 2 == 0 ? 1 : -1), Math.TAU * 0.8);
+			}
+			// Linhas do mundo sendo sugadas para o ponto
+			for (int i = 0; i < 24; i++) {
+				double h = (t * 0.045 + i * 0.17) % 1;
+				double a = i * 2.39996, el = Math.asin(((i * 0.37) % 1) * 1.6 - 0.8);
+				Vec3 d = new Vec3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el));
+				double r0 = 3.4 * (1 - h) + 0.15;
+				p.fita(dedo.add(d.scale(r0 + 0.5)), dedo.add(d.scale(r0)), 0.005, 0.025, 0xCFE4FF, 0, aperta * (float) h * v);
+			}
+			return;
+		}
+		double r = raio * Pincel.suave((t - ABRE_V) / 9);
+		float claro = fase(t, BRANCURA - 2, BRANCURA + 1) * some(t, VOLTA - 1, VOLTA + 3);
+		float a = v * (1 - claro);
+		if (t < ABRE_V + 16) anelChao(p, r * 1.05, 1.6, 0xE0F0FF, some(t, ABRE_V, ABRE_V + 16));
+		if (a <= 0.02f) return;
+		// Mergulho no infinito: riscos de luz passando em alta velocidade
+		float veloz = some(t, ABRE_V + 14, ABRE_V + 52) + fase(t, CORRE - 6, CORRE + 8) * some(t, BRANCURA, BRANCURA + 1);
+		if (veloz > 0.02f) {
+			Random g = new Random(12);
+			for (int i = 0; i < 150; i++) {
+				double an = g.nextDouble() * Math.TAU, d = 2.2 + g.nextDouble() * (r * 0.72), fase = g.nextDouble();
+				double h = (fase + t * (0.05 + g.nextDouble() * 0.05)) % 1;
+				Vec3 eixo = c.add(0, 2.5, 0).add(l.scale(Math.cos(an) * d)).add(0, Math.sin(an) * d, 0);
+				if (eixo.y < c.y) continue;
+				Vec3 q = eixo.add(f.scale(r * 0.8 - h * r * 1.6));
+				p.fita(q, q.add(f.scale(2.6)), 0.05, 0.01, i % 3 == 0 ? 0x8FB8FF : i % 5 == 0 ? 0xD9A8FF : 0xFFFFFF, veloz * a * (float) Math.sin(h * Math.PI), 0);
+			}
+		}
+		ceuVazio(p, t, r, a * (1 - veloz * 0.6f));
+		buraco(p, t, r, a);
+	}
+
+	private void ceuVazio(Pincel p, float t, double r, float a) {
+		Random g = new Random(4);
+		for (int i = 0; i < 280; i++) {
+			double an = g.nextDouble() * Math.TAU + t * 0.0014, el = Math.asin(g.nextDouble());
+			double tam = 0.04 + g.nextDouble() * g.nextDouble() * 0.17;
+			float luz = (float) (0.45 + 0.55 * Math.sin(t * 0.08 + i));
+			p.brilho(esfera(r * 0.96, an, el), tam, i % 5 == 0 ? 0x9FC4FF : i % 7 == 0 ? 0xFFD0F0 : 0xFFFFFF, luz * a);
+		}
+		for (int i = 0; i < 80; i++) {
+			double an = g.nextDouble() * Math.TAU, d = Math.sqrt(g.nextDouble()) * r * 0.95;
+			p.brilho(c.add(Math.cos(an) * d, 0.09, Math.sin(an) * d), 0.05 + g.nextDouble() * 0.06, 0x9FC4FF, 0.7f * a);
+		}
+		// Galáxias em espiral ao longe
+		for (int k = 0; k < 3; k++) {
+			Vec3 o = esfera(r * 0.88, Math.atan2(f.z, f.x) + 1.5 + k * 1.55, 0.5 + 0.18 * Math.sin(k * 3));
+			Vec3 n = c.subtract(o).normalize().add(0, 0.8, 0.3 * k).normalize();
+			Vec3[] b = Pincel.base(n);
+			p.brilho(o, 1.1, k == 1 ? 0xFFC8F0 : 0xBFD8FF, 0.7f * a);
+			for (int i = 0; i < 54; i++) {
+				double h = i / 54.0;
+				Vec3 q = Pincel.ponto(o, b[0], b[1], 0.3 + h * 3.2, (i % 2) * Math.PI + h * 6.5 + t * 0.01);
+				p.brilho(q, 0.24 * (1.2 - h), k == 0 ? 0x6FA0FF : k == 1 ? 0xD080FF : 0x70D8E8, 0.5f * a * (float) (1 - h * 0.7));
+			}
+		}
+		for (int i = 0; i < 16; i++) p.brilho(esfera(r * 0.9, i * 0.52 + 0.4, 0.35 + 0.28 * Math.sin(i * 1.9)), 3.6, i % 3 == 0 ? 0x5A2FA0 : i % 3 == 1 ? 0x1F4FB0 : 0x2A8AA8, 0.15f * a);
+	}
+
+	/** O centro do vazio. Até o segundo impacto ele é um ponto distante; depois se abre inteiro. */
+	private void buraco(Pincel p, float t, double r, float a) {
+		double esc = 0.34 + 0.66 * Pincel.suave((t - OLHO) / 14) + 0.5 * fase(t, CORRE, BRANCURA);
+		Vec3 o = nucleo(r);
+		Vec3 olha = c.add(0, 1.6, 0).subtract(o).normalize();
+		Vec3[] b = Pincel.base(olha.add(0, 1.15, 0).normalize());
+		Vec3[] face = Pincel.base(olha);
+		double u = r * esc;
+		p.brilho(o, u * 0.42, 0x4F86FF, 0.4f * a);
+		// Disco de acreção em fios, cada raio com a sua velocidade
+		for (int k = 0; k < 13; k++) {
+			double r0 = u * (0.135 + k * 0.017);
+			double gira = t * (0.16 - k * 0.0085);
+			for (int s = 0; s < 3; s++) {
+				p.anel(o, b[0], b[1], r0, r0 + u * 0.013, k < 4 ? 0xFFFFFF : k < 8 ? 0xBFD8FF : 0x6F9CFF, (0.95f - k * 0.055f) * a, 0.15f * a, gira + s * Math.TAU / 3 + k * 0.7, Math.TAU * (0.2 + 0.1 * ((k * 0.61 + s * 0.37) % 1)));
+			}
+		}
+		// Anel de fótons, sempre de frente
+		p.anel(o, face[0], face[1], u * 0.112, u * 0.128, 0xFFFFFF, a, 0.3f * a, 0, Math.TAU);
+		p.anel(o, face[0], face[1], u * 0.128, u * 0.17, 0x9FC4FF, 0.5f * a, 0, 0, Math.TAU);
+		for (int i = 0; i < 30; i++) {
+			double an = i * Math.TAU / 30 + t * 0.03, longe = u * (0.42 + 0.1 * Math.sin(i * 2.7 + t * 0.05));
+			p.fita(Pincel.ponto(o, b[0], b[1], u * 0.33, an), Pincel.ponto(o, b[0], b[1], longe, an + 0.35), 0.09, 0.01, 0xBFD8FF, 0.5f * a, 0);
+		}
+		if (t > OLHO && t < OLHO + 34) {
+			double q = Pincel.suave((t - OLHO) / 30) * r * 1.3;
+			p.anel(o, face[0], face[1], q, q + 0.9, 0xE8F2FF, some(t, OLHO, OLHO + 32) * a, 0, 0, Math.TAU);
+			anelChao(p, q, 0.8, 0x9FC8FF, some(t, OLHO, OLHO + 32) * a);
 		}
 	}
 
 	@Override
-	void luz(Pincel p, float t, float pt) {
-		float ab = abre(t);
-		if (ab <= 0.01f) return;
-		double r = raio * ab;
-		int borda = tipo == Magia.VAZIO ? 0xBFE0FF : tipo == Magia.SANTUARIO ? 0xFF2A30 : 0x5A78E0;
-		p.anel(c.add(0, 0.08, 0), X, Z, r * 0.97, r, borda, 0, 0.6f * (tipo == Magia.SANTUARIO ? some(t, 4, 30) : 1), 0, Math.TAU);
-		if (tipo == Magia.VAZIO) vazio(p, t, r, ab);
-		else if (tipo == Magia.JARDIM) {
-			for (int k = 0; k < 5; k++) {
-				double f = (t * 0.012 + k / 5.0) % 1;
-				p.anel(c.add(0, 0.07, 0), X, Z, r * f, r * f + 0.22, 0x5F7CF0, 0.8f * (float) (1 - f) * ab, 0, 0, Math.TAU);
-			}
-			// Névoa de luz rente ao horizonte, para as sombras aparecerem recortadas
-			for (int k = 0; k < 12; k++) p.brilho(esfera(r * 0.88, k * Math.TAU / 12 + t * 0.002, 0.1), 4.2, 0x4A66D8, 0.2f * ab);
-			olhos(p, t, r, ab);
-		} else {
-			p.brilho(c.subtract((frente == null ? Z : frente).scale(6.2)).add(0, 3, 0), 3.4, 0xB00A14, 0.45f * ab);
-			for (int k = 0; k < 3; k++) {
-				double f = (t * 0.02 + k / 3.0) % 1;
-				p.anel(c.add(0, 0.09, 0), X, Z, r * f, r * f + 0.5, 0xA00812, 0.35f * (float) (1 - f) * ab, 0, 0, Math.TAU);
-			}
-		}
+	void sombraDepois(Pincel p, float t, float pt) {
+		// O miolo do buraco negro é preto de verdade, por cima da luz
+		if (tipo != Magia.VAZIO || t < ABRE_V || fim >= 0) return;
+		double r = raio * Pincel.suave((t - ABRE_V) / 9);
+		double esc = 0.34 + 0.66 * Pincel.suave((t - OLHO) / 14) + 0.5 * fase(t, CORRE, BRANCURA);
+		Vec3 o = nucleo(r);
+		Vec3[] face = Pincel.base(c.add(0, 1.6, 0).subtract(o).normalize());
+		p.disco(o, face[0], face[1], r * esc * 0.111, 0x000000, 1, 1);
 	}
 
-	/** Olhos que se abrem na escuridão do jardim. */
-	private void olhos(Pincel p, float t, double r, float ab) {
-		Random g = new Random(17);
-		for (int i = 0; i < 22; i++) {
-			Vec3 q = esfera(r * 0.93, g.nextDouble() * Math.TAU, 0.08 + g.nextDouble() * 0.6);
-			double pisca = Math.max(0, Math.sin(t * 0.05 + g.nextDouble() * 6));
-			Vec3 lado = q.subtract(c).cross(new Vec3(0, 1, 0)).normalize().scale(0.28);
-			for (int s = -1; s <= 1; s += 2) p.fita(q.add(lado.scale(s)).add(0, -0.05, 0), q.add(lado.scale(s * 2.1)).add(0, 0.09, 0), 0.14 * pisca, 0.03 * pisca, 0xC8D6FF, ab, ab);
+	private void luzJardim(Pincel p, float t, float pt, float v) {
+		aura(p, t, pt, 0x24386E, 0x7F98F0, fase(t, 2, 14) * some(t, ABRE_J, ABRE_J + 20) * v);
+		if (t < ABRE_J) {
+			if (t > ESTALO) for (int k = 0; k < 3; k++) {
+				float s = t - ESTALO - k * 14;
+				if (s > 0) anelChao(p, Pincel.suave(s / 22) * 4.5, 0.25, 0x6F8CFF, some(s, 2, 22) * v);
+			}
+			return;
 		}
-	}
-
-	private void vazio(Pincel p, float t, double r, float ab) {
-		Random g = new Random(4);
-		// Estrelas em todas as direções, também no chão
-		for (int i = 0; i < 260; i++) {
-			double a = g.nextDouble() * Math.TAU + t * 0.0012;
-			double el = Math.asin(g.nextDouble());
-			double tam = 0.05 + g.nextDouble() * g.nextDouble() * 0.2;
-			float luz = (float) (0.45 + 0.55 * Math.sin(t * 0.08 + i));
-			p.brilho(esfera(r * 0.96, a, el), tam, i % 5 == 0 ? 0x9FC4FF : i % 7 == 0 ? 0xFFD0F0 : 0xFFFFFF, luz * ab);
+		float ab = fase(t, ABRE_J, ABRE_J + 24) * v;
+		if (t < ABRE_J + 30) {
+			double r = Pincel.suave((t - ABRE_J) / 18) * raio;
+			anelChao(p, r, 1.4, 0x9FB4FF, some(t, ABRE_J + 4, ABRE_J + 28) * v);
 		}
-		for (int i = 0; i < 70; i++) {
-			double a = g.nextDouble() * Math.TAU;
-			double d = Math.sqrt(g.nextDouble()) * r * 0.95;
-			p.brilho(c.add(Math.cos(a) * d, 0.09, Math.sin(a) * d), 0.05 + g.nextDouble() * 0.06, 0x9FC4FF, 0.7f * ab);
-		}
-		// Nebulosas
-		for (int i = 0; i < 16; i++) {
-			Vec3 q = esfera(r * 0.9, i * 0.52 + 0.4, 0.35 + 0.28 * Math.sin(i * 1.9));
-			p.brilho(q, 3.6, i % 3 == 0 ? 0x5A2FA0 : i % 3 == 1 ? 0x1F4FB0 : 0x2A8AA8, 0.16f * ab);
-		}
-		// O centro: um disco de luz em torno de um núcleo escuro, no alto
-		Vec3 centro = c.add((frente == null ? frente = direcaoDono() : frente).scale(r * 0.62)).add(0, r * 0.5, 0);
-		Vec3 n = c.add(0, 1.6, 0).subtract(centro).normalize();
-		Vec3[] b = Pincel.base(n.add(0, 0.9, 0).normalize());
-		double gira = t * 0.03;
-		p.brilho(centro, r * 0.36, 0x6FA8FF, 0.4f * ab);
+		p.anel(c.add(0, 0.08, 0), X, Z, raio * 0.97, raio, 0x5A78E0, 0, 0.6f * ab, 0, Math.TAU);
 		for (int k = 0; k < 5; k++) {
-			double r0 = r * (0.13 + k * 0.035);
-			p.anel(centro, b[0], b[1], r0, r0 + r * 0.028, k % 2 == 0 ? 0xE8F2FF : 0x7FB4FF, 0.75f * ab, 0.12f * ab, gira * (1 + k * 0.4), Math.TAU);
+			double q = (t * 0.012 + k / 5.0) % 1;
+			anelChao(p, raio * q, 0.22, 0x5F7CF0, 0.8f * (float) (1 - q) * ab);
 		}
-		Vec3[] face = Pincel.base(n);
-		p.anel(centro, face[0], face[1], r * 0.105, r * 0.125, 0xFFFFFF, ab, 0.2f * ab, 0, Math.TAU);
+		for (int k = 0; k < 12; k++) p.brilho(esfera(raio * 0.88, k * Math.TAU / 12 + t * 0.002, 0.1), 4.2, 0x4A66D8, 0.2f * ab);
+		// Lua fria no alto, recortando as costelas
+		Vec3 lua = c.add(f.scale(9)).add(0, 11.5, 0);
+		p.brilho(lua, 5.5, 0x3F5ED0, 0.35f * ab);
+		p.brilho(lua, 1.7, 0xDCE6FF, 0.9f * ab);
+		costelas(p, t, fase(t, ABRE_J + 6, ABRE_J + 46) * v, true);
+		Random g = new Random(17);
 		for (int i = 0; i < 26; i++) {
-			double a = i * Math.TAU / 26 + gira;
-			double longe = r * (0.3 + 0.08 * Math.sin(i * 2.7 + t * 0.05));
-			p.fita(Pincel.ponto(centro, b[0], b[1], r * 0.29, a), Pincel.ponto(centro, b[0], b[1], longe + r * 0.12, a + 0.25), 0.09, 0.01, 0xBFD8FF, 0.5f * ab, 0);
+			Vec3 q = esfera(raio * 0.93, g.nextDouble() * Math.TAU, 0.08 + g.nextDouble() * 0.6);
+			double pisca = Math.max(0, Math.sin(t * 0.05 + g.nextDouble() * 6)) * (1 + fase(t, ONDA_J, ONDA_J + 6) * 0.6);
+			Vec3 lado = q.subtract(c).cross(CIMA).normalize().scale(0.28);
+			for (int s = -1; s <= 1; s += 2) p.fita(q.add(lado.scale(s)).add(0, -0.05, 0), q.add(lado.scale(s * 2.1)).add(0, 0.09, 0), 0.14 * pisca, 0.03 * pisca, t > ONDA_J ? 0xFFC0B8 : 0xC8D6FF, ab, ab);
 		}
-	}
-
-	private Vec3 direcaoDono() {
-		var e = Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(dono);
-		return e == null ? Z : frenteInicial(e.getYRot());
+		if (t > ONDA_J) anelChao(p, (t - ONDA_J) * 0.62, 0.7, 0x8FA8FF, some(t, ONDA_J, ONDA_J + 30) * v);
 	}
 }

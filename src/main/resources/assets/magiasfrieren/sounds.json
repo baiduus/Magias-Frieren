@@ -1,0 +1,50 @@
+{
+ "dominio.santuario": {
+  "sounds": [
+   {
+    "name": "magiasfrieren:dominio/santuario",
+    "stream": true
+   }
+  ]
+ },
+ "dominio.vazio": {
+  "sounds": [
+   {
+    "name": "magiasfrieren:dominio/vazio",
+    "stream": true
+   }
+  ]
+ },
+ "dominio.jardim": {
+  "sounds": [
+   {
+    "name": "magiasfrieren:dominio/jardim",
+    "stream": true
+   }
+  ]
+ },
+ "fuga.carga": {
+  "sounds": [
+   {
+    "name": "magiasfrieren:fuga/carga",
+    "stream": true
+   }
+  ]
+ },
+ "fuga.solta": {
+  "sounds": [
+   {
+    "name": "magiasfrieren:fuga/solta",
+    "stream": true
+   }
+  ]
+ },
+ "fuga.fim": {
+  "sounds": [
+   {
+    "name": "magiasfrieren:fuga/fim",
+    "stream": true
+   }
+  ]
+ }
+}

@@ -49,7 +49,7 @@ final class Visual {
 			case Rede.Efeito.FEIXE -> ATIVOS.add(new Efeitos.Feixe(e.de(), e.ate(), e.extra() == 1));
 			case Rede.Efeito.SALVA -> ATIVOS.add(new Efeitos.Salva(e.entidade()));
 			case Rede.Efeito.RAIO -> ATIVOS.add(new Efeitos.Raio(e.de(), e.ate(), e.extra() == 1));
-			case Rede.Efeito.CHAMAS -> ATIVOS.add(new Efeitos.Chamas(e.de()));
+			case Rede.Efeito.CHAMAS -> ATIVOS.add(new Efeitos.Chamas(e.entidade()));
 			case Rede.Efeito.CORTE -> ATIVOS.add(new Efeitos.Corte(e.de(), e.ate()));
 			case Rede.Efeito.PASSO -> {
 				ATIVOS.add(new Efeitos.Passo(e.entidade(), e.de(), e.ate()));
@@ -69,20 +69,26 @@ final class Visual {
 			case Rede.Efeito.ROXO -> ATIVOS.add(new EfeitosJujutsu.Roxo(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.DESMANTELAR -> ATIVOS.add(new EfeitosJujutsu.Desmantelar(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.CLIVAR -> ATIVOS.add(new EfeitosJujutsu.Clivar(e.de(), e.ate().x, e.extra()));
-			case Rede.Efeito.FUGA -> ATIVOS.add(new EfeitosJujutsu.Fuga(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.FUGA -> ATIVOS.add(new Fuga.Flecha(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.FUGA_IMPACTO -> ATIVOS.add(new Fuga.Impacto(e.de(), e.ate().x));
 			case Rede.Efeito.SOMBRA -> ATIVOS.add(new EfeitosJujutsu.Sombra(e.de(), e.extra()));
 			case Rede.Efeito.ESPINHO -> ATIVOS.add(new EfeitosJujutsu.Espinho(e.de()));
 			case Rede.Efeito.SOCO -> ATIVOS.add(new EfeitosJujutsu.Soco(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.KOKUSEN -> ATIVOS.add(new EfeitosJujutsu.Kokusen(e.de(), e.ate()));
 			case Rede.Efeito.INFINITO -> ATIVOS.add(new EfeitosJujutsu.Infinito(e.de(), e.ate()));
-			case Rede.Efeito.PREPARO -> ATIVOS.add(new EfeitosJujutsu.Preparo(e.entidade(), Magia.de(e.extra())));
+			case Rede.Efeito.PREPARO -> ATIVOS.add(Magia.de(e.extra()) == Magia.FUGA ? new Fuga.Carga(e.entidade()) : new EfeitosJujutsu.Preparo(e.entidade(), Magia.de(e.extra())));
 			case Rede.Efeito.DESPERTAR -> ATIVOS.add(new EfeitosJujutsu.Despertar(e.entidade(), e.extra()));
-			case Rede.Efeito.DOMINIO -> ATIVOS.add(new Dominio(e.entidade(), Magia.de(e.extra()), e.de(), e.ate().x, (int) e.ate().y));
+			case Rede.Efeito.DOMINIO -> ATIVOS.add(new Dominio(e.entidade(), Magia.de(e.extra()), e.de(), e.ate().x, (float) e.ate().z));
 			case Rede.Efeito.DOMINIO_FIM -> {
-				for (Efeito a : ATIVOS) if (a instanceof Dominio d && d.dono == e.entidade() && d.fim < 0) d.fim = d.idade;
+				for (Efeito a : ATIVOS) if (a instanceof Dominio d && d.dono == e.entidade() && d.fim < 0) d.acabar();
 			}
 			default -> { }
 		}
+	}
+
+	static Dominio dominioPerto(Vec3 onde) {
+		for (Efeito e : ATIVOS) if (e instanceof Dominio d && d.c.distanceTo(onde) < 48) return d;
+		return null;
 	}
 
 	private static final List<Efeito> NOVOS = new ArrayList<>();
@@ -95,6 +101,7 @@ final class Visual {
 	static void tick(Minecraft mc) {
 		if (mc.level != nivelAtual) {
 			ATIVOS.clear();
+			Cinematica.parar();
 			ESCUDOS.clear();
 			RASTROS.clear();
 			nivelAtual = mc.level;
@@ -106,7 +113,7 @@ final class Visual {
 		}
 		ATIVOS.addAll(NOVOS);
 		NOVOS.clear();
-		ATIVOS.removeIf(e -> e.idade >= e.vida || e instanceof Dominio d && d.fim >= 0 && d.idade > d.fim + 14);
+		ATIVOS.removeIf(e -> e.idade >= e.vida || e instanceof Dominio d && d.fim >= 0 && d.idade > d.fim + Dominio.SAIDA);
 
 		for (Player p : mc.level.players()) {
 			if (Anexos.tem(p, Anexos.ESCUDO)) ESCUDOS.computeIfAbsent(p.getId(), k -> new Escudo());

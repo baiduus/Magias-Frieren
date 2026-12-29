@@ -42,6 +42,11 @@ final class Voo {
 		p.getAbilities().setFlyingSpeed(0);
 		p.getAbilities().flying = true;
 
+		if (Anexos.tem(p, Anexos.CENA)) {
+			velocidade = velocidade.scale(0.7);
+			p.setDeltaMovement(velocidade);
+			return;
+		}
 		var t = p.input.keyPresses;
 		boolean rapido = p.isSprinting() || mc.options.keySprint.isDown();
 		Vec3 olhar = p.getLookAngle();
