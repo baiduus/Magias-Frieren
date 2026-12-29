@@ -26,8 +26,15 @@ jobs:
       - name: Abrir servidor
         timeout-minutes: 5
         run: |
-          timeout 150 ./gradlew servidorJarFinal > saida/servidor.txt 2>&1 || true
-          grep -q 'Done (' saida/servidor.txt
+          timeout 100 ./gradlew servidorJarFinal > saida/servidor0.txt 2>&1 || true
+          cd build/servidor && ls -R . | head -20 && echo eula=true > eula.txt && mkdir -p mods
+          cp ../libs/magias-frieren-*.jar mods/
+          find ~/.gradle -name 'player-animation-library-*.jar' -not -name '*sources*' | head -1 | xargs -I{} cp {} mods/
+          curl -sfLo mods/fabric-api.jar "https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.170.1+26.4.1/fabric-api-0.170.1+26.4.1.jar"
+          J=$(ls *.jar 2>/dev/null | head -1); [ -n "$J" ] || J=$(find ~/.gradle ../.. -name '*server-launch*.jar' -o -name 'fabric-server*.jar' | head -1)
+          echo "usando $J"; ls mods
+          (sleep 75; echo stop) | timeout 110 java -jar "$J" nogui > ../../saida/servidor.txt 2>&1 || true
+          grep -q 'Done (' ../../saida/servidor.txt
       - name: Guardar resultado
         if: always()
         run: |
