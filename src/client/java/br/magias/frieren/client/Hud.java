@@ -132,7 +132,13 @@ final class Hud {
 			g.fill(x + 8, y + 32 - alto, x + 32, y + 32, 0xB0100A20);
 		}
 
-		g.text(mc.font, m.nome(), x + 42, y + 6, 0xFF000000 | Pincel.misturar(m.cor, 0xFFFFFF, 0.45f), true);
+		// Nomes compridos encolhem para não passar por cima do nível
+		float cabe = Math.min(1, 90f / Math.max(1, mc.font.width(m.nome())));
+		g.pose().pushMatrix();
+		g.pose().translate(x + 42, y + 6 + (1 - cabe) * 4);
+		g.pose().scale(cabe, cabe);
+		g.text(mc.font, m.nome(), 0, 0, 0xFF000000 | Pincel.misturar(m.cor, 0xFFFFFF, 0.45f), true);
+		g.pose().popMatrix();
 		String nivel = String.valueOf(d.nivel());
 		g.text(mc.font, nivel, x + 150 - mc.font.width(nivel), y + 6, 0xFFF2DFA0, true);
 

@@ -400,7 +400,7 @@ final class Cortes {
 			super(54);
 			this.de = de;
 			this.dir = dir.normalize();
-			double g = Math.toRadians(-14);
+			double g = Math.toRadians(-6);
 			Vec3 plano = Math.abs(this.dir.y) > 0.98 ? new Vec3(1, 0, 0) : this.dir.cross(CIMA).normalize();
 			lado = plano.scale(Math.cos(g)).add(plano.cross(this.dir).normalize().scale(Math.sin(g)));
 			Tremor.bater(de, 1, 60);
@@ -436,13 +436,14 @@ final class Cortes {
 				p.quad(de.subtract(lado.scale(0.6)), perto, de.add(lado.scale(0.6)), perto, m.add(lado.scale(w)), longe, m.subtract(lado.scale(w)), longe);
 			}
 			// A lâmina na frente
-			if (t < 9) rasgo(p, de.add(dir.scale(frente)), lado, dir, 6 + frente * 0.8, 1.5 + frente * 0.1, 0.12 + frente * 0.006, 2.4f, 7, k);
+			if (t < 9) rasgo(p, de.add(dir.scale(frente)), lado, dir, 9 + frente * 0.9, 1.5 + frente * 0.1, 0.16 + frente * 0.008, 2.4f, 7, k);
 			// As fendas que ficam: três profundidades do mesmo corte
 			for (int i = 0; i < 3; i++) {
 				double d = 9 + i * 15;
 				float s = t - (float) d / 8;
 				double treme = Math.sin(t * 2.3 + i) * 0.03;
-				rasgo(p, de.add(dir.scale(d)).add(0, treme, 0), i % 2 == 0 ? lado : lado.scale(-1), dir, 7 + d * 0.85, 0, 0.16 + i * 0.1, s, 40, k);
+				// Um pouco acima da mira, para a ponta baixa não sumir no chão
+				rasgo(p, de.add(dir.scale(d)).add(0, 0.5 + d * 0.06 + treme, 0), i % 2 == 0 ? lado : lado.scale(-1), dir, 11 + d * 1.15, 0, 0.24 + i * 0.16, s, 40, k);
 			}
 			if (k == Camada.LUZ) {
 				Random r = new Random(77);

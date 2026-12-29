@@ -557,6 +557,8 @@ public class TesteVisual implements FabricClientGameTest {
 		segurar(Magia.VERMELHO, "vermelho1", 60, 6, 36, new int[] {18, 32}, new int[] {2, 5, 9});
 		segurar(Magia.VERMELHO, "vermelho2", 60, 7, 72, new int[] {58, 70}, new int[] {2, 5, 14});
 		segurar(Magia.ROXO, "roxo2", 50, 7, 116, new int[] {60, 80, 112}, new int[] {2, 6, 14});
+		segurar(Magia.AZUL, "azul3", 160, 6, 90, new int[] {20, 45, 70, 88}, new int[] {4, 10, 22});
+		segurar(Magia.ROXO, "roxo3", 165, 6, 116, new int[] {60, 112}, new int[] {3, 10});
 		semTremer();
 		tecnica(Magia.VAZIO, 60, 8, 30, 60, 100, 125, 146, 150, 156, 175, 215, 236, 250, 296, 308, 325, 340, 359, 366, 374);
 
@@ -591,7 +593,7 @@ public class TesteVisual implements FabricClientGameTest {
 		filmar(Magia.ENXURRADA, 50, 5, 40, 8, 13, 18, 30);
 		filmar(Magia.GRADE, 70, 8, 40, 6, 11, 14, 18, 23);
 		filmar(Magia.TEIA, 40, 8, 50, 6, 12, 18, 28);
-		filmar(Magia.MUNDO, 75, 10, 70, 20, 44, 53, 57, 66, 84);
+		filmar(Magia.MUNDO, 150, 9, 70, 20, 44, 53, 57, 66, 84);
 		fuga();
 		filmar(Magia.DESMANTELAR, 50, 4, 30, 2, 4, 7);
 		filmar(Magia.CLIVAR, 70, 4, 30, 3, 6, 10);

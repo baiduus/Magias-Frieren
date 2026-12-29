@@ -511,7 +511,7 @@ final class Jujutsu {
 	private static void mundo(ServerPlayer p, float poder) {
 		Vec3 dir = p.getLookAngle();
 		Vec3 de = p.getEyePosition().add(0, -0.25, 0).add(dir.scale(1.4));
-		double g = Math.toRadians(-14);
+		double g = Math.toRadians(-6);
 		Vec3 plano = Math.abs(dir.y) > 0.98 ? new Vec3(1, 0, 0) : dir.cross(new Vec3(0, 1, 0)).normalize();
 		Vec3 lado = plano.scale(Math.cos(g)).add(plano.cross(dir).normalize().scale(Math.sin(g)));
 		Vec3 normal = lado.cross(dir).normalize();

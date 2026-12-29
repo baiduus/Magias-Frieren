@@ -31,6 +31,16 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 - **Dez Sombras:** Lobos, Ave do Trovão, Mergulho, Colosso e o domínio Jardim das Sombras
 - **Todos:** Punho Divergente e Investida
 
+**Segurar os ataques do Ilimitado:** mantenha a tecla da técnica (X ou botão direito) apertada. A barra sob a mira mostra a variante, e o ataque sai quando você solta.
+
+| Técnica | Toque | Variante 1 | Variante 2 |
+|---|---|---|---|
+| Azul | atrai num ponto fixo | Azul Guiado (1,2 s): segue a mira | Azul Máximo (3,2 s): ao soltar, atravessa o campo |
+| Vermelho | um disparo | Perfurante (0,7 s): explosões em sequência | Máximo (2,2 s): onda em volta e disparo gigante |
+| Vazio Roxo | esfera normal | 150% (1,2 s) | 200% (3 s) |
+
+**Santuário:** Desmantelar, Clivar, Enxurrada de Cortes, Grade de Cortes, Teia de Cortes, Corte do Mundo, Fuga e a expansão.
+
 **Cenas longas:** nas expansões e no Fuga você fica parado e protegido até o golpe sair. **Shift** pula a câmera de cinema, sem cancelar a técnica.
 
 | Cena | Abre em | Dura |
@@ -46,6 +56,7 @@ As trilhas `dominio.santuario`, `dominio.vazio`, `dominio.jardim`, `fuga.carga`,
 
 ## Comandos
 
+- `/magias tirarpoder` remove a técnica de jujutsu atual, sem mexer no nível
 - `/magias nivel 25` sobe o nível, para testar rápido
 - `/gamerule magiasfrieren:destruir_blocos true` faz técnicas fortes quebrarem blocos (vem desligado para proteger construções)
 
