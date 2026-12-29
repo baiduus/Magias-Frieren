@@ -101,8 +101,8 @@ public final class Maos {
 			float e = w / 16;
 			ps.scale(e * (fino > 0 ? 0.88f : 1), e, e);
 			// Base da mão na textura do jogador: a face de baixo de cada braço
-			int u0 = lado > 0 ? 48 : 40, v0 = lado > 0 ? 16 : 48, larg = fino > 0 ? 3 : 4, u1 = fino > 0 ? u0 - 1 : u0;
-			c.submitCustomGeometry(ps, RenderTypes.entityCutout(pele), (pose, vc) -> Dedos.montar(o, lado > 0 ? 1 : -1, (p0, p1, p2, p3, n, dedo, parte) -> {
+			int qual = lado, u0 = lado > 0 ? 48 : 40, v0 = lado > 0 ? 16 : 48, larg = fino > 0 ? 3 : 4, u1 = fino > 0 ? u0 - 1 : u0;
+			c.submitCustomGeometry(ps, RenderTypes.entityCutout(pele), (pose, vc) -> Dedos.montar(o, qual, (p0, p1, p2, p3, n, dedo, parte) -> {
 				int coluna = dedo == 0 ? 1 : dedo == 5 ? 1 : (dedo - 1) % larg;
 				float u = (u1 + coluna + 0.5f) / 64, v = (v0 + (dedo == 0 ? 1 : 1 + parte % 2) + 0.5f) / 64;
 				// Um tom por falange, para os dedos se lerem de longe; as unhas são mais claras
