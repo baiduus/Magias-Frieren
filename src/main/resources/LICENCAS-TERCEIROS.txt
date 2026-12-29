@@ -9,6 +9,11 @@ Material de terceiros usado em Magias da Jornada
 
 Licença MIT, válida para os itens acima, cada um com os direitos dos seus autores:
 
+Copyright (c) Kelvin285 (Animation Overhaul)
+Copyright (c) 2022 KosmX (Bendable Cuboids)
+Copyright (c) 2026 Artition (VFX Weaver)
+Copyright (c) 2025 ZigyTheBird (Player Animation Library)
+
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
 in the Software without restriction, including without limitation the rights
