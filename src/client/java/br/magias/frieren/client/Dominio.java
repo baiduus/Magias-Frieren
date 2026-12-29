@@ -131,8 +131,8 @@ final class Dominio extends Efeito {
 					if (aqui && t % 5 == 0) Tremor.bater(p.position(), 0.15, 10);
 					double a = r.nextDouble() * Math.TAU, d = 3 + r.nextDouble() * (raio - 3);
 					Vec3 q = c.add(Math.cos(a) * d, 0.6 + r.nextDouble() * 4, Math.sin(a) * d);
-					Visual.somar(new EfeitosJujutsu.Clivar(q, 3.6, 2));
-					if (t % 3 == 0) Visual.somar(new EfeitosJujutsu.Clivar(q.add(0, 1.5, 0), 11, 1));
+					Visual.somar(new Cortes.Clivar(q, 3.6, 2));
+					if (t % 3 == 0) Visual.somar(new Cortes.Clivar(q.add(0, 1.5, 0), 11, 1));
 					if (t % 2 == 0) EfeitosJujutsu.detritos(n, q, 1.2, 6);
 				}
 			}
@@ -525,13 +525,20 @@ final class Dominio extends Efeito {
 				if (s > k * 3) anelChao(p, r, 2.4, k == 0 ? 0xFFE0D0 : 0xFF2A20, some(s, 4, 28) * v);
 			}
 			if (s < 10) p.fita(c, c.add(0, 60, 0), 3 * (1 - s / 10), 1, 0xFF6A58, 1 - s / 10, 0);
-			// Cortes longos que atravessam a área inteira
-			Random g = new Random((long) (t / 4) * 17L);
+			cortesLongos(p, t, Cortes.Camada.LUZ);
+		}
+	}
+
+	/** Cortes longos que atravessam a área inteira. */
+	private void cortesLongos(Pincel p, float t, Cortes.Camada k) {
+		for (int onda = 0; onda < 2; onda++) {
+			float s = t + onda * 4;
+			Random g = new Random((long) (s / 8) * 17L + onda);
 			for (int i = 0; i < 3; i++) {
 				double a = g.nextDouble() * Math.TAU, d = g.nextDouble() * raio * 0.8;
 				Vec3 o = c.add(Math.cos(a) * d, 1 + g.nextDouble() * 6, Math.sin(a) * d);
 				Vec3 dir = new Vec3(g.nextGaussian(), g.nextGaussian() * 0.6, g.nextGaussian()).normalize();
-				EfeitosJujutsu.lamina(p, o, dir, 16 + g.nextDouble() * 12, t % 4, 4, 0xFF4030, false);
+				Cortes.rasgo(p, o, dir, CIMA, 14 + g.nextDouble() * 12, 0.6, 0.11, s % 8, 8, k);
 			}
 		}
 	}
@@ -659,6 +666,7 @@ final class Dominio extends Efeito {
 	@Override
 	void sombraDepois(Pincel p, float t, float pt) {
 		// O miolo do buraco negro é preto de verdade, por cima da luz
+		if (tipo == Magia.SANTUARIO && t > CORTES && fim < 0) cortesLongos(p, t, Cortes.Camada.MIOLO);
 		if (tipo != Magia.VAZIO || t < ABRE_V || fim >= 0) return;
 		double r = raio * Pincel.suave((t - ABRE_V) / 9);
 		double esc = 0.34 + 0.66 * Pincel.suave((t - OLHO) / 14) + 0.5 * fase(t, CORRE, BRANCURA);

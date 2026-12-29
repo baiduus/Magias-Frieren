@@ -14,7 +14,7 @@ import net.minecraft.client.CameraType;
 /** Joga de verdade: usa cada magia, tira capturas de tela e confere os resultados. */
 @SuppressWarnings("UnstableApiUsage")
 public class TesteVisual implements FabricClientGameTest {
-	private static final boolean DIAGNOSTICO = true;
+	private static final boolean DIAGNOSTICO = false;
 	private ClientGameTestContext c;
 	private TestSingleplayerContext s;
 
@@ -261,6 +261,87 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(20);
 	}
 
+	/** Braço parado não pode ir e voltar: era assim que o corpo tremia na expansão. */
+	private void semTremer() {
+		c.runOnClient(mc -> ligarMedidor());
+		medir("parado", false, false, false, false, false);
+		double vai = c.computeOnClient(mc -> {
+			double t0 = QUADROS.getFirst()[0], soma = 0, ant = 0;
+			for (int i = 1; i < QUADROS.size(); i++) {
+				double t = QUADROS.get(i)[0] - t0, d = QUADROS.get(i)[17] - QUADROS.get(i - 1)[17];
+				if (t < 82 || t > 135 || Math.abs(d) < 0.01) continue;
+				if (d * ant < 0) soma += Math.abs(d);
+				ant = d;
+			}
+			return soma;
+		});
+		System.out.println("MEDIDA tremida total " + vai);
+		exigir(vai < 3, "o corpo treme na expansão: " + vai);
+		medir("voando", true, false, false, true, false);
+		cmd("gamemode survival @p");
+	}
+
+	/** Segura a tecla da técnica e fotografa enquanto segura e depois de soltar. */
+	private void segurar(Magia m, String nome, float angulo, float distancia, int solta, int[] antes, int[] depois) {
+		preparar(0, 4);
+		alvos();
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
+		lado(angulo, distancia);
+		c.waitTicks(6);
+		c.getInput().holdKey(InputConstants.KEY_X);
+		int t = 0;
+		for (int q : antes) {
+			c.waitTicks(q - t);
+			t = q;
+			foto("h_" + nome + "_" + (q < 100 ? "0" : "") + q);
+		}
+		c.waitTicks(solta - t);
+		c.getInput().releaseKey(InputConstants.KEY_X);
+		t = 0;
+		for (int q : depois) {
+			c.waitTicks(q - t);
+			t = q;
+			foto("h_" + nome + "_z" + (q < 10 ? "0" : "") + q);
+		}
+		c.waitTicks(80);
+		solto(nome);
+		lado(0, 0);
+	}
+
+	private void vooIlimitado() {
+		cmd("time set 6000");
+		preparar(0, 0);
+		c.getInput().pressKey(InputConstants.KEY_G);
+		c.waitTicks(6);
+		foto("v_decolagem");
+		c.getInput().holdKeyFor(o -> o.keyJump, 20);
+		for (float a : new float[] {0, 60, 120, 180}) {
+			lado(a, 3.6f);
+			c.waitTicks(14);
+			foto("v_pairar_" + (int) a);
+		}
+		lado(75, 4.2f);
+		c.getInput().holdKey(o -> o.keyUp);
+		c.waitTicks(12);
+		foto("v_anda");
+		c.getInput().holdKey(o -> o.keySprint);
+		c.waitTicks(16);
+		foto("v_rapido_lado");
+		lado(20, 4.2f);
+		c.waitTicks(3);
+		foto("v_rapido_frente");
+		lado(0, 0);
+		c.waitTicks(3);
+		foto("v_rapido_costas");
+		c.getInput().releaseKey(o -> o.keyUp);
+		c.getInput().releaseKey(o -> o.keySprint);
+		c.waitTicks(20);
+		c.getInput().pressKey(InputConstants.KEY_G);
+		c.waitTicks(60);
+		exigir(c.computeOnClient(mc -> !Anexos.tem(mc.player, Anexos.VOANDO)), "o voo do Ilimitado deveria acabar");
+		cmd("time set 12900");
+	}
+
 	private void diagnostico() {
 		c.runOnClient(mc -> ligarMedidor());
 		cmd("clear @p");
@@ -470,6 +551,13 @@ public class TesteVisual implements FabricClientGameTest {
 		filmar(Magia.AZUL, 50, 4, 60, 4, 8, 14);
 		filmar(Magia.VERMELHO, 60, 4, 40, 6, 11, 14, 16);
 		filmar(Magia.ROXO, 40, 4, 70, 8, 22, 38, 47);
+		vooIlimitado();
+		segurar(Magia.AZUL, "azul1", 60, 6, 50, new int[] {20, 45}, new int[] {3, 7});
+		segurar(Magia.AZUL, "azul2", 60, 7, 90, new int[] {70, 88}, new int[] {4, 12, 22});
+		segurar(Magia.VERMELHO, "vermelho1", 60, 6, 36, new int[] {18, 32}, new int[] {2, 5, 9});
+		segurar(Magia.VERMELHO, "vermelho2", 60, 7, 72, new int[] {58, 70}, new int[] {2, 5, 14});
+		segurar(Magia.ROXO, "roxo2", 50, 7, 116, new int[] {60, 80, 112}, new int[] {2, 6, 14});
+		semTremer();
 		tecnica(Magia.VAZIO, 60, 8, 30, 60, 100, 125, 146, 150, 156, 175, 215, 236, 250, 296, 308, 325, 340, 359, 366, 374);
 
 		// Infinito contra uma flecha
@@ -495,11 +583,27 @@ public class TesteVisual implements FabricClientGameTest {
 
 		estilo(Magia.SANTUARIO_ESTILO);
 		tecnica(Magia.DESMANTELAR, 30, 5, 9);
-		tecnica(Magia.CLIVAR, 30, 6, 11);
+		tecnica(Magia.CLIVAR, 30, 6, 9, 13);
+		tecnica(Magia.ENXURRADA, 50, 9, 20, 36);
+		tecnica(Magia.GRADE, 40, 15, 18, 22);
+		tecnica(Magia.TEIA, 50, 13, 19, 28, 42);
+		tecnica(Magia.MUNDO, 70, 20, 45, 54, 58, 64, 80, 96);
+		filmar(Magia.ENXURRADA, 50, 5, 40, 8, 13, 18, 30);
+		filmar(Magia.GRADE, 70, 8, 40, 6, 11, 14, 18, 23);
+		filmar(Magia.TEIA, 40, 8, 50, 6, 12, 18, 28);
+		filmar(Magia.MUNDO, 75, 10, 70, 20, 44, 53, 57, 66, 84);
 		fuga();
 		filmar(Magia.DESMANTELAR, 50, 4, 30, 2, 4, 7);
 		filmar(Magia.CLIVAR, 70, 4, 30, 3, 6, 10);
 		tecnica(Magia.SANTUARIO, 60, 14, 50, 60, 75, 105, 120, 150, 180, 205, 218, 232, 238, 243, 256, 300, 400, 440, 450);
+
+		// Tirar o poder pelo comando
+		cmd("execute as @p run magias tirarpoder");
+		c.waitTicks(5);
+		exigir(c.computeOnClient(mc -> Anexos.dados(mc.player).estilo() == 0 && Anexos.dados(mc.player).nivel() >= 25), "o comando deveria tirar a técnica e manter o nível");
+		c.getInput().pressKey(InputConstants.KEY_X);
+		c.waitTicks(10);
+		solto("sem poder");
 
 		estilo(Magia.SOMBRAS);
 		tecnica(Magia.LOBOS, 10, 8, 18, 30, 50);

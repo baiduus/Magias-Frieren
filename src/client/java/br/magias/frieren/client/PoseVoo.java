@@ -44,6 +44,8 @@ final class PoseVoo implements IAnimation {
 	private float peso, pesoAntes, parcial, yawAntes, giro;
 	private Vec3 velocidade = Vec3.ZERO;
 	private Vec3 aceleracao = Vec3.ZERO;
+	/** 0 = voo da maga, 1 = voo do Ilimitado. Troca só com o corpo no chão. */
+	private boolean ilimitado;
 	private boolean voava;
 	private int idade;
 
@@ -74,7 +76,13 @@ final class PoseVoo implements IAnimation {
 		float volta = Mth.wrapDegrees(p.getYRot() - yawAntes);
 		yawAntes = p.getYRot();
 		giro += (Math.clamp(volta, -25f, 25f) - giro) * 0.3f;
-		if (voando && !voava) {
+		if (voando && !voava) ilimitado = Anexos.tem(p, Anexos.VOO_ILIMITADO);
+		if (voando && !voava && ilimitado) {
+			// Sobe reto, sem esforço: só as pernas ficam para trás por um instante
+			joelhoE.empurrar(210);
+			pernaD.empurrar(90);
+			tronco.empurrar(-60);
+		} else if (voando && !voava) {
 			// Decolagem: encolhe e estica
 			inclina.empurrar(-160);
 			joelhoD.empurrar(520);
@@ -105,6 +113,10 @@ final class PoseVoo implements IAnimation {
 		float k = faixa(total, 0.42f, 1.05f) * faixa(Math.max(frente, Math.abs(sobe)), 0.2f, 0.7f);
 		float t = idade;
 
+		if (ilimitado) {
+			passoIlimitado(t, frente, lado, sobe, total, acelera, aceleraLado, puxaY);
+			return;
+		}
 		float elevacao = total < 0.05f ? 0 : (float) Math.toDegrees(Math.asin(Math.clamp(sobe / total, -1f, 1f)));
 		float devagar = 3 + Math.clamp(frente * 62, -20f, 34f) + acelera * 210 + onda(t, 0.061f, 0.037f, 0) * 1.6f;
 		float deitado = 78 - elevacao * 0.92f + acelera * 60;
@@ -134,6 +146,38 @@ final class PoseVoo implements IAnimation {
 		cajado.passo(Mth.lerp(k, 8, -52), 6f, 0.8f);
 	}
 
+	/**
+	 * Voo do Ilimitado. Parado, fica em pé no ar com uma mão no bolso e um joelho solto. Em velocidade, estende
+	 * a mão direita e é puxado por ela, com o corpo inclinado e nunca deitado.
+	 */
+	private void passoIlimitado(float t, float frente, float lado, float sobe, float total, float acelera, float aceleraLado, float puxaY) {
+		float k = faixa(total, 0.4f, 1.0f) * faixa(Math.max(frente, Math.abs(sobe)), 0.2f, 0.7f);
+		float elevacao = total < 0.05f ? 0 : (float) Math.toDegrees(Math.asin(Math.clamp(sobe / total, -1f, 1f)));
+		float devagar = -5 + Math.clamp(frente * 30, -12f, 16f) + acelera * 90 + onda(t, 0.047f, 0.029f, 0) * 1.8f;
+		float lean = Mth.lerp(k, devagar, Math.clamp(46 - elevacao * 0.55f + acelera * 40, 2f, 88f));
+		inclina.passo(lean, 5.2f, 0.9f);
+		rola.passo(Math.clamp(giro * (1.1f + 2.4f * k) + lado * 20 + aceleraLado * 80, -34f, 34f) + onda(t, 0.033f, 0.057f, 1) * (1 - k) * 2, 4.6f, 0.85f);
+		torce.passo(Mth.lerp(k, -9 + Math.clamp(giro, -12f, 12f), -14), 5f, 0.9f);
+		altura.passo(onda(t, 0.055f, 0.034f, 2) * (1 - k) * 1.7f + k, 4f, 0.95f);
+		tronco.passo(Mth.lerp(k, -5 + onda(t, 0.041f, 0.026f, 4) * 1.5f, 4) + Math.clamp(-acelera * 60 + puxaY * 30, -10f, 10f), 5.5f, 0.75f);
+
+		// Mão direita: solta ao lado do corpo, ou esticada para onde ele vai
+		bracoD.passo(Mth.lerp(k, -11 + frente * 14 + onda(t, 0.05f, 0.031f, 3) * 5, -(94 + inclina.x) + onda(t, 0.21f, 0.13f, 0) * 1.4f), 6.5f, 0.75f);
+		abreD.passo(Mth.lerp(k, 17 + Math.clamp(-sobe * 24, -8f, 26f) + onda(t, 0.044f, 0.027f, 1) * 3, 4), 5.4f, 0.75f);
+		cotD.passo(Mth.lerp(k, 27 + onda(t, 0.039f, 0.053f, 2) * 6, 5), 6f, 0.75f);
+		// Mão esquerda no bolso o tempo todo
+		bracoE.passo(Mth.lerp(k, 15, 21) + onda(t, 0.055f, 0.034f, 2) * 1.2f, 6f, 0.9f);
+		abreE.passo(-17, 6f, 0.9f);
+		cotE.passo(Mth.lerp(k, 50, 58), 6f, 0.9f);
+
+		float bate = onda(t, 0.17f, 0.11f, 0);
+		pernaD.passo(Mth.lerp(k, 5 + frente * 16 + onda(t, 0.043f, 0.028f, 2) * 3, 13 + bate * 3), 4.4f, 0.7f);
+		joelhoD.passo(Mth.lerp(k, 9 + onda(t, 0.037f, 0.051f, 1) * 4, 17 + bate * 4), 5f, 0.7f);
+		pernaE.passo(Mth.lerp(k, -25 + frente * 10 + onda(t, 0.04f, 0.026f, 4) * 4, -13 - bate * 3), 4.2f, 0.7f);
+		joelhoE.passo(Mth.lerp(k, 54 + onda(t, 0.045f, 0.03f, 3) * 5, 62), 4.8f, 0.7f);
+		cajado.passo(0, 6f, 0.9f);
+	}
+
 	@Override
 	public void setupAnim(AnimationData dados) {
 		parcial = dados.getPartialTick();
@@ -155,6 +199,7 @@ final class PoseVoo implements IAnimation {
 		switch (osso.getName()) {
 			case "body" -> {
 				q.rotation.set(lean * g, -torce.em(parcial) * g, -rola.em(parcial) * g);
+				// torce e rola já vêm suavizados pelas molas
 				q.position.set(0, altura.em(parcial), 0);
 			}
 			case "torso" -> {
@@ -168,12 +213,12 @@ final class PoseVoo implements IAnimation {
 				q.rotation.z = rola.em(parcial) * 0.35f * g;
 			}
 			case "right_arm" -> {
-				q.rotation.set(bracoD.em(parcial) * g, -3 * g, abreD.em(parcial) * g);
+				q.rotation.set(bracoD.em(parcial) * g, (ilimitado ? -7 : -3) * g, abreD.em(parcial) * g);
 				q.position.set(0, 0, 0);
 				q.bend = COTOVELO * cotD.em(parcial) * g;
 			}
 			case "left_arm" -> {
-				q.rotation.set(bracoE.em(parcial) * g, 3 * g, abreE.em(parcial) * g);
+				q.rotation.set(bracoE.em(parcial) * g, (ilimitado ? 34 : 3) * g, abreE.em(parcial) * g);
 				q.position.set(0, 0, 0);
 				q.bend = COTOVELO * cotE.em(parcial) * g;
 			}

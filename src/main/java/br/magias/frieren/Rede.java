@@ -19,6 +19,8 @@ public final class Rede {
 	public static final int VOO = 2;
 	public static final int CONJURAR = 3;
 	public static final int INFINITO = 4;
+	/** A tecla da técnica foi solta. */
+	public static final int SOLTAR = 5;
 
 	/** Cliente -> servidor. */
 	public record Acao(int acao, int valor) implements CustomPacketPayload {
@@ -67,7 +69,8 @@ public final class Rede {
 		public static final int CIRCULO = 0, FEIXE = 1, SALVA = 2, RAIO = 3, CHAMAS = 4, CORTE = 5, PASSO = 6, FLORES = 7,
 				ESCUDO_IMPACTO = 8, ESCUDO_QUEBRA = 9, NIVEL = 10, DECOLAGEM = 11,
 				AZUL = 12, VERMELHO = 13, EXPLOSAO = 14, ROXO = 15, DESMANTELAR = 16, CLIVAR = 17, FUGA = 18, DOMINIO = 19, DOMINIO_FIM = 20,
-				KOKUSEN = 21, SOCO = 22, SOMBRA = 23, INFINITO = 24, PREPARO = 25, ESPINHO = 26, DESPERTAR = 27, FUGA_IMPACTO = 28;
+				KOKUSEN = 21, SOCO = 22, SOMBRA = 23, INFINITO = 24, PREPARO = 25, ESPINHO = 26, DESPERTAR = 27, FUGA_IMPACTO = 28,
+				SEGURAR = 29, SEGURAR_FIM = 30, AZUL_MOVE = 31, AZUL_FIM = 32, VERMELHO_ONDA = 33, GRADE = 34, TEIA = 35, MUNDO = 36;
 		public static final Type<Efeito> TYPE = new Type<>(MagiasFrieren.id("efeito"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Efeito> CODEC = codec((b, e) -> {
 			b.writeVarInt(e.tipo);
@@ -113,8 +116,13 @@ public final class Rede {
 				case ESCUDO -> Conjurador.escudo(p, a.valor != 0);
 				case VOO -> Conjurador.voo(p, a.valor != 0);
 				case CONJURAR -> {
-					if (Itens.cajadoNaMao(p) == null) Conjurador.conjurar(p, null);
+					if (Itens.cajadoNaMao(p) == null) {
+						// O aviso de "soltei" pode chegar antes de o preparo acabar
+						if (Conjurador.podeConjurar(p)) Conjurador.sessao(p).segurando = true;
+						Conjurador.conjurar(p, null);
+					}
 				}
+				case SOLTAR -> Conjurador.sessao(p).segurando = false;
 				case INFINITO -> {
 					if (Conjurador.feiticeiro(p) && Anexos.dados(p).estilo() == Magia.ILIMITADO) Jujutsu.infinito(p);
 				}

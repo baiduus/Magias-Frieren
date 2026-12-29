@@ -53,8 +53,8 @@ public final class Animador {
 				alvo = 0;
 			}
 			antes = agora;
-			agora = Math.clamp(agora + (alvo > agora ? entra : -sai), 0f, 1f);
-			if (alvo > 0 && agora > 0.99f) agora = 1;
+			// Chegou no alvo, fica: antes o peso caía e voltava a cada tick e o corpo inteiro tremia
+			agora = alvo > agora ? Math.min(alvo, agora + entra) : Math.max(alvo, agora - sai);
 		}
 
 		@Override
@@ -163,11 +163,16 @@ public final class Animador {
 	static void tocar(int entidade, String nome) {
 		var nivel = Minecraft.getInstance().level;
 		if (nivel == null || !(nivel.getEntity(entidade) instanceof Player p)) return;
-		trocar(p, MAGIA, nome, nome.startsWith("soco") ? 2 : 3);
+		trocar(p, MAGIA, nome, nome.startsWith("soco") ? 2 : nome.endsWith("_segurar") ? 5 : 3);
+		if (nome.isEmpty()) {
+			Peso q = PESOS.get(camada(p, MAGIA));
+			if (q != null) q.resta = -1;
+			return;
+		}
 		PlayerAnimationController c = camada(p, MAGIA);
 		Peso peso = c == null ? null : PESOS.get(c);
 		var animacao = PlayerAnimResources.getAnimation(MagiasFrieren.id(nome));
-		if (peso != null) peso.resta = animacao == null ? 1 : Math.max(2, (int) animacao.length() - 5);
+		if (peso != null) peso.resta = animacao == null ? 1 : nome.endsWith("_segurar") ? 230 : Math.max(2, (int) animacao.length() - 5);
 		if (nome.startsWith("soco")) Visual.somar(new EfeitosJujutsu.Rasgo(p.getId(), nome));
 	}
 

@@ -29,6 +29,7 @@ public class MagiasCliente implements ClientModInitializer {
 	static final KeyMapping TECLA_GUARDA = tecla("guarda", InputConstants.KEY_C, JUJUTSU);
 	private static boolean escudoPedido;
 	private static boolean usoAntes;
+	private static boolean segurando;
 
 	private static KeyMapping tecla(String nome, int codigo, KeyMapping.Category categoria) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.magiasfrieren." + nome, InputConstants.Type.KEYBOARD, codigo, categoria));
@@ -84,7 +85,15 @@ public class MagiasCliente implements ClientModInitializer {
 			conjurar |= livre;
 		}
 		usoAntes = uso;
-		if (conjurar && feiticeiro) ClientPlayNetworking.send(new Rede.Acao(Rede.CONJURAR, 0));
+		boolean apertada = TECLA_TECNICA.isDown() || uso;
+		if (conjurar && feiticeiro) {
+			ClientPlayNetworking.send(new Rede.Acao(Rede.CONJURAR, 0));
+			segurando = true;
+		}
+		if (segurando && (!apertada || !feiticeiro)) {
+			segurando = false;
+			ClientPlayNetworking.send(new Rede.Acao(Rede.SOLTAR, 0));
+		}
 		boolean ilimitado = feiticeiro && estilo == Magia.ILIMITADO;
 		while (TECLA_GUARDA.consumeClick()) {
 			if (ilimitado) ClientPlayNetworking.send(new Rede.Acao(Rede.INFINITO, 0));

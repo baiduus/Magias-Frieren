@@ -23,6 +23,7 @@ public final class Cinematica {
 	private static int idade;
 	private static int travaAte;
 	private static float yaw;
+	private static float yawAntes;
 	private static float pitch;
 	private static CameraType antes;
 
@@ -57,7 +58,7 @@ public final class Cinematica {
 		planos = lista;
 		idade = 0;
 		travaAte = trava;
-		yaw = p.getYRot();
+		yaw = yawAntes = p.getYRot();
 		pitch = lista == FUGA ? p.getXRot() : 0;
 		Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK);
 	}
@@ -77,6 +78,7 @@ public final class Cinematica {
 			return;
 		}
 		// O corpo não gira no meio da pose
+		yawAntes = yaw;
 		if (idade < travaAte) {
 			p.setYRot(yaw);
 			p.setXRot(pitch);
@@ -86,7 +88,13 @@ public final class Cinematica {
 		} else {
 			yaw = p.getYRot();
 		}
-		p.yBodyRot = p.yBodyRotO = yaw;
+		p.yBodyRotO = yawAntes;
+		p.yBodyRot = yaw;
+	}
+
+	/** Durante a pose o mouse não mexe no corpo. */
+	public static boolean travada() {
+		return planos != null && idade < travaAte;
 	}
 
 	public static boolean ativa() {
@@ -112,8 +120,9 @@ public final class Cinematica {
 		Plano a = planos[i], b = planos[i + 1];
 		double f = b.t - a.t < 0.01 ? 1 : Math.clamp((t - a.t) / (b.t - a.t), 0, 1);
 		f = f * f * (3 - 2 * f);
-		double ang = Math.toRadians(yaw + valor(a.angulo, b.angulo, f));
-		double y = Math.toRadians(yaw);
+		double giro = yawAntes + net.minecraft.util.Mth.wrapDegrees(yaw - yawAntes) * pt;
+		double ang = Math.toRadians(giro + valor(a.angulo, b.angulo, f));
+		double y = Math.toRadians(giro);
 		Vec3 pes = p.getPosition(pt);
 		Vec3 frente = new Vec3(-Math.sin(y), 0, Math.cos(y));
 		Vec3 alvo = pes.add(frente.scale(valor(a.adiante, b.adiante, f))).add(0, valor(a.alvo, b.alvo, f), 0);

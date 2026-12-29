@@ -25,6 +25,11 @@ abstract class Efeito {
 	void sombraDepois(Pincel p, float t, float pt) {
 	}
 
+	/** Hora de sair da lista. */
+	boolean acabou() {
+		return idade >= vida;
+	}
+
 	static float some(float t, float inicio, float fim) {
 		return 1 - Math.clamp((t - inicio) / (fim - inicio), 0f, 1f);
 	}

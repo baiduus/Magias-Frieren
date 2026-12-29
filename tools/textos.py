@@ -54,17 +54,33 @@ mensagem.magiasfrieren.sem_energia|Energia amaldiçoada insuficiente|Not enough 
 mensagem.magiasfrieren.estilo.1|Técnica despertada: Ilimitado|Technique awakened: Limitless
 mensagem.magiasfrieren.estilo.2|Técnica despertada: Santuário|Technique awakened: Shrine
 mensagem.magiasfrieren.estilo.3|Técnica despertada: Dez Sombras|Technique awakened: Ten Shadows
+mensagem.magiasfrieren.sem_poder|Técnica removida. Use um pergaminho para despertar outra.|Technique removed. Use a scroll to awaken another.
+mensagem.magiasfrieren.ja_sem_poder|Você não tem nenhuma técnica despertada|You have no awakened technique
+magia.magiasfrieren.azul.1|Azul Guiado|Guided Blue
+magia.magiasfrieren.azul.2|Azul Máximo|Maximum Blue
+magia.magiasfrieren.vermelho.1|Vermelho Perfurante|Piercing Red
+magia.magiasfrieren.vermelho.2|Vermelho Máximo|Maximum Red
+magia.magiasfrieren.roxo.1|Vazio Roxo: 150%|Hollow Purple: 150%
+magia.magiasfrieren.roxo.2|Vazio Roxo: 200%|Hollow Purple: 200%
+magia.magiasfrieren.enxurrada|Enxurrada de Cortes|Slash Barrage
+magia.magiasfrieren.enxurrada.desc|Dois segundos de cortes que seguem a sua mira|Two seconds of slashes that follow your aim
+magia.magiasfrieren.grade_de_cortes|Grade de Cortes|Slash Lattice
+magia.magiasfrieren.grade_de_cortes.desc|Parede de cortes cruzados que avança fatiando tudo|Wall of crossed slashes that advances and slices everything
+magia.magiasfrieren.teia_de_cortes|Teia de Cortes|Slash Web
+magia.magiasfrieren.teia_de_cortes.desc|Toque no chão: os cortes se espalham à sua volta|Touch the ground: slashes spread around you
+magia.magiasfrieren.corte_do_mundo|Corte do Mundo|World-Cutting Slash
+magia.magiasfrieren.corte_do_mundo.desc|Um corte que divide o espaço; nem o Infinito segura|A slash that splits space; not even Infinity stops it
 mensagem.magiasfrieren.infinito_on|Infinito ligado|Infinity on
 mensagem.magiasfrieren.infinito_off|Infinito desligado|Infinity off
 mensagem.magiasfrieren.kokusen|KOKUSEN|BLACK FLASH
 tela.magiasfrieren.expansao|Expansão de Domínio|Domain Expansion
 mensagem.magiasfrieren.dominio|Expansão de Domínio: %s|Domain Expansion: %s
 magia.magiasfrieren.azul|Azul|Blue
-magia.magiasfrieren.azul.desc|Ponto de atração que esmaga quem for puxado|Attraction point that crushes what it pulls
+magia.magiasfrieren.azul.desc|Atrai e esmaga. Segure para guiar e crescer|Pulls and crushes. Hold to guide and grow it
 magia.magiasfrieren.vermelho|Vermelho|Red
-magia.magiasfrieren.vermelho.desc|Repulsão que arremessa tudo para longe|Repulsion that hurls everything away
+magia.magiasfrieren.vermelho.desc|Arremessa tudo para longe. Segure para carregar|Hurls everything away. Hold to charge
 magia.magiasfrieren.roxo|Vazio Roxo|Hollow Purple
-magia.magiasfrieren.roxo.desc|Azul e Vermelho se fundem e apagam o caminho|Blue and Red merge and erase the path
+magia.magiasfrieren.roxo.desc|Apaga o que houver no caminho. Segure para chegar a 200%|Erases everything in its path. Hold to reach 200%
 magia.magiasfrieren.vazio_ilimitado|Vazio Ilimitado|Unlimited Void
 magia.magiasfrieren.vazio_ilimitado.desc|Domínio: informação infinita paralisa todos|Domain: infinite information freezes everyone
 magia.magiasfrieren.desmantelar|Desmantelar|Dismantle

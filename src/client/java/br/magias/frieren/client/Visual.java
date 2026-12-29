@@ -58,17 +58,17 @@ final class Visual {
 			case Rede.Efeito.FLORES -> ATIVOS.add(new Efeitos.Flores(e.de()));
 			case Rede.Efeito.ESCUDO_QUEBRA -> ATIVOS.add(new Efeitos.Quebra(e.de(), e.ate()));
 			case Rede.Efeito.NIVEL -> ATIVOS.add(new Efeitos.Nivel(e.entidade()));
-			case Rede.Efeito.DECOLAGEM -> ATIVOS.add(new Efeitos.Decolagem(e.de()));
+			case Rede.Efeito.DECOLAGEM -> ATIVOS.add(e.extra() == 1 ? new EfeitosJujutsu.Subida(e.de()) : new Efeitos.Decolagem(e.de()));
 			case Rede.Efeito.ESCUDO_IMPACTO -> {
 				Escudo s = ESCUDOS.get(e.entidade());
 				if (s != null) s.impactos.add(new float[] {(float) e.de().x, (float) e.de().y, (float) e.de().z, 0});
 			}
-			case Rede.Efeito.AZUL -> ATIVOS.add(new EfeitosJujutsu.Azul(e.de(), e.extra()));
+			case Rede.Efeito.AZUL -> ATIVOS.add(new EfeitosJujutsu.Azul(e.entidade(), e.de()));
 			case Rede.Efeito.VERMELHO -> ATIVOS.add(new EfeitosJujutsu.Vermelho(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.EXPLOSAO -> ATIVOS.add(new EfeitosJujutsu.Explosao(e.de(), e.ate().x, e.extra()));
 			case Rede.Efeito.ROXO -> ATIVOS.add(new EfeitosJujutsu.Roxo(e.de(), e.ate(), e.extra()));
-			case Rede.Efeito.DESMANTELAR -> ATIVOS.add(new EfeitosJujutsu.Desmantelar(e.de(), e.ate(), e.extra()));
-			case Rede.Efeito.CLIVAR -> ATIVOS.add(new EfeitosJujutsu.Clivar(e.de(), e.ate().x, e.extra()));
+			case Rede.Efeito.DESMANTELAR -> ATIVOS.add(new Cortes.Desmantelar(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.CLIVAR -> ATIVOS.add(new Cortes.Clivar(e.de(), e.ate().x, e.extra()));
 			case Rede.Efeito.FUGA -> ATIVOS.add(new Fuga.Flecha(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.FUGA_IMPACTO -> ATIVOS.add(new Fuga.Impacto(e.de(), e.ate().x));
 			case Rede.Efeito.SOMBRA -> ATIVOS.add(new EfeitosJujutsu.Sombra(e.de(), e.extra()));
@@ -82,8 +82,35 @@ final class Visual {
 			case Rede.Efeito.DOMINIO_FIM -> {
 				for (Efeito a : ATIVOS) if (a instanceof Dominio d && d.dono == e.entidade() && d.fim < 0) d.acabar();
 			}
+			case Rede.Efeito.SEGURAR -> ATIVOS.add(new EfeitosJujutsu.Segurar(e.entidade(), Magia.de(e.extra())));
+			case Rede.Efeito.SEGURAR_FIM -> {
+				for (Efeito a : ATIVOS) if (a instanceof EfeitosJujutsu.Segurar g && g.dono == e.entidade()) g.acabar();
+			}
+			case Rede.Efeito.AZUL_MOVE -> {
+				EfeitosJujutsu.Azul z = azul(e.entidade());
+				if (z != null) z.mover(e.de(), e.ate().x);
+			}
+			case Rede.Efeito.AZUL_FIM -> {
+				EfeitosJujutsu.Azul z = azul(e.entidade());
+				if (z != null) z.acabar();
+			}
+			case Rede.Efeito.VERMELHO_ONDA -> ATIVOS.add(new EfeitosJujutsu.Onda(e.de(), e.ate().x));
+			case Rede.Efeito.GRADE -> ATIVOS.add(new Cortes.Grade(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.TEIA -> ATIVOS.add(new Cortes.Teia(e.de(), e.ate().x, e.extra()));
+			case Rede.Efeito.MUNDO -> ATIVOS.add(new Cortes.Mundo(e.de(), e.ate()));
 			default -> { }
 		}
+	}
+
+	/** O Azul mais novo deste jogador que ainda está ativo. */
+	static EfeitosJujutsu.Azul azul(int dono) {
+		for (int i = ATIVOS.size() - 1; i >= 0; i--) if (ATIVOS.get(i) instanceof EfeitosJujutsu.Azul z && z.dono == dono && z.fim < 0) return z;
+		return null;
+	}
+
+	static EfeitosJujutsu.Segurar segurando(int dono) {
+		for (Efeito e : ATIVOS) if (e instanceof EfeitosJujutsu.Segurar g && g.dono == dono && g.fim < 0) return g;
+		return null;
 	}
 
 	static Dominio dominioPerto(Vec3 onde) {
@@ -113,7 +140,7 @@ final class Visual {
 		}
 		ATIVOS.addAll(NOVOS);
 		NOVOS.clear();
-		ATIVOS.removeIf(e -> e.idade >= e.vida || e instanceof Dominio d && d.fim >= 0 && d.idade > d.fim + Dominio.SAIDA);
+		ATIVOS.removeIf(e -> e.acabou() || e instanceof Dominio d && d.fim >= 0 && d.idade > d.fim + Dominio.SAIDA);
 
 		for (Player p : mc.level.players()) {
 			if (Anexos.tem(p, Anexos.ESCUDO)) ESCUDOS.computeIfAbsent(p.getId(), k -> new Escudo());
@@ -263,6 +290,10 @@ final class Visual {
 			List<Vec3> l = new ArrayList<>(r.pontos);
 			var dono = mc.level.getEntity(id);
 			if (dono != null) l.set(0, dono.getPosition(pt).add(0, 0.7, 0));
+			if (dono instanceof Player j && Anexos.tem(j, Anexos.VOO_ILIMITADO)) {
+				rastroIlimitado(p, j, l, pt);
+				return;
+			}
 			for (int lado = -1; lado <= 1; lado++) {
 				Vec3 desvio = r.lateral.scale(lado * 0.34);
 				for (int i = 1; i < l.size(); i++) {
@@ -276,5 +307,30 @@ final class Visual {
 				}
 			}
 		});
+	}
+
+	/** O Ilimitado não corta o vento: puxa a si mesmo com o Azul, e o espaço ondula onde ele passou. */
+	private static void rastroIlimitado(Pincel p, Player j, List<Vec3> l, float pt) {
+		float t = j.tickCount + pt;
+		double vel = l.get(1).distanceTo(l.get(2));
+		float q = (float) Math.clamp((vel - 0.25) / 0.7, 0, 1);
+		if (q <= 0) return;
+		for (int i = 2; i < l.size() - 1; i += 3) {
+			Vec3 d = l.get(i - 1).subtract(l.get(i + 1));
+			if (d.lengthSqr() < 0.05) continue;
+			float f = 1 - (float) i / l.size();
+			Vec3[] b = Pincel.base(d.normalize());
+			double r = 0.35 + (1 - f) * 1.5;
+			p.anel(l.get(i), b[0], b[1], r, r + 0.07, 0xCFEAFF, q * f * 0.7f, q * f * 0.1f, 0, Math.TAU);
+		}
+		for (int i = 1; i < l.size(); i++) {
+			float f0 = 1 - (float) (i - 1) / l.size(), f1 = 1 - (float) i / l.size();
+			p.fita(l.get(i - 1), l.get(i), 0.42 * f0, 0.42 * f1, 0x2F7BFF, q * f0 * f0 * 0.35f, q * f1 * f1 * 0.35f);
+		}
+		// A esfera azul na ponta da mão, abrindo caminho
+		double y = Math.toRadians(j.yBodyRot);
+		Vec3 olhar = j.getViewVector(pt), direita = new Vec3(-Math.cos(y), 0, -Math.sin(y));
+		Vec3 mao = j.getPosition(pt).add(0, 1.05, 0).add(olhar.scale(1.45)).add(direita.scale(0.3));
+		EfeitosJujutsu.orbe(p, mao, 0.13, 0x1F7BFF, 0x9FD4FF, q, t * 1.6f, 6, 3.4);
 	}
 }

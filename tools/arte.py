@@ -187,7 +187,17 @@ def d_punho(d, c, l):
 def d_inv(d, c, l):
     d_punho(d, c, l)
     for y in (84, 128, 172): d.line([(22, y), (58, y)], fill=B_, width=9)
-for a in [('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
+def d_enx(d, c, l):
+    for k in range(7): x = 52 + (k * 61) % 150; y = 48 + k * 24; talho(d, x - 34, y + 22, x + 44, y - 22, 7, B_ if k % 3 == 0 else l)
+def d_grade(d, c, l):
+    for k in range(4):
+        o = 58 + k * 47; talho(d, o, 34, o, 222, 7, l); talho(d, 34, o, 222, o, 7, B_)
+def d_teia(d, c, l):
+    for k in range(8): d.line([(128, 128), pol(128, 128, 104, k * math.tau / 8 + .2)], fill=B_ if k % 2 else l, width=9)
+    for r in (42, 72, 98): d.line([pol(128, 128, r * (1 if k % 2 else .86), k * math.tau / 16 + .2) for k in range(17)], fill=l, width=7, joint='curve')
+def d_mundo(d, c, l):
+    d.ellipse([44, 44, 212, 212], fill=mix(c, (20, 10, 40), .55) + (255,), outline=l, width=6); talho(d, 14, 168, 242, 88, 22, (8, 2, 6, 255)); talho(d, 14, 168, 242, 88, 9, B_)
+for a in [('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
           ('fuga', 'ff8a2a', d_fuga), ('santuario_malevolente', 'd0202a', d_sant), ('lobos_de_sombra', '8fa0c8', d_lobo), ('ave_do_trovao', 'e8d26a', d_ave), ('mergulho_sombrio', '5a6aa8', d_merg),
           ('colosso_de_sombra', 'c8d0e8', d_colo), ('jardim_das_sombras', '4a5aa0', d_jard), ('punho_divergente', '6fb4ff', d_punho), ('investida', '9ad0ff', d_inv)]: icone(*a)
 

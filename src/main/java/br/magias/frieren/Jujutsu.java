@@ -60,6 +60,11 @@ final class Jujutsu {
 		return DOMINIOS.stream().anyMatch(d -> d.dono == p);
 	}
 
+	/** Fecha o domínio do jogador no próximo tick. */
+	static void fechar(ServerPlayer p) {
+		for (Dominio d : DOMINIOS) if (d.dono == p) d.idade = 100000;
+	}
+
 	static void limpar() {
 		DOMINIOS.clear();
 	}
@@ -72,6 +77,10 @@ final class Jujutsu {
 			case DESMANTELAR -> desmantelar(p, poder);
 			case CLIVAR -> clivar(p, poder);
 			case FUGA -> fuga(p, poder);
+			case ENXURRADA -> enxurrada(p, poder);
+			case GRADE -> grade(p, poder);
+			case TEIA -> teia(p, poder);
+			case MUNDO -> mundo(p, poder);
 			case LOBOS -> lobos(p);
 			case AVE -> invocar(p, Criaturas.AVE, 0, 900, new Vec3(0, 2.5, 0));
 			case COLOSSO -> invocar(p, Criaturas.COLOSSO, 0, 900, frente(p).scale(3));
@@ -94,74 +103,250 @@ final class Jujutsu {
 
 	// ------------------------------------------------------------------ Ilimitado
 
+	/** Gasto por tick enquanto a técnica está sendo segurada. Devolve false quando a energia acaba. */
+	private static boolean gastar(ServerPlayer p, float valor) {
+		if (p.isCreative()) return true;
+		DadosMago d = Anexos.dados(p);
+		if (d.energia() < valor) return false;
+		Anexos.salvar(p, d.comReserva(true, d.energia() - valor));
+		return true;
+	}
+
+	private static boolean segurando(ServerPlayer p, Magia m, int t) {
+		return Conjurador.sessao(p).segurando && t < m.limiteSegurar() && Conjurador.feiticeiro(p) && gastar(p, m == Magia.AZUL ? 0.45f : 0.3f);
+	}
+
+	private static void comecarCarga(ServerPlayer p, Magia m) {
+		Conjurador.sessao(p).carga = m;
+		Rede.efeito(p, Rede.Efeito.SEGURAR, p.position(), p.position(), m.ordinal());
+		Rede.transmitir(p, new Rede.Animar(p.getId(), m.id + "_segurar"));
+	}
+
+	/** Mantém o jogador ocupado enquanto segura e avisa quando uma variante fica pronta. */
+	private static void manterCarga(ServerPlayer p, Magia m, int t) {
+		Conjurador.Sessao s = Conjurador.sessao(p);
+		s.ocupadoAte = s.relogio + 4;
+		s.recargas[m.ordinal()] = s.relogio + m.recarga;
+		for (int n = 1; n <= 2; n++) if (t == m.nivelSegurar(n)) {
+			p.sendOverlayMessage(Component.translatable("magia.magiasfrieren." + m.id + "." + n).withColor(m.cor));
+			Conjurador.som(p, p.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4f, n == 1 ? 0.9f : 0.6f);
+			Conjurador.som(p, p.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.5f, n == 1 ? 1.6f : 1.2f);
+		}
+	}
+
+	private static void acabarCarga(ServerPlayer p, Magia m, int variante) {
+		Conjurador.Sessao s = Conjurador.sessao(p);
+		s.carga = null;
+		s.recargas[m.ordinal()] = s.relogio + m.recarga;
+		s.ocupadoAte = s.relogio + 6;
+		net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new Rede.Recarga(m.ordinal(), m.recarga));
+		Rede.efeito(p, Rede.Efeito.SEGURAR_FIM, p.position(), p.position(), variante);
+	}
+
+	/** Interrompe o que estiver sendo segurado, por morte ou troca de técnica. */
+	static void pararCarga(ServerPlayer p) {
+		Conjurador.Sessao s = Conjurador.sessao(p);
+		s.segurando = false;
+		if (s.carga == null) return;
+		acabarCarga(p, s.carga, 0);
+		Rede.transmitir(p, new Rede.Animar(p.getId(), ""));
+	}
+
+	/**
+	 * Azul. Toque: um ponto de atração parado. Segurando: ele cresce e segue a mira.
+	 * Variante 1, Azul Guiado: o colapso é maior. Variante 2, Azul Máximo: ao soltar, ele atravessa o campo arrastando tudo.
+	 */
 	private static void azul(ServerPlayer p, float poder) {
 		Vec3 olho = p.getEyePosition();
 		Vec3 mira = Conjurador.mira(p, 16);
-		Vec3 c = mira.subtract(p.getLookAngle().scale(Math.min(0.8, olho.distanceTo(mira) * 0.3)));
-		Rede.efeito(p, Rede.Efeito.AZUL, c, c, 50);
-		Conjurador.som(p, c, SoundEvents.CONDUIT_ACTIVATE, 1.6f, 0.6f);
-		Conjurador.som(p, c, SoundEvents.PORTAL_TRIGGER, 0.35f, 1.8f);
+		Vec3[] c = {mira.subtract(p.getLookAngle().scale(Math.min(0.8, olho.distanceTo(mira) * 0.3)))};
+		Rede.efeito(p, Rede.Efeito.AZUL, c[0], c[0], 50);
+		Conjurador.som(p, c[0], SoundEvents.CONDUIT_ACTIVATE, 1.6f, 0.6f);
+		Conjurador.som(p, c[0], SoundEvents.PORTAL_TRIGGER, 0.35f, 1.8f);
+		int[] solto = {-1, 0}; // tick em que soltou e a variante
+		boolean[] carga = {false};
+		Vec3[] rumo = {Vec3.ZERO};
 		Conjurador.agendar(p, 0, t -> {
-			for (LivingEntity e : Conjurador.alvos(p, new AABB(c, c).inflate(10))) {
-				Vec3 rel = c.subtract(e.getBoundingBox().getCenter());
+			boolean segura = solto[0] < 0 && segurando(p, Magia.AZUL, t);
+			if (solto[0] < 0 && segura) {
+				if (t == 6) {
+					carga[0] = true;
+					comecarCarga(p, Magia.AZUL);
+				}
+				if (t >= 6) {
+					manterCarga(p, Magia.AZUL, t);
+					Vec3 alvo = Conjurador.mira(p, 18);
+					alvo = alvo.subtract(p.getLookAngle().scale(Math.min(1.4, p.getEyePosition().distanceTo(alvo) * 0.3)));
+					Vec3 vai = alvo.subtract(c[0]);
+					double passo = Math.min(0.75, vai.length() * 0.16);
+					if (vai.lengthSqr() > 1.0e-4) c[0] = c[0].add(vai.normalize().scale(passo));
+				}
+			} else if (solto[0] < 0) {
+				solto[0] = t;
+				solto[1] = carga[0] ? Magia.AZUL.variante(t) : 0;
+				if (carga[0]) {
+					acabarCarga(p, Magia.AZUL, solto[1]);
+					Rede.transmitir(p, new Rede.Animar(p.getId(), solto[1] == 2 ? "vermelho_disparo" : "azul_fecha"));
+				}
+				rumo[0] = p.getLookAngle();
+				if (solto[1] == 2) Conjurador.som(p, c[0], SoundEvents.WARDEN_SONIC_BOOM, 1.4f, 0.7f);
+			}
+			int v = solto[0] < 0 ? Magia.AZUL.variante(t) : solto[1];
+			double forca = v == 2 ? 1.7 : v == 1 ? 1.3 : 1;
+			int fora = solto[0] < 0 ? 0 : t - solto[0];
+			boolean voando = v == 2 && solto[0] >= 0;
+			if (voando) c[0] = c[0].add(rumo[0].scale(1.15));
+			if (carga[0] || voando) if (t % 2 == 0 || voando) Rede.efeito(p, Rede.Efeito.AZUL_MOVE, c[0], new Vec3(forca, 0, 0), t);
+			double alcance = 10 * (0.75 + forca * 0.25) + (v == 2 ? 2 : 0);
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(c[0], c[0]).inflate(alcance))) {
+				Vec3 rel = c[0].subtract(e.getBoundingBox().getCenter());
 				double d = rel.length();
-				if (d > 10) continue;
-				double puxa = Math.min(d * 0.32, 0.35 + 1.1 * (1 - d / 10));
+				if (d > alcance) continue;
+				double puxa = Math.min(d * 0.32, (0.35 + 1.1 * (1 - d / alcance)) * (voando ? 1.7 : forca));
 				lancar(e, d < 0.6 ? rel.scale(0.4) : rel.scale(puxa / d));
 				e.resetFallDistance();
-				if (t % 10 == 5 && d < 3) Conjurador.ferir(p, e, 3.5f * poder);
+				if (t % 10 == 5 && d < 3 * forca) Conjurador.ferir(p, e, (float) (3.5 * poder * forca));
 			}
-			if (t % 12 == 0) Conjurador.som(p, c, SoundEvents.CONDUIT_ATTACK_TARGET, 0.9f, 0.7f);
-			if (t < 48) return false;
-			for (LivingEntity e : Conjurador.alvos(p, new AABB(c, c).inflate(3.5))) Conjurador.ferir(p, e, 9 * poder);
-			Rede.efeito(p, Rede.Efeito.EXPLOSAO, c, new Vec3(3.2, 0, 0), 0x3FA0FF);
-			Conjurador.som(p, c, SoundEvents.WARDEN_SONIC_BOOM, 0.6f, 1.5f);
+			if (v == 2 && t % 3 == 0) quebrar(p, c[0], 2.6, 12);
+			if (t % 12 == 0) Conjurador.som(p, c[0], SoundEvents.CONDUIT_ATTACK_TARGET, 0.9f, v == 2 ? 0.5f : 0.7f);
+			// O toque simples dura o mesmo de antes; quem segurou fecha logo depois de soltar
+			boolean fim = solto[0] >= 0 && (voando ? fora >= 20 : carga[0] ? fora >= 5 && t >= 48 : t >= 48);
+			if (!fim) return false;
+			double raio = v == 2 ? 7.5 : v == 1 ? 5 : 3.5;
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(c[0], c[0]).inflate(raio))) Conjurador.ferir(p, e, (v == 2 ? 34 : v == 1 ? 18 : 9) * poder);
+			Rede.efeito(p, Rede.Efeito.AZUL_FIM, c[0], c[0], 0);
+			Rede.efeito(p, Rede.Efeito.EXPLOSAO, c[0], new Vec3(raio * 0.92, 0, 0), 0x3FA0FF);
+			if (v == 2) quebrar(p, c[0], 4, 25);
+			Conjurador.som(p, c[0], SoundEvents.WARDEN_SONIC_BOOM, 0.6f + v * 0.4f, 1.5f - v * 0.3f);
 			return true;
 		});
 	}
 
+	/**
+	 * Vermelho. Toque: um disparo. Variante 1, Vermelho Perfurante: atravessa os alvos e explode em sequência.
+	 * Variante 2, Vermelho Máximo: uma onda expulsa tudo em volta e a esfera leva o resto.
+	 */
 	private static void vermelho(ServerPlayer p, float poder) {
+		if (!Conjurador.sessao(p).segurando) {
+			vermelhoSimples(p, poder, 1);
+			return;
+		}
+		comecarCarga(p, Magia.VERMELHO);
+		Conjurador.agendar(p, 0, t -> {
+			if (segurando(p, Magia.VERMELHO, t)) {
+				manterCarga(p, Magia.VERMELHO, t);
+				if (t % 16 == 0) Conjurador.som(p, p.position(), SoundEvents.CONDUIT_AMBIENT_SHORT, 1.2f, 1.2f + t * 0.006f);
+				return false;
+			}
+			int v = Magia.VERMELHO.variante(t);
+			acabarCarga(p, Magia.VERMELHO, v);
+			Rede.transmitir(p, new Rede.Animar(p.getId(), "vermelho_disparo"));
+			if (v == 0) vermelhoSimples(p, poder, 1);
+			else if (v == 1) perfurante(p, poder);
+			else {
+				Vec3 c = p.position().add(0, 1, 0);
+				Rede.efeito(p, Rede.Efeito.VERMELHO_ONDA, c, new Vec3(9, 0, 0), 0);
+				Conjurador.som(p, c, SoundEvents.GENERIC_EXPLODE.value(), 2f, 0.6f);
+				for (LivingEntity e : Conjurador.alvos(p, new AABB(c, c).inflate(9))) {
+					Vec3 rel = e.getBoundingBox().getCenter().subtract(c);
+					if (rel.length() > 9) continue;
+					Conjurador.ferir(p, e, 12 * poder);
+					lancar(e, (rel.lengthSqr() < 0.01 ? p.getLookAngle() : rel.normalize()).scale(2.6).add(0, 0.5, 0));
+				}
+				vermelhoSimples(p, poder * 2.1f, 1.8);
+			}
+			return true;
+		});
+	}
+
+	private static void vermelhoSimples(ServerPlayer p, float poder, double tamanho) {
 		Vec3 de = Conjurador.ponta(p);
 		Vec3 ate = Conjurador.mira(p, 44);
 		int viagem = Math.max(1, (int) (de.distanceTo(ate) / 3.2));
-		Rede.efeito(p, Rede.Efeito.VERMELHO, de, ate, viagem);
-		Conjurador.som(p, de, SoundEvents.BLAZE_SHOOT.value(), 1f, 1.7f);
+		Rede.efeito(p, Rede.Efeito.VERMELHO, de, ate, viagem | (int) (tamanho * 10) << 8);
+		Conjurador.som(p, de, SoundEvents.BLAZE_SHOOT.value(), 1f, tamanho > 1 ? 1.1f : 1.7f);
 		Conjurador.agendar(p, viagem, t -> {
-			Rede.efeito(p, Rede.Efeito.EXPLOSAO, ate, new Vec3(5.5, 0, 0), 0xFF3030);
-			Conjurador.som(p, ate, SoundEvents.GENERIC_EXPLODE.value(), 1.4f, 1.1f);
-			for (LivingEntity e : Conjurador.alvos(p, new AABB(ate, ate).inflate(5.5))) {
-				Vec3 rel = e.getBoundingBox().getCenter().subtract(ate);
-				double d = rel.length();
-				if (d > 5.5) continue;
-				Conjurador.ferir(p, e, (float) (18 * poder * (1 - d * 0.08)));
-				Vec3 fora = d < 0.3 ? p.getLookAngle() : rel.scale(1 / d).add(p.getLookAngle().scale(0.8)).normalize();
-				lancar(e, fora.scale(2.4 - d * 0.18).add(0, 0.45, 0));
-			}
-			quebrar(p, ate, 2.4, 12);
+			estouroVermelho(p, ate, 5.5 * tamanho, 18 * poder);
+			quebrar(p, ate, 2.4 * tamanho, 12);
 			return true;
 		});
 	}
 
-	private static void roxo(ServerPlayer p, float poder) {
+	private static void estouroVermelho(ServerPlayer p, Vec3 c, double raio, float dano) {
+		Rede.efeito(p, Rede.Efeito.EXPLOSAO, c, new Vec3(raio, 0, 0), 0xFF3030);
+		Conjurador.som(p, c, SoundEvents.GENERIC_EXPLODE.value(), 1.4f, raio > 6 ? 0.8f : 1.1f);
+		for (LivingEntity e : Conjurador.alvos(p, new AABB(c, c).inflate(raio))) {
+			Vec3 rel = e.getBoundingBox().getCenter().subtract(c);
+			double d = rel.length();
+			if (d > raio) continue;
+			Conjurador.ferir(p, e, (float) (dano * (1 - 0.44 * d / raio)));
+			Vec3 fora = d < 0.3 ? p.getLookAngle() : rel.scale(1 / d).add(p.getLookAngle().scale(0.8)).normalize();
+			lancar(e, fora.scale(2.4 - d / raio).add(0, 0.45, 0));
+		}
+	}
+
+	private static void perfurante(ServerPlayer p, float poder) {
+		Vec3 de = Conjurador.ponta(p);
 		Vec3 dir = p.getLookAngle();
-		Vec3 de = p.getEyePosition().add(dir.scale(2.6)).add(0, -0.2, 0);
-		Rede.efeito(p, Rede.Efeito.ROXO, de, dir, 44);
-		Conjurador.som(p, de, SoundEvents.WARDEN_SONIC_BOOM, 2f, 0.55f);
+		Vec3 ate = Conjurador.bloqueio(p, de, de.add(dir.scale(44)));
+		double longe = de.distanceTo(ate);
+		int viagem = Math.max(1, (int) (longe / 5));
+		Rede.efeito(p, Rede.Efeito.VERMELHO, de, ate, viagem | 13 << 8);
+		Conjurador.som(p, de, SoundEvents.BLAZE_SHOOT.value(), 1.3f, 1.3f);
+		for (LivingEntity e : Conjurador.noCaminho(p, de, ate, 0.8)) Conjurador.ferir(p, e, 14 * poder);
+		int n = Math.max(1, (int) Math.round(longe / 8));
+		Conjurador.agendar(p, 1, t -> {
+			if (t % 2 != 0) return false;
+			int i = t / 2 + 1;
+			estouroVermelho(p, de.add(dir.scale(longe * i / n)), 4, 13 * poder);
+			return i >= n;
+		});
+	}
+
+	/** Roxo. Segurando, a esfera cresce à frente do corpo: 150% e depois 200%, cada vez maior e mais longe. */
+	private static void roxo(ServerPlayer p, float poder) {
+		if (!Conjurador.sessao(p).segurando) {
+			dispararRoxo(p, poder, 0);
+			return;
+		}
+		comecarCarga(p, Magia.ROXO);
+		Conjurador.agendar(p, 0, t -> {
+			if (segurando(p, Magia.ROXO, t)) {
+				manterCarga(p, Magia.ROXO, t);
+				if (t % 18 == 0) Conjurador.som(p, p.position(), SoundEvents.CONDUIT_AMBIENT_SHORT, 1.5f, 0.6f);
+				return false;
+			}
+			int v = Magia.ROXO.variante(t);
+			acabarCarga(p, Magia.ROXO, v);
+			Rede.transmitir(p, new Rede.Animar(p.getId(), "roxo_disparo"));
+			dispararRoxo(p, poder, v);
+			return true;
+		});
+	}
+
+	private static void dispararRoxo(ServerPlayer p, float poder, int v) {
+		double tamanho = v == 2 ? 2 : v == 1 ? 1.45 : 1;
+		int dura = v == 2 ? 62 : v == 1 ? 52 : 44;
+		float dano = (v == 2 ? 130 : v == 1 ? 90 : 60) * poder;
+		Vec3 dir = p.getLookAngle();
+		Vec3 de = p.getEyePosition().add(dir.scale(1.6 + tamanho)).add(0, -0.2, 0);
+		Rede.efeito(p, Rede.Efeito.ROXO, de, dir.scale(tamanho), dura);
+		Conjurador.som(p, de, SoundEvents.WARDEN_SONIC_BOOM, 2f, 0.55f / (float) Math.sqrt(tamanho));
 		Conjurador.som(p, de, SoundEvents.LIGHTNING_BOLT_IMPACT, 1.4f, 0.6f);
-		if (!Anexos.tem(p, Anexos.VOANDO)) lancar(p, dir.scale(-0.35).add(0, 0.05, 0));
+		if (!Anexos.tem(p, Anexos.VOANDO)) lancar(p, dir.scale(-0.35 * tamanho).add(0, 0.05, 0));
 		Set<LivingEntity> atingidos = new HashSet<>();
 		Conjurador.agendar(p, 0, t -> {
 			Vec3 a = de.add(dir.scale(t * 1.6));
 			Vec3 b = a.add(dir.scale(1.6));
-			for (LivingEntity e : Conjurador.alvos(p, new AABB(a, b).inflate(3.4))) {
-				if (atingidos.contains(e) || e.getBoundingBox().getCenter().distanceTo(b) > 4) continue;
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(a, b).inflate(3.4 * tamanho))) {
+				if (atingidos.contains(e) || e.getBoundingBox().getCenter().distanceTo(b) > 4 * tamanho) continue;
 				atingidos.add(e);
-				Conjurador.ferir(p, e, 60 * poder);
+				Conjurador.ferir(p, e, dano);
 				lancar(e, dir.scale(1.6).add(0, 0.3, 0));
 			}
-			quebrar(p, b, 3, 1200);
+			quebrar(p, b, 3 * tamanho, 1200);
 			if (t % 6 == 0) Conjurador.som(p, b, SoundEvents.LIGHTNING_BOLT_IMPACT, 1f, 0.5f);
-			return t >= 44;
+			return t >= dura;
 		});
 	}
 
@@ -246,6 +431,117 @@ final class Jujutsu {
 		});
 	}
 
+	/** Enxurrada: dois segundos de cortes que acompanham a mira. */
+	private static void enxurrada(ServerPlayer p, float poder) {
+		Conjurador.sessao(p).ocupadoAte = Conjurador.sessao(p).relogio + 44;
+		Conjurador.agendar(p, 0, t -> {
+			if (!Conjurador.feiticeiro(p)) return true;
+			if (t % 2 != 0) return t >= 40;
+			var r = p.getRandom();
+			Vec3 dir = p.getLookAngle().add(r.nextGaussian() * 0.045, r.nextGaussian() * 0.03, r.nextGaussian() * 0.045).normalize();
+			Vec3 de = p.getEyePosition().add(0, -0.3, 0).add(dir.scale(1.2));
+			Vec3 ate = Conjurador.bloqueio(p, de, de.add(dir.scale(24)));
+			Rede.efeito(p, Rede.Efeito.DESMANTELAR, de, ate, r.nextInt());
+			Conjurador.som(p, de, SoundEvents.PLAYER_ATTACK_SWEEP, 0.8f, 1.4f + r.nextFloat() * 0.6f);
+			if (t % 6 == 0) Conjurador.som(p, ate, SoundEvents.TRIDENT_RIPTIDE_1.value(), 0.4f, 1.9f);
+			for (LivingEntity e : Conjurador.noCaminho(p, de, ate, 1.1)) {
+				Conjurador.ferir(p, e, 3.4f * poder);
+				if (t % 4 == 0) Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 2);
+			}
+			quebrar(p, ate, 1.2, 3);
+			return t >= 40;
+		});
+	}
+
+	/** Grade: uma parede de cortes cruzados que avança e fatia tudo no caminho. */
+	private static void grade(ServerPlayer p, float poder) {
+		Vec3 dir = p.getLookAngle();
+		Vec3 de = p.getEyePosition().add(0, 0.2, 0).add(dir.scale(1.5));
+		double longe = Math.max(4, de.distanceTo(Conjurador.bloqueio(p, de, de.add(dir.scale(30)))));
+		Vec3 lado = Math.abs(dir.y) > 0.98 ? frente(p).cross(new Vec3(0, 1, 0)) : dir.cross(new Vec3(0, 1, 0)).normalize();
+		Vec3 cima = lado.cross(dir).normalize();
+		int viagem = Math.max(2, (int) (longe / 1.6));
+		Rede.efeito(p, Rede.Efeito.GRADE, de, de.add(dir.scale(longe)), viagem);
+		Conjurador.som(p, de, SoundEvents.TRIDENT_RIPTIDE_3.value(), 1f, 1.5f);
+		Conjurador.som(p, de, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6f, 0.6f);
+		Set<LivingEntity> atingidos = new HashSet<>();
+		Conjurador.agendar(p, 0, t -> {
+			Vec3 c = de.add(dir.scale(t * 1.6));
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(c, c).inflate(5))) {
+				Vec3 rel = e.getBoundingBox().getCenter().subtract(de);
+				double f = rel.dot(dir);
+				if (atingidos.contains(e) || f < t * 1.6 - 1 || f > t * 1.6 + 1.8 || Math.abs(rel.dot(lado)) > 3.7 || Math.abs(rel.dot(cima)) > 3.7) continue;
+				atingidos.add(e);
+				Conjurador.ferir(p, e, 26 * poder);
+				Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 5);
+				lancar(e, dir.scale(0.5).add(0, 0.15, 0));
+			}
+			quebrar(p, c, 2.6, 6);
+			if (t % 4 == 0) Conjurador.som(p, c, SoundEvents.PLAYER_ATTACK_SWEEP, 1f, 1.6f);
+			return t >= viagem;
+		});
+	}
+
+	/** Teia: a palma toca o chão e o corte se espalha em volta, abrindo o terreno como uma teia. */
+	private static void teia(ServerPlayer p, float poder) {
+		Vec3 c = Conjurador.bloqueio(p, p.position().add(0, 0.3, 0), p.position().add(0, -6, 0));
+		Rede.efeito(p, Rede.Efeito.TEIA, c, new Vec3(10, 0, 0), p.getRandom().nextInt());
+		Conjurador.som(p, c, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.5f, 0.6f);
+		Conjurador.som(p, c, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.8f, 1.5f);
+		Set<LivingEntity> atingidos = new HashSet<>();
+		Conjurador.agendar(p, 0, t -> {
+			double raio = Math.min(10, 1.5 + t * 1.1);
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(c, c).inflate(raio, 4, raio))) {
+				if (e.position().subtract(c).horizontalDistance() > raio) continue;
+				if (atingidos.add(e)) {
+					Conjurador.ferir(p, e, Math.min(50, 16 * poder + e.getMaxHealth() * 0.08f));
+					lancar(e, new Vec3(0, 0.75, 0));
+					Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 4);
+				} else if (t == 16) {
+					Conjurador.ferir(p, e, 10 * poder);
+					Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 3);
+				}
+			}
+			if (t == 8) Conjurador.som(p, c, SoundEvents.GENERIC_EXPLODE.value(), 0.8f, 1.4f);
+			return t >= 16;
+		});
+	}
+
+	/** Corte do Mundo: um único corte que divide o próprio espaço. Nem o Infinito segura. */
+	private static void mundo(ServerPlayer p, float poder) {
+		Vec3 dir = p.getLookAngle();
+		Vec3 de = p.getEyePosition().add(0, -0.25, 0).add(dir.scale(1.4));
+		double g = Math.toRadians(-14);
+		Vec3 plano = Math.abs(dir.y) > 0.98 ? new Vec3(1, 0, 0) : dir.cross(new Vec3(0, 1, 0)).normalize();
+		Vec3 lado = plano.scale(Math.cos(g)).add(plano.cross(dir).normalize().scale(Math.sin(g)));
+		Vec3 normal = lado.cross(dir).normalize();
+		Rede.efeitoPerto(p.level(), de, 128, new Rede.Efeito(Rede.Efeito.MUNDO, p.getId(), de, dir, 0));
+		Conjurador.som(p, de, SoundEvents.TRIDENT_THUNDER.value(), 2f, 0.5f);
+		Conjurador.som(p, de, SoundEvents.PLAYER_ATTACK_SWEEP, 2f, 0.4f);
+		Conjurador.som(p, de, SoundEvents.WARDEN_SONIC_BOOM, 1.4f, 0.5f);
+		Set<LivingEntity> atingidos = new HashSet<>();
+		Conjurador.agendar(p, 0, t -> {
+			double a = t * 8, b = a + 8;
+			Vec3 m = de.add(dir.scale(a + 4));
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(m, m).inflate(4 + b * 0.35 + 6))) {
+				Vec3 rel = e.getBoundingBox().getCenter().subtract(de);
+				double f = rel.dot(dir);
+				// O corte abre como um leque: mais largo quanto mais longe
+				if (atingidos.contains(e) || f < a - 1 || f > b + 1 || Math.abs(rel.dot(lado)) > 3 + f * 0.4 || Math.abs(rel.dot(normal)) > 0.9 + e.getBbHeight() * 0.6) continue;
+				atingidos.add(e);
+				Conjurador.atravessaInfinito = true;
+				try {
+					Conjurador.ferir(p, e, 110 * poder);
+				} finally {
+					Conjurador.atravessaInfinito = false;
+				}
+				Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight() * 1.4, 0, 0), 6);
+			}
+			for (double x = -2 - a * 0.3; x <= 2 + a * 0.3; x += 2.4) quebrar(p, m.add(lado.scale(x)), 1.3, 50);
+			return t >= 7;
+		});
+	}
+
 	private static LivingEntity perto(ServerPlayer p, double alcance) {
 		Vec3 olho = p.getEyePosition();
 		return Conjurador.noCaminho(p, olho, Conjurador.bloqueio(p, olho, olho.add(p.getLookAngle().scale(alcance))), 0.6).stream()
@@ -306,6 +602,13 @@ final class Jujutsu {
 
 	private static void recolherTipo(ServerPlayer p, EntityType<Shikigami> tipo) {
 		for (var e : p.level().getEntities(p, p.getBoundingBox().inflate(64), e -> e instanceof Shikigami s && s.dono() == p && s.getType() == tipo)) ((Shikigami) e).recolher();
+	}
+
+	/** As sombras voltam para o chão quando a técnica é removida. */
+	static void recolherTodos(ServerPlayer p) {
+		recolherTipo(p, Criaturas.LOBO);
+		recolherTipo(p, Criaturas.AVE);
+		recolherTipo(p, Criaturas.COLOSSO);
 	}
 
 	private static void lobos(ServerPlayer p) {

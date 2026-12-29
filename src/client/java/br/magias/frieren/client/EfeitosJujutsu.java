@@ -99,24 +99,6 @@ final class EfeitosJujutsu {
 		}
 	}
 
-	/** Corte: uma linha finíssima que rasga o ar, com borda escura e brilho. */
-	static void lamina(Pincel p, Vec3 c, Vec3 dir, double comp, float t, float dura, int cor, boolean escura) {
-		if (t < 0 || t > dura) return;
-		double abre = Pincel.suave(t / (dura * 0.25f));
-		float a = some(t, dura * 0.35f, dura);
-		Vec3 m = dir.scale(comp * 0.5 * abre);
-		double l = 0.075 * a + 0.01;
-		if (escura) {
-			p.barra(c.subtract(m), c, 0.001, l * 1.9, 0x120004, 0, a * 0.9f);
-			p.barra(c, c.add(m), l * 1.9, 0.001, 0x120004, a * 0.9f, 0);
-		} else {
-			p.fita(c.subtract(m), c, 0.02, l * 3.2, cor, 0, a * 0.8f);
-			p.fita(c, c.add(m), l * 3.2, 0.02, cor, a * 0.8f, 0);
-			p.barra(c.subtract(m), c, 0.001, l * 0.55, BRANCO, a, a);
-			p.barra(c, c.add(m), l * 0.55, 0.001, BRANCO, a, a);
-		}
-	}
-
 	// ------------------------------------------------------------------ preparo
 
 	static final class Preparo extends Efeito {
@@ -133,6 +115,10 @@ final class EfeitosJujutsu {
 		void tick(ClientLevel n) {
 			Entity e = entidade(dono);
 			if (e == null) return;
+			if (m == Magia.MUNDO) {
+				Tremor.vinheta(0x140002, 0.55f * Math.min(1, idade / 20f));
+				if (idade > 16) Tremor.bater(e.position(), 0.07, 20);
+			}
 			if (m == Magia.ROXO && idade > 20) Tremor.bater(e.position(), 0.05, 20);
 			var r = n.getRandom();
 			if (idade % 2 == 0) {
@@ -142,9 +128,16 @@ final class EfeitosJujutsu {
 		}
 
 		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			Entity e = entidade(dono);
+			if (e != null && m == Magia.MUNDO) Cortes.anuncio(p, e.getPosition(pt), t, m.preparo, Cortes.Camada.MIOLO);
+		}
+
+		@Override
 		void sombra(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
 			if (e == null) return;
+			if (m == Magia.MUNDO) p.disco(e.getPosition(pt).add(0, 0.03, 0), X, Z, 4.5 * Pincel.suave(t / m.preparo) * some(t, m.preparo, vida), 0x0A0002, 0.85f, 0);
 			if (m.estilo == Magia.SOMBRAS) {
 				double r = 1.9 * Pincel.suave(t / m.preparo) * some(t, m.preparo, vida);
 				Vec3 pes = e.getPosition(pt);
@@ -184,6 +177,14 @@ final class EfeitosJujutsu {
 						Random g = new Random((long) t * 31L);
 						for (int i = 0; i < 4; i++) faisca(p, az, ve, g, 0.035, 0xC27BFF, a, false);
 						orbe(p, meio, 0.55 * (1 - junta), 0x9A3DFF, 0xE6C8FF, a, t * 1.5f, 6, 2.4);
+					}
+				}
+				case MUNDO -> {
+					Cortes.anuncio(p, pes, t, m.preparo, Cortes.Camada.LUZ);
+					for (int i = 0; i < 14; i++) {
+						double g = i * Math.TAU / 14 - t * 0.06, h = 1.2 + 1.3 * Math.abs(Math.sin(i * 1.7 + t * 0.35));
+						Vec3 b0 = pes.add(Math.cos(g) * 0.55, 0.05, Math.sin(g) * 0.55);
+						p.fita(b0, b0.add(Math.cos(g) * 0.2, h * (0.4 + q), Math.sin(g) * 0.2), 0.2, 0.01, i % 3 == 0 ? 0xFFD8D0 : 0xD0102A, a * 0.6f, 0);
 					}
 				}
 				case VERMELHO -> orbe(p, olho.add(olhar.scale(fp ? 1.6 : 1.15)).add(lado.scale(0.3)).add(0, -0.25, 0), 0.1 + 0.16 * q, 0xFF2A2A, 0xFFB8A0, a, -t * 1.6f, 6, 3.2 * (1 - q));
@@ -288,41 +289,216 @@ final class EfeitosJujutsu {
 	// ------------------------------------------------------------------ Ilimitado
 
 	static final class Azul extends Efeito {
-		final Vec3 c;
+		final int dono;
+		Vec3 c;
+		Vec3 antes;
+		Vec3 alvo;
+		double forca = 1;
+		double forcaAntes = 1;
+		double forcaAlvo = 1;
+		int visto;
+		boolean guiado;
+		int fim = -1;
 
-		Azul(Vec3 c, int vida) {
-			super(vida);
-			this.c = c;
+		Azul(int dono, Vec3 c) {
+			super(400);
+			this.dono = dono;
+			this.c = this.antes = this.alvo = c;
+		}
+
+		void mover(Vec3 onde, double f) {
+			alvo = onde;
+			forcaAlvo = f;
+			guiado = true;
+			visto = idade;
+		}
+
+		void acabar() {
+			if (fim < 0) fim = idade;
+		}
+
+		@Override
+		boolean acabou() {
+			// Sem notícias do servidor, some sozinho
+			return fim >= 0 && idade > fim + 4 || idade >= vida || (guiado ? idade - visto > 60 : idade > 60);
 		}
 
 		@Override
 		void tick(ClientLevel n) {
-			Tremor.bater(c, 0.07, 18);
+			antes = c;
+			forcaAntes = forca;
+			c = c.lerp(alvo, 0.55);
+			forca += (forcaAlvo - forca) * 0.18;
+			Tremor.bater(c, 0.06 + 0.03 * (forca - 1), 18);
 			var r = n.getRandom();
-			for (int i = 0; i < 5; i++) {
+			for (int i = 0; i < 5 * forca; i++) {
 				Vec3 d = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize();
-				Vec3 q = c.add(d.scale(3 + r.nextDouble() * 4));
+				Vec3 q = c.add(d.scale((3 + r.nextDouble() * 4) * forca));
 				n.addParticle(ParticleTypes.END_ROD, q.x, q.y, q.z, -d.x * 0.42, -d.y * 0.42, -d.z * 0.42);
 			}
-			if (idade % 3 == 0) detritos(n, c, 5, 5);
+			if (idade % 3 == 0 || forca > 1.5) detritos(n, c, 5 * forca, (int) (5 * forca));
 		}
 
 		@Override
 		void sombra(Pincel p, float t, float pt) {
-			p.brilho(c, 2.6 * Pincel.suave(t / 6), 0x020A24, 0.75f * some(t, vida - 5, vida));
+			Vec3 o = antes.lerp(c, pt);
+			float a = fim < 0 ? 1 : some(t, fim, fim + 4);
+			p.brilho(o, 2.6 * forca * Pincel.suave(t / 6), 0x020A24, 0.75f * a);
 		}
 
 		@Override
 		void luz(Pincel p, float t, float pt) {
-			float nasce = Pincel.suave(t / 7);
-			float a = some(t, vida - 4, vida);
-			double r = (0.75 + 0.06 * Math.sin(t * 0.9)) * nasce * (t > vida - 6 ? 1 + (t - vida + 6) * 0.08 : 1);
-			orbe(p, c, r, 0x1F7BFF, 0x9FD4FF, a, t * 1.4f, 12, 4.2);
+			Vec3 o = antes.lerp(c, pt);
+			double f = forcaAntes + (forca - forcaAntes) * pt;
+			float a = fim < 0 ? 1 : some(t, fim, fim + 4);
+			double r = (0.75 + 0.06 * Math.sin(t * 0.9)) * f * Pincel.suave(t / 7) * (fim >= 0 ? Math.max(0.2, 1 - (t - fim) * 0.3) : 1);
+			orbe(p, o, r, 0x1F7BFF, 0x9FD4FF, a, t * 1.4f, f > 1.5 ? 18 : 12, 4.2);
 			for (int k = 0; k < 3; k++) {
-				double f = 1 - ((t * 0.055 + k / 3.0) % 1);
+				double g = 1 - ((t * 0.055 + k / 3.0) % 1);
 				Vec3[] b = Pincel.base(new Vec3(Math.sin(k * 2 + t * 0.03), 1, Math.cos(k * 2 + t * 0.03)).normalize());
-				p.anel(c, b[0], b[1], 5.5 * f, 5.5 * f + 0.3, 0x5FB0FF, a * 0.5f * (float) (1 - f), 0, 0, Math.TAU);
+				p.anel(o, b[0], b[1], 5.5 * f * g, 5.5 * f * g + 0.3, 0x5FB0FF, a * 0.5f * (float) (1 - g), 0, 0, Math.TAU);
 			}
+			// Azul Máximo: o espaço em volta estala e a esfera deixa um rasto
+			if (f > 1.45) {
+				float q = a * (float) Math.min(1, (f - 1.45) * 5);
+				Random g = new Random((long) t * 37L);
+				for (int i = 0; i < 7; i++) {
+					Vec3 d = aleatorio(g);
+					faisca(p, o.add(d.scale(r)), o.add(aleatorio(g).add(d).normalize().scale(r * (1.9 + g.nextDouble()))), g, 0.045, i % 2 == 0 ? 0xBFE4FF : 0x4F9BFF, q, false);
+				}
+				Vec3 anda = c.subtract(antes);
+				if (anda.lengthSqr() > 0.15) p.fita(o.subtract(anda.normalize().scale(7)), o, 0.2, r * 1.5, 0x1F6BFF, 0, q * 0.7f);
+			}
+		}
+
+		Vec3 lugar(float pt) {
+			return antes.lerp(c, pt);
+		}
+	}
+
+	/** Técnica do Ilimitado sendo segurada: a esfera cresce na mão e pulsa quando uma variante fica pronta. */
+	static final class Segurar extends Efeito {
+		final int dono;
+		final Magia m;
+		int fim = -1;
+
+		Segurar(int dono, Magia m) {
+			super(260);
+			this.dono = dono;
+			this.m = m;
+		}
+
+		/** Ticks segurando, na mesma conta do servidor. */
+		float carga(float t) {
+			return m == Magia.AZUL ? t + 6 : t;
+		}
+
+		void acabar() {
+			if (fim < 0) fim = idade;
+		}
+
+		@Override
+		boolean acabou() {
+			Entity e = entidade(dono);
+			return fim >= 0 && idade > fim + 4 || idade >= vida || e == null || !e.isAlive();
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			Entity e = entidade(dono);
+			if (e == null || fim >= 0) return;
+			int g = (int) carga(idade);
+			for (int k = 1; k <= 2; k++) if (g == m.nivelSegurar(k)) {
+				Tremor.bater(e.position(), 0.25 * k, 12);
+				Tremor.clarear(e.position(), m.cor, 0.16f * k, 8);
+			}
+			if (m.variante(g) == 2) Tremor.bater(e.position(), 0.075, 12);
+			if (m != Magia.AZUL && idade % 4 == 0) detritos(n, e.position(), 2.2, 3 + 3 * m.variante(g));
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			Entity e = entidade(dono);
+			if (e == null) return;
+			float a = (fim < 0 ? 1 : some(t, fim, fim + 3)) * Pincel.suave((t + 2) / 4);
+			Vec3 pes = e.getPosition(pt), olho = e.getEyePosition(pt), olhar = e.getViewVector(pt);
+			Vec3 lado = olhar.cross(new Vec3(0, 1, 0));
+			lado = lado.lengthSqr() < 1.0e-4 ? X : lado.normalize();
+			boolean fp = primeiraPessoa(e);
+			float g = carga(t);
+			int v = m.variante((int) g);
+			float cheio = Math.clamp(g / m.nivelSegurar(2), 0f, 1f);
+			float pulso = 0;
+			for (int k = 1; k <= 2; k++) {
+				float s = g - m.nivelSegurar(k);
+				if (s < 0 || s > 14) continue;
+				pulso = Math.max(pulso, some(s, 0, 8));
+				double r = Pincel.suave(s / 13) * (1.6 + k);
+				p.anel(pes.add(0, 0.1, 0), X, Z, r, r + 0.45, m.cor, a * some(s, 2, 14), 0, 0, Math.TAU);
+			}
+			switch (m) {
+				case AZUL -> {
+					// Fios de atração ligam os dedos à esfera
+					Azul z = Visual.azul(dono);
+					Vec3 mao = olho.add(olhar.scale(fp ? 0.9 : 0.75)).add(lado.scale(0.3)).add(0, -0.3, 0);
+					p.brilho(mao, 0.3 + 0.12 * v, 0x3F9BFF, a * 0.8f);
+					p.brilho(mao, 0.1, BRANCO, a);
+					if (z == null) return;
+					Vec3 o = z.lugar(pt);
+					Vec3[] b = Pincel.base(o.subtract(mao).normalize());
+					for (int k = 0; k < 3; k++) {
+						Vec3 ant = mao;
+						for (int i = 1; i <= 12; i++) {
+							double f = i / 12.0, w = Math.sin(f * Math.PI) * 0.22;
+							Vec3 q = Pincel.ponto(mao.lerp(o, f), b[0], b[1], w, k * 2.1 + f * 7 - t * 0.5);
+							p.fita(ant, q, 0.03, 0.03, 0x7FC4FF, a * 0.35f, a * 0.35f);
+							ant = q;
+						}
+					}
+				}
+				case VERMELHO -> {
+					Vec3 o = olho.add(olhar.scale(fp ? 1.7 : 1.2)).add(lado.scale(0.3)).add(0, -0.25, 0);
+					double r = 0.24 + 0.26 * cheio + 0.12 * pulso;
+					orbe(p, o, fp ? r * 0.7 : r, 0xFF2020, 0xFFB8A0, a, -t * (1.6f + cheio), 7 + 4 * v, 2.6);
+					Random h = new Random((long) t * 13L);
+					for (int i = 0; i < 2 + 3 * v; i++) faisca(p, o, o.add(aleatorio(h).scale(r * 2.6)), h, 0.025, 0xFF6A50, a, false);
+					// O ar é empurrado para fora do corpo
+					for (int k = 0; k < 2; k++) {
+						double f = (t * 0.07 + k * 0.5) % 1;
+						p.anel(pes.add(0, 0.08, 0), X, Z, 0.5 + f * (1.5 + v), 0.62 + f * (1.5 + v), 0xFF3A2A, a * 0.7f * (float) (1 - f), 0, 0, Math.TAU);
+					}
+				}
+				default -> {
+					double r = 0.55 + 0.85 * cheio + 0.2 * pulso;
+					Vec3 o = olho.add(olhar.scale(2.1 + r)).add(0, -0.15, 0);
+					float b = fp ? a * 0.75f : a;
+					orbe(p, o, r, 0x8A2BFF, 0xE9CCFF, b, t * 1.8f, 9 + 3 * v, 1.8);
+					Random h = new Random((long) t * 53L);
+					for (int i = 0; i < 3 + 3 * v; i++) {
+						Vec3 d = aleatorio(h);
+						faisca(p, o.add(d.scale(r * 0.8)), o.add(aleatorio(h).add(d).normalize().scale(r * (1.7 + h.nextDouble()))), h, 0.035, i % 2 == 0 ? 0x5FA0FF : 0xFF5A6A, b, false);
+					}
+					// Azul de um lado e Vermelho do outro continuam alimentando a esfera
+					for (int s = -1; s <= 1; s += 2) {
+						Vec3 de = o.add(lado.scale(s * (1.6 + r))), ant = de;
+						for (int i = 1; i <= 10; i++) {
+							double f = i / 10.0;
+							Vec3 q = de.lerp(o, f).add(0, Math.sin(f * 6 + t * 0.6) * 0.22 * (1 - f), 0);
+							p.fita(ant, q, 0.1 * f, 0.1 * f + 0.01, s < 0 ? 0x2F8CFF : 0xFF2A2A, b * (float) f * 0.8f, b * (float) f * 0.8f);
+							ant = q;
+						}
+					}
+				}
+			}
+		}
+
+		@Override
+		void sombra(Pincel p, float t, float pt) {
+			Entity e = entidade(dono);
+			if (e == null || m != Magia.ROXO) return;
+			float cheio = Math.clamp(t / m.nivelSegurar(2), 0f, 1f);
+			double r = 0.55 + 0.85 * cheio;
+			p.brilho(e.getEyePosition(pt).add(e.getViewVector(pt).scale(2.1 + r)).add(0, -0.15, 0), r * 2.6, 0x12002A, 0.7f * (fim < 0 ? 1 : some(t, fim, fim + 3)));
 		}
 	}
 
@@ -330,13 +506,15 @@ final class EfeitosJujutsu {
 		final Vec3 de;
 		final Vec3 ate;
 		final int viagem;
+		final double tam;
 
-		Vermelho(Vec3 de, Vec3 ate, int viagem) {
-			super(viagem + 5);
+		Vermelho(Vec3 de, Vec3 ate, int extra) {
+			super((extra & 255) + 7);
 			this.de = de;
 			this.ate = ate;
-			this.viagem = viagem;
-			Tremor.bater(de, 0.35, 10);
+			this.viagem = Math.max(1, extra & 255);
+			this.tam = extra >> 8 == 0 ? 1 : (extra >> 8) / 10.0;
+			Tremor.bater(de, 0.35 * tam, 10);
 		}
 
 		@Override
@@ -344,16 +522,77 @@ final class EfeitosJujutsu {
 			double f = Math.min(1, t / viagem);
 			Vec3 c = de.lerp(ate, f);
 			float a = some(t, viagem, vida);
-			Vec3 cauda = de.lerp(ate, Math.max(0, f - 6 / Math.max(6, de.distanceTo(ate))));
-			p.fita(cauda, c, 0.02, 0.5, 0xFF1A1A, 0, a * 0.7f);
-			p.fita(cauda, c, 0.01, 0.16, 0xFFD0C0, 0, a);
-			if (f < 1) orbe(p, c, 0.3, 0xFF2020, 0xFFB8A0, a, -t * 2.4f, 7, 1.6);
+			double cauda = tam > 1.2 ? 14 : 6;
+			Vec3 r0 = de.lerp(ate, Math.max(0, f - cauda / Math.max(cauda, de.distanceTo(ate))));
+			p.fita(r0, c, 0.02, 0.5 * tam, 0xFF1A1A, 0, a * 0.7f);
+			p.fita(r0, c, 0.01, 0.16 * tam, 0xFFD0C0, 0, a);
+			if (f < 1) orbe(p, c, 0.3 * tam, 0xFF2020, 0xFFB8A0, a, -t * 2.4f, 7, 1.6);
 			Vec3 dir = ate.subtract(de).normalize();
 			Vec3[] b = Pincel.base(dir);
-			for (int k = 0; k < 3; k++) {
-				double r = 0.3 + Pincel.suave((t - k) / 6) * (1.5 - k * 0.35);
-				if (t > k) p.anel(de.add(dir.scale(k * 0.8)), b[0], b[1], r, r + 0.25, 0xFF5040, some(t - k, 0, 7), 0, 0, Math.TAU);
+			for (int k = 0; k < (tam > 1.2 ? 6 : 3); k++) {
+				double r = 0.3 + Pincel.suave((t - k * 0.6f) / 6) * (1.5 * tam - k * 0.25);
+				if (t > k * 0.6f && r > 0) p.anel(de.add(dir.scale(k * (tam > 1.2 ? 2.2 : 0.8))), b[0], b[1], r, r + 0.25, 0xFF5040, some(t - k * 0.6f, 0, 7), 0, 0, Math.TAU);
 			}
+		}
+	}
+
+	/** Vermelho Máximo: a repulsão sai do corpo em todas as direções. */
+	static final class Onda extends Efeito {
+		final Vec3 c;
+		final double raio;
+
+		Onda(Vec3 c, double raio) {
+			super(18);
+			this.c = c;
+			this.raio = raio;
+			Tremor.bater(c, 0.9, 30);
+			Tremor.clarear(c, 0xFF5A40, 0.5f, 22);
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			if (idade < 7) detritos(n, c, raio * (idade + 1) / 7.0, 26);
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			double e = Pincel.suave(t / 11) * raio;
+			float a = some(t, 3, vida);
+			Vec3[] cam = Pincel.base(c.subtract(p.cam).normalize());
+			p.anel(c, cam[0], cam[1], e * 0.9, e, 0xFFB0A0, 0, a, 0, Math.TAU);
+			p.anel(c, cam[0], cam[1], e, e * 1.12, 0xFF2A20, a, 0, 0, Math.TAU);
+			p.anel(c.add(0, -0.9, 0), X, Z, e, e + 1.2, 0xFF3A2A, a, 0, 0, Math.TAU);
+			for (int k = 1; k < 4; k++) {
+				double h = k * 0.32;
+				p.anel(c.add(0, Math.sin(h) * e, 0), X, Z, Math.cos(h) * e, Math.cos(h) * e + 0.25, 0xFF6A50, a * 0.6f, 0, 0, Math.TAU);
+			}
+			Random r = new Random(3);
+			for (int i = 0; i < 40; i++) {
+				Vec3 d = aleatorio(r);
+				if (d.y < -0.2) continue;
+				p.fita(c.add(d.scale(e * 0.55)), c.add(d.scale(e * (0.95 + r.nextDouble() * 0.2))), 0.02, 0.12, i % 3 == 0 ? 0xFFE0D8 : 0xFF3020, 0, a);
+			}
+		}
+	}
+
+	/** Decolagem do Ilimitado: o espaço ondula sob os pés, sem vento nem círculo mágico. */
+	static final class Subida extends Efeito {
+		final Vec3 c;
+
+		Subida(Vec3 c) {
+			super(22);
+			this.c = c;
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			for (int k = 0; k < 4; k++) {
+				float s = t - k * 2.2f;
+				if (s < 0) continue;
+				double r = Pincel.suave(s / 14) * (2.4 - k * 0.4);
+				p.anel(c.add(0, 0.06 + k * 0.3, 0), X, Z, r, r + 0.09, 0xDDF1FF, some(s, 1, 14), some(s, 1, 14) * 0.2f, 0, Math.TAU);
+			}
+			p.brilho(c.add(0, 0.3, 0), 1.1, 0x4F9BFF, some(t, 0, 12) * 0.6f);
 		}
 	}
 
@@ -408,10 +647,12 @@ final class EfeitosJujutsu {
 	static final class Roxo extends Efeito {
 		final Vec3 de;
 		final Vec3 dir;
+		final double tam;
 
 		Roxo(Vec3 de, Vec3 dir, int vida) {
 			super(vida + 6);
 			this.de = de;
+			this.tam = Math.max(1, dir.length());
 			this.dir = dir.normalize();
 			Tremor.bater(de, 1, 24);
 			Tremor.clarear(de, 0xD9B8FF, 0.7f, 26);
@@ -425,7 +666,7 @@ final class EfeitosJujutsu {
 		void tick(ClientLevel n) {
 			Vec3 c = em(idade);
 			Tremor.bater(c, 0.16, 22);
-			detritos(n, c, 2.4, 14);
+			detritos(n, c, 2.4 * tam, (int) (14 * tam));
 			var r = n.getRandom();
 			for (int i = 0; i < 4; i++) n.addParticle(ParticleTypes.REVERSE_PORTAL, c.x + r.nextGaussian() * 1.6, c.y + r.nextGaussian() * 1.6, c.z + r.nextGaussian() * 1.6, 0, 0, 0);
 		}
@@ -434,8 +675,8 @@ final class EfeitosJujutsu {
 		void sombra(Pincel p, float t, float pt) {
 			Vec3 c = em(t);
 			float a = some(t, vida - 6, vida);
-			p.brilho(c, 4.4, 0x12002A, a * 0.8f);
-			p.fita(em(Math.max(0, t - 9)), c, 0.4, 2.6, 0x12002A, 0, a * 0.6f);
+			p.brilho(c, 4.4 * tam, 0x12002A, a * 0.8f);
+			p.fita(em(Math.max(0, t - 9)), c, 0.4, 2.6 * tam, 0x12002A, 0, a * 0.6f);
 		}
 
 		@Override
@@ -443,18 +684,18 @@ final class EfeitosJujutsu {
 			Vec3 c = em(t);
 			float a = some(t, vida - 6, vida);
 			double cresce = Pincel.suave(t / 4);
-			p.fita(em(Math.max(0, t - 10)), c, 0.2, 2.3, 0x7A1FE0, 0, a * 0.7f);
-			p.fita(em(Math.max(0, t - 7)), c, 0.05, 0.9, 0xE0B8FF, 0, a * 0.8f);
-			orbe(p, c, 1.75 * cresce, 0x8A2BFF, 0xE9CCFF, a, t * 2.2f, 14, 1.1);
+			p.fita(em(Math.max(0, t - 10)), c, 0.2, 2.3 * tam, 0x7A1FE0, 0, a * 0.7f);
+			p.fita(em(Math.max(0, t - 7)), c, 0.05, 0.9 * tam, 0xE0B8FF, 0, a * 0.8f);
+			orbe(p, c, 1.75 * tam * cresce, 0x8A2BFF, 0xE9CCFF, a, t * 2.2f, 14, 1.1);
 			Random r = new Random((long) t * 53L);
-			for (int i = 0; i < 9; i++) {
+			for (int i = 0; i < 9 * tam; i++) {
 				Vec3 d = aleatorio(r);
-				faisca(p, c.add(d.scale(1.3)), c.add(aleatorio(r).add(d).normalize().scale(2.6 + r.nextDouble() * 1.6)), r, 0.05, i % 2 == 0 ? 0xD79CFF : 0xFF7AC8, a, false);
+				faisca(p, c.add(d.scale(1.3 * tam)), c.add(aleatorio(r).add(d).normalize().scale((2.6 + r.nextDouble() * 1.6) * tam)), r, 0.05, i % 2 == 0 ? 0xD79CFF : 0xFF7AC8, a, false);
 			}
 			Vec3[] b = Pincel.base(dir);
 			for (int k = 0; k < 3; k++) {
 				double f = ((t * 0.12 + k / 3.0) % 1);
-				p.anel(c.subtract(dir.scale(f * 5)), b[0], b[1], 2 + f * 1.8, 2.3 + f * 1.8, 0xB06BFF, a * (float) (1 - f) * 0.6f, 0, 0, Math.TAU);
+				p.anel(c.subtract(dir.scale(f * 5)), b[0], b[1], (2 + f * 1.8) * tam, (2.3 + f * 1.8) * tam, 0xB06BFF, a * (float) (1 - f) * 0.6f, 0, 0, Math.TAU);
 			}
 		}
 	}
@@ -486,91 +727,7 @@ final class EfeitosJujutsu {
 
 	// ------------------------------------------------------------------ Santuário
 
-	static final class Desmantelar extends Efeito {
-		final Vec3 de;
-		final Vec3 ate;
-		final Vec3 corte;
-		final double comp;
-
-		Desmantelar(Vec3 de, Vec3 ate, int semente) {
-			super(11);
-			this.de = de;
-			this.ate = ate;
-			Vec3 d = ate.subtract(de);
-			comp = d.length();
-			Vec3[] b = Pincel.base(d.normalize());
-			double g = new Random(semente).nextDouble() * Math.PI;
-			corte = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
-			Tremor.bater(ate, 0.2, 14);
-		}
-
-		private void desenhar(Pincel p, float t, boolean escura) {
-			// Uma parede de cortes que corre até o alvo
-			int n = Math.clamp((int) (comp / 2.2), 2, 13);
-			for (int i = 0; i < n; i++) {
-				double f = (i + 0.6) / n;
-				lamina(p, de.lerp(ate, f), corte, 2.6 + f * 1.4, t - (float) f * 3.4f, 5.5f, 0xFF5A48, escura);
-			}
-			lamina(p, ate, corte, 5, t - 3.4f, 7, 0xFF3A2A, escura);
-		}
-
-		@Override
-		void tick(ClientLevel n) {
-			if (idade == 3) detritos(n, ate, 1.2, 16);
-		}
-
-		@Override
-		void sombra(Pincel p, float t, float pt) {
-			desenhar(p, t, true);
-		}
-
-		@Override
-		void luz(Pincel p, float t, float pt) {
-			desenhar(p, t, false);
-		}
-	}
-
-	/** Vários cortes cruzados em cima do alvo. */
-	static final class Clivar extends Efeito {
-		final Vec3 c;
-		final double tamanho;
-		final int cortes;
-		final long semente;
-
-		Clivar(Vec3 c, double tamanho, int cortes) {
-			super(8 + cortes);
-			this.c = c;
-			this.tamanho = tamanho;
-			this.cortes = cortes;
-			this.semente = System.nanoTime();
-			if (cortes > 4) Tremor.bater(c, 0.45, 12);
-		}
-
-		private void desenhar(Pincel p, float t, boolean escura) {
-			Random r = new Random(semente);
-			for (int i = 0; i < cortes; i++) {
-				Vec3 d = aleatorio(r);
-				Vec3 o = c.add(aleatorio(r).scale(tamanho * 0.22));
-				lamina(p, o, d, tamanho * (1.2 + r.nextDouble() * 0.9), t - i * 0.8f, 6, 0xFF4030, escura);
-			}
-		}
-
-		@Override
-		void tick(ClientLevel n) {
-			var r = n.getRandom();
-			if (idade < cortes) for (int i = 0; i < 3; i++) n.addParticle(new DustParticleOptions(0x8A0A0A, 1.2f), c.x, c.y, c.z, r.nextGaussian() * 0.3, r.nextGaussian() * 0.3, r.nextGaussian() * 0.3);
-		}
-
-		@Override
-		void sombra(Pincel p, float t, float pt) {
-			desenhar(p, t, true);
-		}
-
-		@Override
-		void luz(Pincel p, float t, float pt) {
-			desenhar(p, t, false);
-		}
-	}
+	// Os cortes ficam em Cortes.java
 
 	// ------------------------------------------------------------------ Sombras
 

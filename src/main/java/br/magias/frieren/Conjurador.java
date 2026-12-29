@@ -57,6 +57,10 @@ public final class Conjurador {
 		int combo;
 		long ultimoSoco;
 		long zonaAte;
+		/** A tecla da técnica continua apertada. */
+		boolean segurando;
+		/** Técnica que está sendo segurada agora. */
+		Magia carga;
 	}
 
 	private static final SoundEvent ESTILHACO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.amethyst_block.break"));
@@ -128,9 +132,33 @@ public final class Conjurador {
 
 	/** Desliga tudo que está ativo no jogador. */
 	static void encerrar(ServerPlayer p) {
+		sessao(p).cenaAte = 0;
+		Anexos.marcar(p, Anexos.CENA, false);
 		if (Anexos.tem(p, Anexos.VOANDO)) voo(p, false);
 		Anexos.marcar(p, Anexos.ESCUDO, false);
 		Anexos.marcar(p, Anexos.INFINITO, false);
+		Jujutsu.pararCarga(p);
+	}
+
+	static boolean podeConjurar(ServerPlayer p) {
+		return sessao(p).relogio >= sessao(p).ocupadoAte;
+	}
+
+	/** Apaga a técnica inata, sem mexer no nível. */
+	static boolean tirarPoder(ServerPlayer p) {
+		if (Anexos.dados(p).estilo() == 0) return false;
+		Sessao s = sessao(p);
+		encerrar(p);
+		Jujutsu.fechar(p);
+		s.tarefas.clear();
+		s.novas.clear();
+		s.segurando = false;
+		s.ocupadoAte = 0;
+		s.zonaAte = 0;
+		Jujutsu.recolherTodos(p);
+		Rede.transmitir(p, new Rede.Animar(p.getId(), ""));
+		Anexos.salvar(p, Anexos.dados(p).comEstilo(0));
+		return true;
 	}
 
 	static void conjurar(ServerPlayer p, CajadoItem cajado) {
@@ -154,7 +182,7 @@ public final class Conjurador {
 		s.recargas[m.ordinal()] = s.relogio + m.recarga;
 		s.ocupadoAte = s.relogio + m.preparo + (m == Magia.CHAMAS ? 44 : 3);
 		if (m.cena()) {
-			if (Anexos.tem(p, Anexos.VOANDO) && m.dominio()) voo(p, false);
+			// Quem voa abre o domínio no ar, parado no lugar: o voo só segura a posição durante a cena
 			s.cenaAte = s.relogio + m.preparo + 12;
 			Anexos.marcar(p, Anexos.CENA, true);
 		}
@@ -238,6 +266,9 @@ public final class Conjurador {
 		});
 		return lista;
 	}
+
+	/** Ligado no Corte do Mundo: nem o Infinito segura. */
+	static boolean atravessaInfinito;
 
 	static boolean ferir(ServerPlayer p, LivingEntity alvo, float dano) {
 		DamageSource fonte = p.level().damageSources().indirectMagic(p, p);
@@ -459,7 +490,7 @@ public final class Conjurador {
 	private static boolean defender(LivingEntity alvo, DamageSource fonte, float dano) {
 		if (!(alvo instanceof ServerPlayer p)) return true;
 		if (Anexos.tem(p, Anexos.CENA) && !fonte.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
-		if (Anexos.tem(p, Anexos.INFINITO) && !Jujutsu.defenderInfinito(p, fonte, dano)) return false;
+		if (!atravessaInfinito && Anexos.tem(p, Anexos.INFINITO) && !Jujutsu.defenderInfinito(p, fonte, dano)) return false;
 		if (!Anexos.tem(p, Anexos.ESCUDO)) return true;
 		boolean jujutsu = feiticeiro(p);
 		Vec3 origem = fonte.getSourcePosition();
@@ -489,6 +520,7 @@ public final class Conjurador {
 
 	static void voo(ServerPlayer p, boolean ligar) {
 		if (ligar == Anexos.tem(p, Anexos.VOANDO)) return;
+		if (Anexos.tem(p, Anexos.CENA) && p.isAlive()) return;
 		if (ligar) {
 			if (p.isSpectator() || p.isPassenger() || !p.isAlive()) return;
 			boolean jujutsu = feiticeiro(p) && Anexos.dados(p).estilo() == Magia.ILIMITADO;
@@ -500,11 +532,12 @@ public final class Conjurador {
 				semReserva(p, jujutsu);
 				return;
 			}
+			Anexos.marcar(p, Anexos.VOO_ILIMITADO, jujutsu);
 			Anexos.marcar(p, Anexos.VOANDO, true);
 			p.getAbilities().mayfly = true;
 			p.getAbilities().flying = true;
 			p.onUpdateAbilities();
-			Rede.efeito(p, Rede.Efeito.DECOLAGEM, p.position(), p.position(), 0);
+			Rede.efeito(p, Rede.Efeito.DECOLAGEM, p.position(), p.position(), jujutsu ? 1 : 0);
 			som(p, p.position(), SoundEvents.BREEZE_WHIRL, 0.6f, 1.3f);
 			return;
 		}
@@ -529,6 +562,7 @@ public final class Conjurador {
 			Anexos.marcar(p, Anexos.ESCUDO, false);
 			Anexos.marcar(p, Anexos.INFINITO, false);
 			Anexos.marcar(p, Anexos.CENA, false);
+			Jujutsu.pararCarga(p);
 			return;
 		}
 		s.tarefas.addAll(s.novas);
@@ -565,7 +599,7 @@ public final class Conjurador {
 		float ganho = 0.6f + d.manaMaxima() * 0.004f;
 		float gasto = 0;
 		if (!p.isCreative()) {
-			if (voando) gasto += p.isSprinting() ? 0.8f : 0.35f;
+			if (voando && !Anexos.tem(p, Anexos.CENA)) gasto += p.isSprinting() ? 0.8f : 0.35f;
 			if (escudo) gasto += 1;
 		}
 		float gastoInfinito = infinito && !p.isCreative() ? 0.7f : 0;

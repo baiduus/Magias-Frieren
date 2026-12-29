@@ -67,7 +67,9 @@ final class Voo {
 			// Parado no ar: sobe e desce de leve
 			alvo = new Vec3(0, Math.sin(p.tickCount * 0.09) * 0.018, 0);
 		}
-		velocidade = velocidade.lerp(alvo, movendo ? 0.13 : 0.10);
+		// O Ilimitado não luta contra o ar: arranca e para mais depressa
+		boolean ilimitado = Anexos.tem(p, Anexos.VOO_ILIMITADO);
+		velocidade = velocidade.lerp(alvo, ilimitado ? (movendo ? 0.2 : 0.19) : movendo ? 0.13 : 0.10);
 		if (p.horizontalCollision) velocidade = new Vec3(velocidade.x * 0.5, velocidade.y, velocidade.z * 0.5);
 		p.setDeltaMovement(velocidade);
 

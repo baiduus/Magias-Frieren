@@ -32,7 +32,13 @@ public enum Magia {
 	JARDIM(3, "jardim_das_sombras", 100, 1100, 61, "dominio_jardim", 0x4A5AA0),
 
 	PUNHO(4, "punho_divergente", 14, 26, 5, "punho_divergente", 0x6FB4FF),
-	INVESTIDA(4, "investida", 28, 90, 2, "investida", 0x9AD0FF);
+	INVESTIDA(4, "investida", 28, 90, 2, "investida", 0x9AD0FF),
+
+	// Novas técnicas entram sempre no fim: a posição na lista fica salva no jogador
+	ENXURRADA(2, "enxurrada", 40, 160, 5, "enxurrada", 0xFF5060),
+	GRADE(2, "grade_de_cortes", 45, 180, 12, "grade_de_cortes", 0xE8303C),
+	TEIA(2, "teia_de_cortes", 42, 170, 11, "teia_de_cortes", 0xC81E2C),
+	MUNDO(2, "corte_do_mundo", 95, 700, 52, "corte_do_mundo", 0xFFE4E0);
 
 	public static final Magia[] TODAS = values();
 	public static final int MAGO = 0, ILIMITADO = 1, SANTUARIO_ESTILO = 2, SOMBRAS = 3, CORPO = 4;
@@ -62,7 +68,8 @@ public enum Magia {
 	/** O que aparece na roda de cada estilo. O corpo a corpo serve a todo feiticeiro. */
 	public static List<Magia> lista(int estilo) {
 		List<Magia> l = new ArrayList<>();
-		for (Magia m : TODAS) if (m.estilo == estilo || estilo > 0 && m.estilo == CORPO) l.add(m);
+		for (Magia m : TODAS) if (m.estilo == estilo) l.add(m);
+		if (estilo > 0) for (Magia m : TODAS) if (m.estilo == CORPO) l.add(m);
 		return l;
 	}
 
@@ -89,6 +96,34 @@ public enum Magia {
 			case SANTUARIO -> 437;
 			default -> 261;
 		};
+	}
+
+	/** Técnicas do Ilimitado que continuam enquanto a tecla está apertada. */
+	public boolean segura() {
+		return this == AZUL || this == VERMELHO || this == ROXO;
+	}
+
+	/** Ticks segurando para chegar à variante 1 ou 2, contados depois do preparo. */
+	public int nivelSegurar(int nivel) {
+		return switch (this) {
+			case AZUL -> nivel == 1 ? 24 : 64;
+			case VERMELHO -> nivel == 1 ? 14 : 44;
+			default -> nivel == 1 ? 24 : 60;
+		};
+	}
+
+	/** Depois disso a técnica sai sozinha. */
+	public int limiteSegurar() {
+		return switch (this) {
+			case AZUL -> 180;
+			case VERMELHO -> 120;
+			default -> 130;
+		};
+	}
+
+	/** Qual variante sai depois de tantos ticks segurando: 0, 1 ou 2. */
+	public int variante(int ticks) {
+		return ticks >= nivelSegurar(2) ? 2 : ticks >= nivelSegurar(1) ? 1 : 0;
 	}
 
 	/** Cenas longas: quem conjura fica parado e protegido até o fim do preparo. */

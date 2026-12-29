@@ -70,11 +70,25 @@ final class Hud {
 		}
 	}
 
+	/** Barra sob a mira enquanto uma técnica é segurada, com uma marca para cada variante. */
+	private static void carga(GuiGraphicsExtractor g, LocalPlayer p, float pt) {
+		EfeitosJujutsu.Segurar s = Visual.segurando(p.getId());
+		if (s == null) return;
+		float t = s.carga(s.idade + pt);
+		int total = s.m.nivelSegurar(2), larg = 64, x = g.guiWidth() / 2 - larg / 2, y = g.guiHeight() / 2 + 14;
+		int v = s.m.variante((int) t);
+		g.fill(x - 1, y - 1, x + larg + 1, y + 4, 0xB0100A20);
+		g.fill(x, y, x + Math.round(larg * Math.clamp(t / total, 0f, 1f)), y + 3, 0xFF000000 | (v == 2 ? 0xFFFFFF : s.m.cor));
+		int marca = x + larg * s.m.nivelSegurar(1) / total;
+		g.fill(marca, y - 1, marca + 1, y + 4, v >= 1 ? 0xFFFFFFFF : 0xA0FFFFFF);
+	}
+
 	/** Faixas de cinema e o nome do domínio, na hora em que ele é dito. */
 	private static void cena(GuiGraphicsExtractor g) {
 		Minecraft mc = Minecraft.getInstance();
 		if (mc.level == null || mc.player == null) return;
 		float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		carga(g, mc.player, pt);
 		int w = g.guiWidth();
 		int h = g.guiHeight();
 		int alto = Math.round(h * 0.14f * Cinematica.faixas(pt));
