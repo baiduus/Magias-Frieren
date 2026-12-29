@@ -26,7 +26,7 @@ tela.magiasfrieren.recarga|Recarga: %s s|Cooldown: %s s
 mensagem.magiasfrieren.sem_mana|Mana insuficiente|Not enough mana
 mensagem.magiasfrieren.precisa_cajado|Segure um cajado para começar a voar|Hold a staff to take off
 mensagem.magiasfrieren.voo_acabou|Sua mana acabou, você está caindo devagar|You ran out of mana and are falling slowly
-mensagem.magiasfrieren.nivel|Nível de mago: %s|Mage level: %s
+mensagem.magiasfrieren.nivel|Nível %s|Level %s
 magia.magiasfrieren.zoltraak|Zoltraak|Zoltraak
 magia.magiasfrieren.zoltraak.desc|Feixe que atravessa todos os inimigos|Beam that pierces every enemy
 magia.magiasfrieren.salva|Salva de Zoltraak|Zoltraak Volley

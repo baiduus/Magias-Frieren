@@ -88,6 +88,8 @@ final class PoseVoo implements IAnimation {
 		}
 		voava = voando;
 		if (peso <= 0 && !voando) return;
+		// No voo o corpo segue a mira de perto; no chão o jogo deixa ele atrasar até 50 graus
+		if (voando) p.yBodyRot = Mth.rotLerp(0.55f, p.yBodyRotO, p.getYRot());
 
 		double y = Math.toRadians(p.getYRot());
 		Vec3 frenteV = new Vec3(-Math.sin(y), 0, Math.cos(y));

@@ -22,7 +22,7 @@
  "mensagem.magiasfrieren.sem_mana": "Mana insuficiente",
  "mensagem.magiasfrieren.precisa_cajado": "Segure um cajado para começar a voar",
  "mensagem.magiasfrieren.voo_acabou": "Sua mana acabou, você está caindo devagar",
- "mensagem.magiasfrieren.nivel": "Nível de mago: %s",
+ "mensagem.magiasfrieren.nivel": "Nível %s",
  "magia.magiasfrieren.zoltraak": "Zoltraak",
  "magia.magiasfrieren.zoltraak.desc": "Feixe que atravessa todos os inimigos",
  "magia.magiasfrieren.salva": "Salva de Zoltraak",

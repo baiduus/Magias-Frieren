@@ -208,22 +208,47 @@ for i in range(150):
     d.polygon([pol(512, 512, r, a), pol(512, 512, 800, a - w), pol(512, 512, 800, a + w)], fill=B_)
 im.resize((256, 256), Image.LANCZOS).save(f'{R}/textures/gui/impacto.png')
 
-def pele(nome, escuro, claro, olho, veio, forca):
-    rnd = random.Random(nome); im = Image.new('RGBA', (128, 128)); px = im.load()
-    for y in range(128):
-        for x in range(128):
-            fio = math.sin(x * 1.7 + math.sin(y * .35) * 2.2) * .5 + .5; t = .22 + fio * .3 + rnd.uniform(-.12, .12) + (.22 if (y % 16) < 4 else 0)
-            c = mix(escuro, claro, max(0, min(1, t)))
-            v = abs(math.sin(x * .21 + math.sin(y * .17) * 2.6))
-            if veio and v < forca: c = mix(c, veio, .8 * (1 - v / forca))
-            px[x, y] = c + (255,)
+def caixas(classe):
+    """Lê do próprio modelo onde cada caixa cai na textura."""
+    import re
+    j = open(os.path.join(os.path.dirname(__file__), '../src/client/java/br/magias/frieren/client/Criatura.java')).read()
+    j = j[j.index(f'class {classe} extends'):]; j = j[:j.index('public void setupAnim')]
+    uv = (0, 0); saida = []
+    for m in re.finditer(r'(?:cubo|texOffs)\((\d+), (\d+)\)|addBox\(([^)]*)\)', j):
+        if m.group(1): uv = (int(m.group(1)), int(m.group(2)))
+        else: saida.append((*uv, *[max(1, math.ceil(float(x.strip().rstrip('f')))) for x in m.group(3).split(',')[-3:]]))
+    return saida
+
+def pele(nome, classe, escuro, claro, olho, veio, tipo):
+    rnd = random.Random(nome); im = Image.new('RGBA', (128, 128), escuro + (255,)); px = im.load()
+    def face(x0, y0, w, h, luz0, luz1, borda):
+        franja = [rnd.random() for _ in range(w)]
+        for y in range(h):
+            for x in range(w):
+                if not (0 <= x0 + x < 128 and 0 <= y0 + y < 128): continue
+                f = (y + .5) / h; t = luz0 + (luz1 - luz0) * f + rnd.uniform(-.05, .05)
+                if tipo == 'pelo':      # mechas: colunas de brilho e comprimento diferentes
+                    t += (franja[x] - .5) * .34 + (.2 if (y + int(franja[x] * 5)) % 5 == 0 else 0)
+                elif tipo == 'pena':    # penas em fileiras, com ponta clara
+                    k = (y + (x // 3 % 2) * 2) % 4; t += (.32 if k == 3 else -.12 if k == 0 else 0) + (-.14 if x % 3 == 2 else 0)
+                else:                   # placas de pedra com frestas
+                    if (y % 7 == 0) or ((x + (y // 7) * 4) % 8 == 0): t -= .38
+                    elif (y % 7 == 1) or ((x + (y // 7) * 4) % 8 == 1): t += .2
+                if borda and w > 3 and h > 3 and (x in (0, w - 1) or y == h - 1): t -= .16
+                c = mix(escuro, claro, max(0, min(1, t)))
+                if veio and rnd.random() < (.05 if tipo == 'pena' else .015) and h > 4: c = mix(c, veio, .85)
+                px[x0 + x, y0 + y] = c + (255,)
+    for u, v, w, h, d in caixas(classe):
+        if u >= 118: continue
+        face(u + d, v, w, d, .85, .7, False); face(u + d + w, v, w, d, .12, .2, False)
+        for x, l in ((u, d), (u + d, w), (u + d + w, d), (u + d * 2 + w, w)): face(x, v + d, l, h, .82, .28, True)
     for y in range(118, 128):
         for x in range(118, 128): px[x, y] = olho + (255,)
     im.save(f'{R}/textures/entity/{nome}.png')
-pele('lobo_claro', hexa('9aa3b8'), hexa('f4f7ff'), hexa('6fd0ff'), None, 0)
-pele('lobo_escuro', hexa('0c0d18'), hexa('343a56'), hexa('ff5a5a'), None, 0)
-pele('ave_do_trovao', hexa('2a1a10'), hexa('a8642c'), hexa('fff6a0'), hexa('ffe066'), .06)
-pele('colosso_de_sombra', hexa('6d7488'), hexa('dfe5f2'), hexa('ffd860'), hexa('20243c'), .07)
+pele('lobo_claro', 'Lobo', hexa('5d6a8c'), hexa('ffffff'), hexa('38b8ff'), None, 'pelo')
+pele('lobo_escuro', 'Lobo', hexa('05060c'), hexa('4a5478'), hexa('ff4040'), None, 'pelo')
+pele('ave_do_trovao', 'Ave', hexa('2c160a'), hexa('d98a3a'), hexa('fff6a0'), hexa('ffe066'), 'pena')
+pele('colosso_de_sombra', 'Colosso', hexa('3a4056'), hexa('eef2fb'), hexa('ffd040'), hexa('6f8cff'), 'placa')
 
 # ------------------------------------------------ painel, casas e roda
 S = 6; p = Image.new('RGBA', (160 * S, 40 * S)); d = ImageDraw.Draw(p)

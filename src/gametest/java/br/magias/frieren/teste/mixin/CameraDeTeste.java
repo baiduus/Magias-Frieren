@@ -23,9 +23,11 @@ public abstract class CameraDeTeste {
 	private void teste$girar(float a, float b, float c, CallbackInfo ci) {
 		var p = Minecraft.getInstance().player;
 		if (!Camera3.ligada || p == null) return;
+		net.minecraft.world.entity.Entity q = p;
+		if (Camera3.foco != null) for (var e : Minecraft.getInstance().level.entitiesForRendering()) if (e.getType() == Camera3.foco) q = e;
 		double y = Math.toRadians(p.getYRot() + Camera3.angulo);
 		Vec3 fora = new Vec3(-Math.sin(y), 0, Math.cos(y)).scale(Camera3.distancia);
-		setPosition(p.getPosition(1).add(fora).add(0, Camera3.altura + 0.35, 0));
+		setPosition(q.getPosition(1).add(fora).add(0, q == p ? Camera3.altura + 0.35 : q.getBbHeight() * 0.7 + 0.4, 0));
 		setRotation(p.getYRot() + Camera3.angulo + 180, 5);
 	}
 }

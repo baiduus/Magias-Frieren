@@ -61,8 +61,14 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(60);
 	}
 
+	private void foco(net.minecraft.world.entity.EntityType<?> t, float angulo, float distancia) {
+		lado(angulo, distancia);
+		c.runOnClient(mc -> Camera3.foco = t);
+	}
+
 	private void lado(float angulo, float distancia) {
 		c.runOnClient(mc -> {
+			Camera3.foco = null;
 			Camera3.ligada = distancia > 0;
 			Camera3.angulo = angulo;
 			Camera3.distancia = distancia;
@@ -376,7 +382,7 @@ public class TesteVisual implements FabricClientGameTest {
 		cmd("kill @e[type=zombie]");
 		cmd("time set 1000");
 		c.waitTicks(30);
-		lado(25, 4);
+		foco(br.magias.frieren.Criaturas.LOBO, 35, 3);
 		c.waitTicks(3);
 		foto("k_lobos_0");
 		c.waitTicks(6);
@@ -387,7 +393,7 @@ public class TesteVisual implements FabricClientGameTest {
 		exigir(vivos(br.magias.frieren.Criaturas.AVE) == 1, "deveria existir uma ave");
 		cmd("kill @e[type=zombie]");
 		cmd("time set 1000");
-		lado(20, 6);
+		foco(br.magias.frieren.Criaturas.AVE, 40, 4);
 		for (int i = 0; i < 3; i++) {
 			c.waitTicks(4);
 			foto("k_ave_" + i);
@@ -399,7 +405,7 @@ public class TesteVisual implements FabricClientGameTest {
 		exigir(vivos(br.magias.frieren.Criaturas.COLOSSO) == 1, "deveria existir um colosso");
 		cmd("time set 1000");
 		cmd("summon iron_golem 0 -60 7 {PersistenceRequired:1b}");
-		lado(50, 9);
+		foco(br.magias.frieren.Criaturas.COLOSSO, 40, 7);
 		for (int i = 0; i < 6; i++) {
 			c.waitTicks(5);
 			foto("k_colosso_" + i);

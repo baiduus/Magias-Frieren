@@ -101,7 +101,8 @@ final class Criatura {
 		static LayerDefinition malha() {
 			MeshDefinition m = new MeshDefinition();
 			PartDefinition corpo = m.getRoot().addOrReplaceChild("corpo", cubo(0, 0).addBox(-4, -4.5f, -9, 8, 9, 9).texOffs(0, 20).addBox(-3, -3.5f, 0, 6, 7, 10)
-					.texOffs(36, 0).addBox(-1, -7, -8, 2, 3, 7).texOffs(36, 12).addBox(-0.5f, -5.5f, 0, 1, 3, 8), PartPose.offset(0, 10, 0));
+					.texOffs(36, 0).addBox(-1, -7, -8, 2, 3, 7).texOffs(36, 12).addBox(-0.5f, -5.5f, 0, 1, 3, 8)
+					.texOffs(0, 74).addBox(-5, -5.5f, -8, 10, 9, 5).texOffs(32, 74).addBox(-3, 3, -8, 6, 3, 5), PartPose.offset(0, 10, 0));
 			PartDefinition cab = corpo.addOrReplaceChild("cabeca", cubo(60, 0).addBox(-3.5f, -4, -6, 7, 7, 6).texOffs(60, 16).addBox(-1.5f, -1, -12, 3, 2.5f, 6)
 					.texOffs(88, 0).addBox(-3.5f, -8, -3, 2, 5, 1).texOffs(88, 8).addBox(1.5f, -8, -3, 2, 5, 1)
 					.texOffs(120, 120).addBox(-3, -2, -6.1f, 1.6f, 0.9f, 0.2f).texOffs(120, 120).addBox(1.4f, -2, -6.1f, 1.6f, 0.9f, 0.2f), PartPose.offset(0, -3, -8));
@@ -132,9 +133,9 @@ final class Criatura {
 			corpo.y = 10 + Mth.cos(a * 2) * 0.7f * v - galope * Math.abs(Mth.sin(a)) * 1.6f + Mth.sin(t * 0.09f) * 0.2f;
 			cabeca.xRot = s.xRot * Mth.DEG_TO_RAD - corpo.xRot * 0.7f + Mth.sin(t * 0.07f) * 0.04f;
 			cabeca.yRot = Math.clamp(s.yRot, -60f, 60f) * Mth.DEG_TO_RAD;
-			rabo.xRot = 0.5f - galope * 0.6f + Mth.sin(a * 2) * 0.12f * v;
+			rabo.xRot = -0.55f + galope * 0.45f + Mth.sin(a * 2) * 0.12f * v;
 			rabo.yRot = Mth.sin(t * 0.13f) * 0.22f;
-			rabo2.xRot = 0.25f + Mth.sin(a * 2 - 0.8f) * 0.2f * v;
+			rabo2.xRot = 0.3f + Mth.sin(a * 2 - 0.8f) * 0.2f * v;
 			rabo2.yRot = Mth.sin(t * 0.13f - 0.9f) * 0.3f;
 			float at = Mth.sin(s.ataque * Mth.PI);
 			boca.xRot = 0.08f + at * 0.75f + Math.max(0, Mth.sin(t * 0.11f)) * 0.06f;

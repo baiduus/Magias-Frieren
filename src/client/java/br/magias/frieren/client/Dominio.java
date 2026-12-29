@@ -71,7 +71,7 @@ final class Dominio extends Efeito {
 				}
 			}
 			default -> {
-				if (aqui) Tremor.vinheta(0x000000, 0.55f);
+				if (aqui) Tremor.vinheta(0x02030A, 0.3f);
 				double a = r.nextDouble() * Math.TAU;
 				double d = Math.sqrt(r.nextDouble()) * raio;
 				for (int i = 0; i < 3; i++) n.addParticle(ParticleTypes.SQUID_INK, c.x + Math.cos(a + i * 2) * d, c.y + 0.1, c.z + Math.sin(a + i * 2) * d, 0, 0.09, 0);
@@ -107,8 +107,8 @@ final class Dominio extends Efeito {
 				chao(p, raio * ab, 0x03040E, 0.94f);
 			}
 			case JARDIM -> {
-				cupula(p, raio * ab, 0x04060E, 0x000000, 0.97f, t);
-				chao(p, raio * ab, 0x000002, 0.97f);
+				cupula(p, raio * ab, 0x070A1C, 0x35488F, 0.97f, t);
+				chao(p, raio * ab, 0x04050E, 0.96f);
 				// Ondas grossas na água de sombra
 				for (int k = 0; k < 14; k++) {
 					double a = k * 2.4;
@@ -210,8 +210,10 @@ final class Dominio extends Efeito {
 		else if (tipo == Magia.JARDIM) {
 			for (int k = 0; k < 5; k++) {
 				double f = (t * 0.012 + k / 5.0) % 1;
-				p.anel(c.add(0, 0.07, 0), X, Z, r * f, r * f + 0.12, 0x3F58B8, 0.5f * (float) (1 - f) * ab, 0, 0, Math.TAU);
+				p.anel(c.add(0, 0.07, 0), X, Z, r * f, r * f + 0.22, 0x5F7CF0, 0.8f * (float) (1 - f) * ab, 0, 0, Math.TAU);
 			}
+			// Névoa de luz rente ao horizonte, para as sombras aparecerem recortadas
+			for (int k = 0; k < 12; k++) p.brilho(esfera(r * 0.88, k * Math.TAU / 12 + t * 0.002, 0.1), 4.2, 0x4A66D8, 0.2f * ab);
 			olhos(p, t, r, ab);
 		} else {
 			p.brilho(c.subtract((frente == null ? Z : frente).scale(6.2)).add(0, 3, 0), 3.4, 0xB00A14, 0.45f * ab);
@@ -229,7 +231,7 @@ final class Dominio extends Efeito {
 			Vec3 q = esfera(r * 0.93, g.nextDouble() * Math.TAU, 0.08 + g.nextDouble() * 0.6);
 			double pisca = Math.max(0, Math.sin(t * 0.05 + g.nextDouble() * 6));
 			Vec3 lado = q.subtract(c).cross(new Vec3(0, 1, 0)).normalize().scale(0.28);
-			for (int s = -1; s <= 1; s += 2) p.fita(q.add(lado.scale(s)).add(0, -0.05, 0), q.add(lado.scale(s * 2.1)).add(0, 0.09, 0), 0.07 * pisca, 0.02 * pisca, 0xC8D6FF, ab, ab);
+			for (int s = -1; s <= 1; s += 2) p.fita(q.add(lado.scale(s)).add(0, -0.05, 0), q.add(lado.scale(s * 2.1)).add(0, 0.09, 0), 0.14 * pisca, 0.03 * pisca, 0xC8D6FF, ab, ab);
 		}
 	}
 
