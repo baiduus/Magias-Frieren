@@ -103,6 +103,11 @@ final class Visual {
 			case Rede.Efeito.GRADE -> ATIVOS.add(new Cortes.Grade(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.TEIA -> ATIVOS.add(new Cortes.Teia(e.de(), e.ate().x, e.extra()));
 			case Rede.Efeito.MUNDO -> ATIVOS.add(new Cortes.Mundo(e.entidade(), e.de(), e.ate(), e.extra() & 4095, (e.extra() >> 12) / 100.0));
+			case Rede.Efeito.PULO -> {
+				boolean ar = (e.extra() & 16) != 0;
+				ATIVOS.add(new Movimento.Pulo(e.de(), e.ate(), e.extra() & 15, ar));
+				Animador.pular(e.entidade(), ar);
+			}
 			case Rede.Efeito.RAJADA -> ATIVOS.add(new Itadori.Rajada(e.entidade()));
 			case Rede.Efeito.CHUTE -> ATIVOS.add(new Itadori.Chute(e.de(), e.ate().x, e.extra()));
 			case Rede.Efeito.SANGUE -> ATIVOS.add(new Itadori.Sangue(e.entidade()));

@@ -42,6 +42,16 @@ public final class Anexos {
 		return (p.getAttachedOrElse(ESTADO, 0) & bit) != 0;
 	}
 
+	/** Técnica despertada, visível para todos: cada um corre do seu jeito. */
+	public static int estilo(Player p) {
+		return p.getAttachedOrElse(ESTADO, 0) >> 8 & 15;
+	}
+
+	static void marcarEstilo(Player p, int estilo) {
+		int atual = p.getAttachedOrElse(ESTADO, 0), novo = atual & 0xFF | estilo << 8;
+		if (novo != atual) p.setAttached(ESTADO, novo);
+	}
+
 	public static void marcar(Player p, int bit, boolean ligado) {
 		int atual = p.getAttachedOrElse(ESTADO, 0);
 		int novo = ligado ? atual | bit : atual & ~bit;

@@ -41,6 +41,7 @@ public class PergaminhoItem extends Item {
 	@Override
 	public void appendHoverText(ItemStack stack, TooltipContext contexto, TooltipDisplay display, Consumer<Component> linhas, TooltipFlag flag) {
 		for (Magia m : Magia.lista(estilo)) linhas.accept(Component.literal("• ").append(m.nome()).withStyle(s -> s.withColor(m.cor)));
+		linhas.accept(Component.translatable("item.magiasfrieren.pergaminho.corpo." + estilo).withStyle(ChatFormatting.GOLD));
 		linhas.accept(Component.translatable("item.magiasfrieren.pergaminho.uso").withStyle(ChatFormatting.GRAY));
 	}
 }

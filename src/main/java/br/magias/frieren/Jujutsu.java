@@ -18,9 +18,6 @@ import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attribute;
-import net.minecraft.world.entity.ai.attributes.AttributeModifier;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.FallingBlockEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.projectile.Projectile;
@@ -936,23 +933,6 @@ final class Jujutsu {
 
 	private static boolean itadori(ServerPlayer p) {
 		return Anexos.dados(p).estilo() == Magia.ITADORI;
-	}
-
-	/** O corpo dele é mais forte que o de qualquer um: corre mais, pula mais alto e aguenta quedas. */
-	static void corpoDoItadori(ServerPlayer p) {
-		boolean tem = itadori(p) && Conjurador.feiticeiro(p);
-		atributo(p, Attributes.MOVEMENT_SPEED, tem, 0.25, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
-		atributo(p, Attributes.JUMP_STRENGTH, tem, 0.14, AttributeModifier.Operation.ADD_VALUE);
-		atributo(p, Attributes.SAFE_FALL_DISTANCE, tem, 9, AttributeModifier.Operation.ADD_VALUE);
-	}
-
-	private static void atributo(ServerPlayer p, net.minecraft.core.Holder<Attribute> qual, boolean tem, double valor, AttributeModifier.Operation conta) {
-		var a = p.getAttribute(qual);
-		if (a == null) return;
-		var id = MagiasFrieren.id("corpo_do_itadori");
-		if (tem == a.hasModifier(id)) return;
-		if (tem) a.addTransientModifier(new AttributeModifier(id, valor, conta));
-		else a.removeModifier(id);
 	}
 
 	/** Rajada Divergente: dez socos em um segundo e a energia de todos eles estoura junta, atrasada. */

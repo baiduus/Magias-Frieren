@@ -45,6 +45,10 @@ tela.magiasfrieren.custo_energia|%s de energia|%s energy
 item.magiasfrieren.pergaminho_ilimitado|Pergaminho: Ilimitado|Scroll: Limitless
 item.magiasfrieren.pergaminho_santuario|Pergaminho: Santuário|Scroll: Shrine
 item.magiasfrieren.pergaminho_sombras|Pergaminho: Dez Sombras|Scroll: Ten Shadows
+item.magiasfrieren.pergaminho.corpo.1|Corpo: leve, dois passos no ar, energia rápida|Body: light, two air steps, fast energy
+item.magiasfrieren.pergaminho.corpo.2|Corpo: bote longo, muita vida e regeneração|Body: long leap, high health and regeneration
+item.magiasfrieren.pergaminho.corpo.3|Corpo: ágil, investida pela sombra no ar|Body: agile, shadow dash in the air
+item.magiasfrieren.pergaminho.corpo.5|Corpo: o mais rápido e mais forte, pulo mais alto|Body: fastest and strongest, highest jump
 item.magiasfrieren.pergaminho.uso|Botão direito para despertar esta técnica|Right-click to awaken this technique
 entity.magiasfrieren.lobo_de_sombra|Lobo de Sombra|Shadow Wolf
 entity.magiasfrieren.ave_do_trovao|Ave do Trovão|Thunder Bird

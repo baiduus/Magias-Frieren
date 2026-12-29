@@ -29,6 +29,8 @@ public class MagiasCliente implements ClientModInitializer {
 	public static boolean mexeu;
 	/** Houve um clique direito neste tick, mesmo que o botão já tenha sido solto. */
 	public static boolean clicou;
+	/** O ajuste do campo de visão está valendo. */
+	public static boolean visaoAjustada;
 	private static boolean segurando;
 
 	private static KeyMapping tecla(String nome, int codigo, KeyMapping.Category categoria) {
@@ -50,6 +52,7 @@ public class MagiasCliente implements ClientModInitializer {
 		ClientTickEvents.START_CLIENT_TICK.register(Voo::tick);
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			teclas(mc);
+			Salto.tick(mc);
 			Visual.tick(mc);
 			Animador.tick(mc);
 			if (!mc.isPaused()) Cinematica.tick(mc);

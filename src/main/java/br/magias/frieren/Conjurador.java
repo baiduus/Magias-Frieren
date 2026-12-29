@@ -46,6 +46,7 @@ public final class Conjurador {
 	}
 
 	static final class Sessao {
+		int apanhou = -1000, ultimoSalto, saltosNoAr;
 		final long[] recargas = new long[Magia.TODAS.length];
 		final List<Tarefa> tarefas = new ArrayList<>();
 		final List<Tarefa> novas = new ArrayList<>();
@@ -498,6 +499,7 @@ public final class Conjurador {
 	/** Devolve false quando o escudo segura o golpe. */
 	private static boolean defender(LivingEntity alvo, DamageSource fonte, float dano) {
 		if (!(alvo instanceof ServerPlayer p)) return true;
+		sessao(p).apanhou = sessao(p).relogio;
 		if (Anexos.tem(p, Anexos.CENA) && !fonte.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		if (!atravessaInfinito && Anexos.tem(p, Anexos.INFINITO) && !Jujutsu.defenderInfinito(p, fonte, dano)) return false;
 		if (!Anexos.tem(p, Anexos.ESCUDO)) return true;
@@ -603,11 +605,15 @@ public final class Conjurador {
 		boolean infinito = Anexos.tem(p, Anexos.INFINITO);
 		if (infinito) Jujutsu.segurar(p);
 
+		Corpo.tick(p, s);
+		if (p.onGround()) s.saltosNoAr = 0;
 		if (s.relogio % 5 != 0) return;
-		Jujutsu.corpoDoItadori(p);
 		DadosMago d = Anexos.dados(p);
 		boolean jujutsu = feiticeiro(p);
 		float ganho = 0.6f + d.manaMaxima() * 0.004f;
+		// Cada técnica recupera energia no seu ritmo
+		Corpo corpo = Corpo.de(d.estilo());
+		if (jujutsu && corpo != null) ganho *= corpo.energia();
 		float gasto = 0;
 		if (!p.isCreative()) {
 			if (voando && !Anexos.tem(p, Anexos.CENA)) gasto += p.isSprinting() ? 0.8f : 0.35f;

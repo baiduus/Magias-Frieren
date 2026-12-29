@@ -250,6 +250,67 @@ public class TesteVisual implements FabricClientGameTest {
 		camera(CameraType.THIRD_PERSON_BACK);
 	}
 
+	private double[] corrida(int estilo, String nome) {
+		estilo(estilo);
+		preparar(0, 0);
+		c.waitTicks(12);
+		lado(80, 5);
+		c.getInput().holdKey(o -> o.keySprint);
+		c.getInput().holdKey(o -> o.keyUp);
+		c.waitTicks(16);
+		foto("q_" + nome + "_corre0");
+		double z0 = c.computeOnClient(mc -> mc.player.getZ());
+		for (int i = 1; i <= 4; i++) {
+			c.waitTicks(3);
+			if (estilo > 0) foto("q_" + nome + "_corre" + i);
+		}
+		c.waitTicks(8);
+		double corre = c.computeOnClient(mc -> mc.player.getZ()) - z0, z1 = c.computeOnClient(mc -> mc.player.getZ()), alto = 0;
+		c.getInput().pressKey(o -> o.keyJump);
+		for (int i = 1; i <= 60; i++) {
+			c.waitTicks(1);
+			alto = Math.max(alto, c.computeOnClient(mc -> mc.player.getY()) + 60);
+			if (estilo > 0 && (i == 3 || i == 7 || i == 14 || i == 18 || i == 24)) foto("q_" + nome + "_pulo" + (i < 10 ? "0" : "") + i);
+			if (i == 11) c.getInput().pressKey(o -> o.keyJump);
+			if (i > 5 && c.computeOnClient(mc -> mc.player.onGround())) break;
+		}
+		double longe = c.computeOnClient(mc -> mc.player.getZ()) - z1;
+		c.getInput().releaseKey(o -> o.keyUp);
+		c.getInput().releaseKey(o -> o.keySprint);
+		c.waitTicks(20);
+		lado(0, 0);
+		double vida = s.getServer().computeOnServer(sv -> (double) sv.getPlayerList().getPlayers().getFirst().getMaxHealth());
+		exigir(s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getHealth()) > vida - 1, nome + ": a vida deveria estar cheia, sem dano de queda");
+		System.out.printf("[magias] corpo %s: corrida %.2f b/s, altura %.2f, distancia %.2f, vida %.0f%n", nome, corre, alto, longe, vida);
+		return new double[] {corre, alto, longe, vida};
+	}
+
+	/** Cada personagem corre, pula e aguenta de um jeito, sempre mais que uma pessoa comum. */
+	private void corpos() {
+		cmd("time set 1000");
+		cmd("fill -6 -60 -5 6 -50 35 air");
+		double[] comum = corrida(0, "comum"), gojo = corrida(Magia.ILIMITADO, "gojo"), sukuna = corrida(Magia.SANTUARIO_ESTILO, "sukuna"), megumi = corrida(Magia.SOMBRAS, "megumi"), itadori = corrida(Magia.ITADORI, "itadori");
+		for (double[] q : new double[][] {gojo, sukuna, megumi, itadori}) {
+			exigir(q[0] > comum[0] * 1.15 && q[1] > comum[1] * 1.15 && q[2] > comum[2] * 1.6 && q[3] > comum[3], "todo feiticeiro deveria correr, pular e aguentar mais");
+		}
+		exigir(itadori[0] > gojo[0] && itadori[1] > sukuna[1] && sukuna[3] > gojo[3], "os corpos deveriam ser diferentes entre si");
+		// Regeneração do Sukuna e volta ao normal sem técnica
+		estilo(Magia.SANTUARIO_ESTILO);
+		c.waitTicks(10);
+		cmd("damage @p 12 minecraft:magic");
+		c.waitTicks(3);
+		float antes = s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getHealth());
+		c.waitTicks(60);
+		exigir(s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getHealth()) > antes + 3, "o Sukuna deveria se curar rápido");
+		foto("q_vida");
+		cmd("execute as @p run magias tirarpoder");
+		c.waitTicks(10);
+		exigir(s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getMaxHealth()) == 20, "sem o poder, a vida deveria voltar ao normal");
+		exigir(br.magias.frieren.client.MagiasCliente.visaoAjustada, "o ajuste do campo de visão não foi aplicado");
+		estilo(Magia.SANTUARIO_ESTILO);
+		cmd("time set 12900");
+	}
+
 	private void itadori() {
 		estilo(Magia.ITADORI);
 		c.waitTicks(8);
@@ -789,6 +850,7 @@ public class TesteVisual implements FabricClientGameTest {
 		botaoDireito();
 		nivelDestroi();
 		itadori();
+		corpos();
 
 		// Tirar o poder pelo comando
 		cmd("execute as @p run magias tirarpoder");

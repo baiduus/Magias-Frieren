@@ -27,6 +27,7 @@ import net.minecraft.world.entity.player.Player;
 /** Três camadas de animação: voo (corpo todo), escudo (braços) e magia (braços e tronco). */
 public final class Animador {
 	private static final Identifier VOO = MagiasFrieren.id("camada_voo");
+	private static final Identifier CORPO = MagiasFrieren.id("camada_corpo");
 	private static final Identifier ESCUDO = MagiasFrieren.id("camada_escudo");
 	private static final Identifier MAGIA = MagiasFrieren.id("camada_magia");
 
@@ -105,6 +106,7 @@ public final class Animador {
 	}
 
 	static void iniciar() {
+		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(CORPO, 800, avatar -> avatar instanceof Player p ? new PoseCorpo(p) : null);
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(VOO, 1000, avatar -> avatar instanceof Player p ? new PoseVoo(p) : null);
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ESCUDO, 1500, avatar -> comPeso(criar(avatar, true), 0.2f, 0.16f));
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(MAGIA, 2000, avatar -> {
@@ -176,6 +178,11 @@ public final class Animador {
 		if (nome.startsWith("soco")) Visual.somar(new EfeitosJujutsu.Rasgo(p.getId(), nome));
 	}
 
+	static void pular(int entidade, boolean ar) {
+		var n = Minecraft.getInstance().level;
+		if (n != null && n.getEntity(entidade) instanceof Player p && PlayerAnimationAccess.getPlayerAnimationLayer(p, CORPO) instanceof PoseCorpo c) c.pular(ar);
+	}
+
 	/** Verdadeiro quando nenhuma pose de golpe ou magia está segurando o corpo. */
 	public static boolean parado(Player p) {
 		PlayerAnimationController c = camada(p, MAGIA);
@@ -190,6 +197,7 @@ public final class Animador {
 		}
 		for (Player p : mc.level.players()) {
 			Pose pose = POSES.computeIfAbsent(p.getId(), k -> new Pose());
+			if (PlayerAnimationAccess.getPlayerAnimationLayer(p, CORPO) instanceof PoseCorpo corpo) corpo.passo();
 			if (PlayerAnimationAccess.getPlayerAnimationLayer(p, VOO) instanceof PoseVoo voo) voo.passo();
 			boolean escudo = Anexos.tem(p, Anexos.ESCUDO);
 			if (escudo != pose.escudo) {
