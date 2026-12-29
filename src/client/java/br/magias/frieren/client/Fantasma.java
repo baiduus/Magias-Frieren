@@ -69,7 +69,7 @@ final class Fantasma {
 		PoseStack ps = ctx.poseStack();
 		ps.pushPose();
 		ps.translate(pos.x - cam.x, pos.y - cam.y, pos.z - cam.z);
-		if (tombo != 0) ps.mulPose(new org.joml.Quaternionf().rotationAxis((float) Math.toRadians(tombo), (float) dir.z, 0, (float) -dir.x));
+		if (tombo != 0) ps.mulPose(new org.joml.Matrix4f().rotation((float) Math.toRadians(tombo), (float) dir.z, 0, (float) -dir.x));
 		ps.scale(escala, escala, escala);
 		try {
 			desenhista.submit(estado, ps, coletor(ctx.submitNodeCollector(), cor, alfa), ctx.levelState().cameraRenderState);
