@@ -1,0 +1,28 @@
+Material de terceiros usado em Magias da Jornada
+
+1. Animações soco_1, soco_2, desmantelar e conjurar_corte: adaptadas de "Animation Overhaul", de Kelvin285,
+   mantido por nvb-uy (https://github.com/nvb-uy/Animation_Overhaul). As animações daquele projeto são MIT.
+   Tempo, dobra das juntas e direção do cajado foram refeitos aqui.
+2. Bendable Cuboids, de KosmX e ZigyTheBird (MIT), incluída dentro deste jar sem alterações.
+3. Ponto de encaixe do tremor de câmera: aprendido com VFX Weaver, de Artition (MIT).
+4. Player Animation Library, de ZigyTheBird (MIT): instalada à parte.
+
+Licença MIT, válida para os itens acima, cada um com os direitos dos seus autores:
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

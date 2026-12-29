@@ -154,7 +154,7 @@ final class PoseVoo implements IAnimation {
 		float lean = inclina.em(parcial);
 		switch (osso.getName()) {
 			case "body" -> {
-				q.rotation.set(lean * g, -torce.em(parcial) * g, rola.em(parcial) * g);
+				q.rotation.set(lean * g, -torce.em(parcial) * g, -rola.em(parcial) * g);
 				q.position.set(0, altura.em(parcial), 0);
 			}
 			case "torso" -> {
@@ -165,7 +165,7 @@ final class PoseVoo implements IAnimation {
 				// A cabeça continua olhando para onde o jogador olha
 				float olhar = p.getViewXRot(parcial);
 				q.rotation.x = Math.clamp(olhar - lean, -84f, 70f) * g;
-				q.rotation.z = -rola.em(parcial) * 0.35f * g;
+				q.rotation.z = rola.em(parcial) * 0.35f * g;
 			}
 			case "right_arm" -> {
 				q.rotation.set(bracoD.em(parcial) * g, -3 * g, abreD.em(parcial) * g);
