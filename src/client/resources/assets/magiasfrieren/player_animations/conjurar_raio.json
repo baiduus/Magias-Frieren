@@ -54,7 +54,7 @@
      "roll": -42
     },
     "rightItem": {
-     "pitch": 28,
+     "pitch": -126,
      "yaw": 0,
      "roll": 0
     }
@@ -68,7 +68,7 @@
      "roll": 11
     },
     "rightItem": {
-     "pitch": 31,
+     "pitch": -122,
      "yaw": 0,
      "roll": 0
     }
@@ -82,7 +82,7 @@
      "roll": 6
     },
     "rightItem": {
-     "pitch": 26,
+     "pitch": -130,
      "yaw": 0,
      "roll": 0
     }
@@ -106,7 +106,7 @@
      "roll": -48
     },
     "rightItem": {
-     "pitch": 28,
+     "pitch": -126,
      "yaw": 0,
      "roll": 0
     }
@@ -130,7 +130,7 @@
      "roll": -40
     },
     "rightItem": {
-     "pitch": 66,
+     "pitch": -92,
      "yaw": 0,
      "roll": 0
     }
@@ -154,7 +154,7 @@
      "roll": -34
     },
     "rightItem": {
-     "pitch": 62,
+     "pitch": -94,
      "yaw": 0,
      "roll": 0
     }

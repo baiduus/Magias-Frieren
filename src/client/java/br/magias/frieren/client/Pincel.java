@@ -45,10 +45,6 @@ public final class Pincel {
 		vertice(b, cb);
 		vertice(c, cc);
 		vertice(d, cd);
-		vertice(d, cd);
-		vertice(c, cc);
-		vertice(b, cb);
-		vertice(a, ca);
 	}
 
 	/** Vetor lateral de um segmento, sempre de frente para a câmera. */

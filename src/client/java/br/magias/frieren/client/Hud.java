@@ -48,7 +48,7 @@ final class Hud {
 		DadosMago d = Anexos.dados(p);
 		Magia m = Magia.de(d.magia());
 		int x = 6 - Math.round((1 - Pincel.suave(presenca)) * 170);
-		int y = g.guiHeight() - 46;
+		int y = g.guiHeight() - 41;
 
 		g.blit(GuiPipeline.TEXTURED, PAINEL, x, y, 0, 0, 160, 40, 160, 40);
 		g.blit(GuiPipeline.TEXTURED, icone(m), x + 8, y + 8, 0, 0, 24, 24, 32, 32, 32, 32);

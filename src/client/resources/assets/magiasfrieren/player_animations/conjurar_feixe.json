@@ -54,7 +54,7 @@
      "roll": -10
     },
     "rightItem": {
-     "pitch": 25,
+     "pitch": -45,
      "yaw": 0,
      "roll": 0
     }
@@ -78,7 +78,7 @@
      "roll": -26
     },
     "rightItem": {
-     "pitch": 62,
+     "pitch": -108,
      "yaw": 0,
      "roll": 0
     }
@@ -102,7 +102,7 @@
      "roll": -22
     },
     "rightItem": {
-     "pitch": 54,
+     "pitch": -98,
      "yaw": 0,
      "roll": 0
     }
@@ -126,7 +126,7 @@
      "roll": -18
     },
     "rightItem": {
-     "pitch": 58,
+     "pitch": -104,
      "yaw": 0,
      "roll": 0
     }

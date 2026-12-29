@@ -59,6 +59,29 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(60);
 	}
 
+	private void deLado(Magia m, int... ticks) {
+		preparar(0, 4);
+		alvos();
+		cmd("summon armor_stand -8 -59.6 5 {NoGravity:1b,Invisible:1b,Rotation:[-90f,8f]}");
+		c.waitTicks(5);
+		c.runOnClient(mc -> {
+			for (var e : mc.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.decoration.ArmorStand) mc.setCameraEntity(e);
+			mc.options.setCameraType(CameraType.FIRST_PERSON);
+			ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal()));
+		});
+		c.waitTicks(4);
+		c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		int antes = 0;
+		for (int t : ticks) {
+			c.waitTicks(t - antes);
+			antes = t;
+			foto("lado_" + m.id + "_" + t);
+		}
+		c.waitTicks(55);
+		c.runOnClient(mc -> mc.setCameraEntity(mc.player));
+		camera(CameraType.THIRD_PERSON_BACK);
+	}
+
 	private static void exigir(boolean ok, String msg) {
 		if (!ok) throw new AssertionError(msg);
 	}
@@ -107,6 +130,10 @@ public class TesteVisual implements FabricClientGameTest {
 			int xp = c.computeOnClient(mc -> Math.round(Anexos.dados(mc.player).xp()) + Anexos.dados(mc.player).nivel() * 1000);
 			exigir(xp > 25001, "acertar alvos deveria dar xp");
 
+			deLado(Magia.ZOLTRAAK, 5, 9, 12);
+			deLado(Magia.CORTE, 4, 7, 9);
+			deLado(Magia.RAIO, 11, 17);
+			deLado(Magia.CHAMAS, 15, 36);
 			camera(CameraType.FIRST_PERSON);
 			preparar(0, 4);
 			alvos();
@@ -179,6 +206,8 @@ public class TesteVisual implements FabricClientGameTest {
 			exigir(c.computeOnClient(mc -> !Anexos.tem(mc.player, Anexos.VOANDO) && !mc.player.getAbilities().mayfly), "o voo deveria ter terminado");
 			vida = c.computeOnClient(mc -> mc.player.getHealth());
 			foto("e_fim");
+			exigir(vida >= 20, "sair do voo no ar não deveria machucar, vida " + vida);
+			c.waitTicks(40);
 		}
 	}
 }

@@ -30,7 +30,7 @@
      "roll": 14
     },
     "rightItem": {
-     "pitch": 20,
+     "pitch": -10,
      "yaw": 0,
      "roll": 0
     }
@@ -54,7 +54,7 @@
      "roll": 16
     },
     "rightItem": {
-     "pitch": 20,
+     "pitch": -10,
      "yaw": 0,
      "roll": 0
     }
@@ -78,7 +78,7 @@
      "roll": 14
     },
     "rightItem": {
-     "pitch": 20,
+     "pitch": -10,
      "yaw": 0,
      "roll": 0
     }

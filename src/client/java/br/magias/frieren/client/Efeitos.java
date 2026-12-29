@@ -217,6 +217,7 @@ final class Efeitos {
 				p.fita(antes, q, 0.42 * grossura, 0.42 * grossura, 0xFFC93D, alfa * 0.5f, alfa * 0.5f);
 				p.fita(antes, q, 0.16 * grossura, 0.16 * grossura, 0xFFF1B0, alfa, alfa);
 				p.barra(antes, q, 0.035 * grossura, 0.035 * grossura, BRANCO, alfa, alfa);
+				p.brilho(q, 0.13 * grossura, 0xFFF1B0, alfa * 0.8f);
 				if (nivel < 2 && r.nextFloat() < 0.24f) {
 					Vec3 ramo = q.add(b.subtract(a).normalize().scale(1 + r.nextDouble() * 1.5)).add(r.nextGaussian() * 1.1, r.nextGaussian() * 1.1, r.nextGaussian() * 1.1);
 					descarga(p, q, ramo, r, grossura * 0.5, alfa * 0.7f, nivel + 1);
@@ -231,7 +232,7 @@ final class Efeitos {
 			Random r = new Random(semente + ((int) t / 2) * 977L);
 			descarga(p, de, ate, r, principal ? 1 : 0.7, a, 0);
 			if (principal) {
-				descarga(p, ate.add(r.nextGaussian() * 2, 20, r.nextGaussian() * 2), ate, r, 1.7, a, 0);
+				descarga(p, ate.add(r.nextGaussian() * 2, 20, r.nextGaussian() * 2), ate, r, 1.25, a, 0);
 				double raio = Pincel.suave(t / 10) * 3.4;
 				p.anel(ate.add(0, 0.1, 0), new Vec3(1, 0, 0), new Vec3(0, 0, 1), raio, raio + 0.5, 0xFFE27A, a * 0.8f, 0, 0, Math.TAU);
 				p.brilho(ate, 3.2, 0xFFD45E, a * 0.6f);

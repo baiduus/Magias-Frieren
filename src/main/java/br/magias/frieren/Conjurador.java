@@ -51,6 +51,7 @@ public final class Conjurador {
 		long escudoAte;
 		long ocupadoAte;
 		int relogio;
+		boolean quedaSegura;
 	}
 
 	private static final SoundEvent ESTILHACO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.amethyst_block.break"));
@@ -439,6 +440,7 @@ public final class Conjurador {
 		p.getAbilities().flying = p.isSpectator();
 		p.onUpdateAbilities();
 		p.resetFallDistance();
+		sessao(p).quedaSegura = !p.onGround();
 	}
 
 	// ------------------------------------------------------------------ tick
@@ -457,6 +459,11 @@ public final class Conjurador {
 		s.novas.clear();
 		s.tarefas.removeIf(t -> s.relogio >= t.inicio && t.passo.test(s.relogio - t.inicio));
 
+		// Quem sai do voo no ar chega ao chão sem se machucar
+		if (s.quedaSegura) {
+			p.resetFallDistance();
+			if (p.onGround() || p.isInWater()) s.quedaSegura = false;
+		}
 		boolean voando = Anexos.tem(p, Anexos.VOANDO);
 		if (voando) {
 			p.resetFallDistance();

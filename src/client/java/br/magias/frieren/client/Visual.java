@@ -14,7 +14,6 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
@@ -120,11 +119,11 @@ final class Visual {
 		float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		// Listas copiadas: o desenho acontece depois da coleta
 		List<Efeito> efeitos = List.copyOf(ATIVOS);
-		ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.debugQuads(), (pose, vc) -> {
+		ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), Tintas.SOMBRA, (pose, vc) -> {
 			Pincel p = new Pincel(pose, vc, cam);
 			for (Efeito e : efeitos) e.sombra(p, e.idade + pt, pt);
 		});
-		ctx.submitNodeCollector().order(1).submitCustomGeometry(ctx.poseStack(), RenderTypes.lightning(), (pose, vc) -> {
+		ctx.submitNodeCollector().order(1).submitCustomGeometry(ctx.poseStack(), Tintas.LUZ, (pose, vc) -> {
 			Pincel p = new Pincel(pose, vc, cam);
 			for (Efeito e : efeitos) e.luz(p, e.idade + pt, pt);
 			escudos(p, pt);
