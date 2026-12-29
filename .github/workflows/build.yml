@@ -26,7 +26,6 @@ jobs:
       - name: Abrir servidor
         timeout-minutes: 5
         run: |
-          mkdir -p build/servidor && echo eula=true > build/servidor/eula.txt
           timeout 150 ./gradlew servidorJarFinal > saida/servidor.txt 2>&1 || true
           grep -q 'Done (' saida/servidor.txt
       - name: Guardar resultado
