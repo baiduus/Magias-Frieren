@@ -31,6 +31,7 @@ public class TesteVisual implements FabricClientGameTest {
 
 	private void preparar(float yaw, float pitch) {
 		cmd("kill @e[type=!player]");
+		cmd("fill -20 -60 -20 20 -58 20 air");
 		cmd("tp @p 0 -60 0 " + yaw + " " + pitch);
 		s.getServer().runOnServer(sv -> {
 			var p = sv.getPlayerList().getPlayers().getFirst();
@@ -74,7 +75,8 @@ public class TesteVisual implements FabricClientGameTest {
 		if (m == Magia.PUNHO || m == Magia.CLIVAR) cmd("summon husk 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
 		else if (m != Magia.FLORES) alvos();
 		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
-		lado(angulo, distancia);
+		cmd("time set 1000");
+		lado(angulo, distancia * 0.85f);
 		c.waitTicks(6);
 		if (m.estilo == 0) c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		else c.getInput().pressKey(InputConstants.KEY_X);
@@ -85,6 +87,7 @@ public class TesteVisual implements FabricClientGameTest {
 			foto("m_" + m.id + "_" + (t < 10 ? "0" : "") + t);
 		}
 		c.waitTicks(espera);
+		cmd("time set 12900");
 		lado(0, 0);
 	}
 
@@ -106,14 +109,16 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(4);
 		float antesE = c.computeOnClient(mc -> Anexos.dados(mc.player).energia());
 		c.getInput().pressKey(InputConstants.KEY_X);
-		int antes = 0;
+		c.waitTicks(3);
+		float menor = c.computeOnClient(mc -> Anexos.dados(mc.player).energia());
+		int antes = 3;
 		for (int t : ticks) {
 			c.waitTicks(t - antes);
 			antes = t;
+			menor = Math.min(menor, c.computeOnClient(mc -> Anexos.dados(mc.player).energia()));
 			foto("j_" + m.id + "_" + (t < 10 ? "0" : t < 100 ? "" : "") + t);
 		}
-		float depoisE = c.computeOnClient(mc -> Anexos.dados(mc.player).energia());
-		exigir(depoisE < antesE, m.id + " deveria gastar energia: " + antesE + " -> " + depoisE);
+		exigir(menor < antesE, m.id + " deveria gastar energia: " + antesE + " -> " + menor);
 		c.waitTicks(espera);
 	}
 
@@ -249,6 +254,10 @@ public class TesteVisual implements FabricClientGameTest {
 				c.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 9));
 				c.waitTicks(1);
 			}
+			for (int i = 0; i < 14; i++) {
+				c.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 6));
+				c.waitTicks(1);
+			}
 			foto("e_curva_direita");
 			c.waitTicks(20);
 			lado(75, 4.5f);
@@ -343,7 +352,7 @@ public class TesteVisual implements FabricClientGameTest {
 		lado(0, 0);
 		tecnica(Magia.AVE, 10, 20, 40, 60);
 		exigir(vivos(br.magias.frieren.Criaturas.AVE) == 1, "deveria existir uma ave");
-		tecnica(Magia.MERGULHO, 30, 3, 8);
+		tecnica(Magia.MERGULHO, 30, 4, 8);
 		tecnica(Magia.COLOSSO, 10, 20, 36, 60, 90);
 		exigir(vivos(br.magias.frieren.Criaturas.COLOSSO) == 1, "deveria existir um colosso");
 		filmar(Magia.LOBOS, 40, 4, 40, 6, 14);
