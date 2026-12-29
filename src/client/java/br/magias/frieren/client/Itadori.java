@@ -323,9 +323,6 @@ final class Itadori {
 		}
 	}
 
-	private static final double[][] CORPO = {{-.12, .76, .12, .76, .12, 1, -.12, 1}, {-.24, .38, .24, .38, .25, .75, -.25, .75}, {-.24, .38, -.01, .38, -.03, 0, -.22, 0}, {.01, .38, .24, .38, .22, 0, .03, 0},
-			{-.38, .4, -.26, .38, -.25, .75, -.37, .74}, {.26, .38, .38, .4, .37, .74, .25, .75}};
-
 	/** Golpe na Alma: a alma sai pelas costas, racha e volta com um tranco. */
 	static final class Alma extends Efeito {
 		private static final int VOLTA = 9;
@@ -352,24 +349,45 @@ final class Itadori {
 			return t < VOLTA ? Pincel.suave(t / 5) * (1 - 0.12 * Math.max(0, t - 5) / 4) : Math.max(0, 0.88 - (t - VOLTA) * 0.45);
 		}
 
-		private void silhueta(Pincel p, double longe, double esc, int cor, float a, boolean rachada) {
-			if (a <= 0.02f) return;
-			Vec3 o = pes.add(dir.scale(longe));
-			Vec3 l = o.subtract(p.cam).multiply(1, 0, 1).cross(CIMA);
-			l = l.lengthSqr() < 1.0e-6 ? X : l.normalize();
-			int c = Pincel.cor(cor, a);
-			for (double[] q : CORPO) {
-				Vec3[] v = new Vec3[4];
-				for (int i = 0; i < 4; i++) v[i] = o.add(l.scale(q[i * 2] * altura * esc)).add(0, altura * (0.5 + (q[i * 2 + 1] - 0.5) * esc), 0);
-				p.quad(v[0], c, v[1], c, v[2], c, v[3], c);
+		/** Um membro da alma: fita que afina na ponta e ondula, como fumaça presa a um corpo. */
+		private void membro(Pincel p, Vec3 de, Vec3 ate, Vec3 l, double w0, double w1, float t, int s, float a, boolean cheio) {
+			int n = 8;
+			Vec3[] v = new Vec3[n];
+			double[] w = new double[n];
+			for (int k = 0; k < n; k++) {
+				double u = k / (n - 1.0);
+				v[k] = de.lerp(ate, u).add(l.scale(Math.sin(u * 4 - t * 0.55 + s) * 0.05 * u * altura));
+				w[k] = (w0 + (w1 - w0) * u) * altura;
 			}
-			if (!rachada) return;
-			// A rachadura atravessa a alma do ombro ao quadril
+			FogoCel.fitaCor(p, v, w, t, s, a, cheio, FogoCel.ESPIRITO);
+		}
+
+		private void espirito(Pincel p, float t, float a, boolean cheio) {
+			if (a <= 0.02f) return;
+			double longe = fora(t) * 1.7, h = altura;
+			Vec3 o = pes.add(dir.scale(longe)), l = o.subtract(p.cam).multiply(1, 0, 1).cross(CIMA);
+			l = l.lengthSqr() < 1.0e-6 ? X : l.normalize();
+			// O corpo da alma pende para trás, puxado pelo soco
+			Vec3 tras = dir.scale(0.16 * h), ombro = o.add(0, 0.76 * h, 0).add(tras), bacia = o.add(0, 0.42 * h, 0);
+			for (int s = -1; s <= 1; s += 2) {
+				membro(p, bacia.add(l.scale(s * 0.07 * h)), o.add(l.scale(s * 0.13 * h)).add(0, 0.02 * h, 0).subtract(tras), l, 0.075, 0.012, t, s + 3, a, cheio);
+				membro(p, ombro.add(l.scale(s * 0.15 * h)), ombro.add(l.scale(s * 0.34 * h)).add(0, -0.2 * h, 0).subtract(dir.scale(0.3 * h)), l, 0.055, 0.012, t, s + 7, a, cheio);
+			}
+			membro(p, ombro.add(0, 0.05 * h, 0), bacia, l, 0.16, 0.11, t, 11, a, cheio);
+			Vec3 cabeca = ombro.add(0, 0.16 * h, 0).add(tras.scale(0.4));
+			Vec3[] b = Pincel.base(cabeca.subtract(p.cam).normalize());
+			if (cheio) {
+				p.disco(cabeca, b[0], b[1], 0.115 * h, 0x35B8AA, a, a);
+				p.disco(cabeca.lerp(p.cam, 0.004), b[0], b[1], 0.08 * h, 0xA8FFF0, a, a);
+			} else p.brilho(cabeca, 0.3 * h, ALMA, a * 0.5f);
+			for (int i = 0; i < 6; i++) FogoCel.linguaCor(p, cabeca.add(l.scale((i - 2.5) * 0.03 * h)), CIMA.add(dir.scale(0.7)).add(l.scale((i - 2.5) * 0.12)).normalize(), (0.18 + 0.1 * acaso(i, 11)) * h, 0.03 * h, t, i + 20, a, cheio, FogoCel.ESPIRITO);
+			if (!cheio || t < 3) return;
+			// A rachadura no peito
 			Random r = new Random(9);
-			Vec3 antes = o.add(l.scale(-0.2 * altura)).add(0, altura * 0.92, 0);
-			for (int i = 1; i <= 7; i++) {
-				Vec3 z = o.add(l.scale((-0.2 + i * 0.055 + (r.nextDouble() - 0.5) * 0.16) * altura)).add(0, altura * (0.92 - i * 0.085), 0);
-				p.barra(antes, z, 0.035, 0.03, 0x02201E, 0.9f, 0.9f);
+			Vec3 antes = ombro.add(l.scale(-0.12 * h));
+			for (int i = 1; i <= 6; i++) {
+				Vec3 z = ombro.add(l.scale((-0.12 + i * 0.04 + (r.nextDouble() - 0.5) * 0.09) * h)).add(0, -i * 0.055 * h, 0).lerp(p.cam, 0.01);
+				p.barra(antes, z, 0.028, 0.02, 0x02201E, a, a);
 				antes = z;
 			}
 		}
@@ -378,9 +396,9 @@ final class Itadori {
 		void luz(Pincel p, float t, float pt) {
 			float a = some(t, VOLTA + 2, VOLTA + 9);
 			double longe = fora(t) * 1.7;
-			for (int k = 0; k < 5; k++) silhueta(p, longe * k / 5.0, 1 + k * 0.012, 0x2FA898, a * 0.09f, false);
-			silhueta(p, longe, 1.1, 0x1F9C90, a * 0.3f, false);
-			silhueta(p, longe, 1, 0x5FD8C8, a * 0.42f, false);
+			// De perto, em primeira pessoa, o clarão não pode tapar a tela
+			float perto = p.cam.distanceTo(pes.add(0, altura * 0.6, 0)) < 3.6 ? 0.3f : 1;
+			espirito(p, t, a, false);
 			Vec3 c = pes.add(0, altura * 0.6, 0), alma = c.add(dir.scale(longe));
 			// Fios que ainda prendem a alma ao corpo
 			for (int i = 0; i < 9; i++) {
@@ -396,22 +414,18 @@ final class Itadori {
 			if (s < 0) return;
 			double r = Pincel.suave(s / 10) * 3.4;
 			p.anel(c, b[0], b[1], r, r + 0.35, ALMA, some(s, 2, 12), 0, 0, Math.TAU);
-			p.brilho(c, 1.8, 0x50E0D0, some(s, 1, 12) * 0.8f);
-			p.brilho(c, 0.7, BRANCO, some(s, 0, 6));
+			p.brilho(c, 1.8, 0x50E0D0, some(s, 1, 12) * 0.8f * perto);
+			p.brilho(c, 0.7, BRANCO, some(s, 0, 6) * perto);
 			Random g = new Random(((long) t / 2) * 13L + 3);
 			for (int i = 0; i < 6; i++) {
 				Vec3 d = new Vec3(g.nextGaussian(), g.nextGaussian(), g.nextGaussian()).normalize();
-				EfeitosJujutsu.faisca(p, c, c.add(d.scale(1.2 + g.nextDouble() * 1.6)), g, 0.05, ALMA, some(s, 3, 13), false);
+				EfeitosJujutsu.faisca(p, c, c.add(d.scale(1.2 + g.nextDouble() * 1.6)), g, 0.04 * (0.4 + 0.6 * perto), ALMA, some(s, 3, 13), false);
 			}
 		}
 
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
-			if (t < VOLTA + 2) silhuetaRachada(p, t);
-		}
-
-		private void silhuetaRachada(Pincel p, float t) {
-			if (t > 3) silhueta(p, fora(t) * 1.7, 0.98, 0xC8FFF6, 0.12f, true);
+			espirito(p, t, some(t, VOLTA, VOLTA + 3) * 0.85f, true);
 		}
 	}
 

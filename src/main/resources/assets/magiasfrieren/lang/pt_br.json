@@ -62,7 +62,7 @@
  "magia.magiasfrieren.golpe_na_alma": "Golpe na Alma",
  "magia.magiasfrieren.golpe_na_alma.desc": "Acerta a alma: pesa conforme a vida do alvo e o enfraquece",
  "magia.magiasfrieren.kokusen_em_sequencia": "Kokusen em Sequência",
- "magia.magiasfrieren.kokusen_em_sequencia.desc": "Quatro Black Flashes seguidos no mesmo alvo",
+ "magia.magiasfrieren.kokusen_em_sequencia.desc": "Quatro Black Flashes seguidos; se o alvo cai, passa ao próximo",
  "mensagem.magiasfrieren.sem_poder": "Técnica removida. Use um pergaminho para despertar outra.",
  "mensagem.magiasfrieren.ja_sem_poder": "Você não tem nenhuma técnica despertada",
  "magia.magiasfrieren.azul.1": "Azul Guiado",

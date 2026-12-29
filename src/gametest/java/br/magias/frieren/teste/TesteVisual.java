@@ -245,6 +245,9 @@ public class TesteVisual implements FabricClientGameTest {
 		exigir(n1 > 0 && n25 > n1 * 2 && n50 > n25 * 1.5, "o estrago deveria crescer com o nível: " + n1 + ", " + n25 + ", " + n50);
 		cmd("gamerule magiasfrieren:destruir_blocos false");
 		cmd("execute as @p run magias nivel 25");
+		cmd("fill -20 -63 -5 20 -62 35 dirt");
+		cmd("fill -20 -61 -5 20 -61 35 grass_block");
+		camera(CameraType.THIRD_PERSON_BACK);
 	}
 
 	private void itadori() {
@@ -275,6 +278,7 @@ public class TesteVisual implements FabricClientGameTest {
 		preparar(0, 4);
 		if (m == Magia.PUNHO || m == Magia.CLIVAR || m == Magia.RAJADA || m == Magia.ALMA) cmd("summon husk 0 -60 2.6 {NoAI:1b,PersistenceRequired:1b}");
 		else alvos();
+		if (m == Magia.SEQUENCIA) cmd("summon husk 0 -60 6 {NoAI:1b,PersistenceRequired:1b,Health:20f}");
 		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
 		c.waitTicks(4);
 		float antesE = c.computeOnClient(mc -> Anexos.dados(mc.player).energia());

@@ -66,7 +66,7 @@ magia.magiasfrieren.sangue_perfurante.desc|Jato de sangue comprimido que atraves
 magia.magiasfrieren.golpe_na_alma|Golpe na Alma|Soul Strike
 magia.magiasfrieren.golpe_na_alma.desc|Acerta a alma: pesa conforme a vida do alvo e o enfraquece|Hits the soul: scales with target health and weakens it
 magia.magiasfrieren.kokusen_em_sequencia|Kokusen em Sequência|Consecutive Black Flash
-magia.magiasfrieren.kokusen_em_sequencia.desc|Quatro Black Flashes seguidos no mesmo alvo|Four Black Flashes in a row on one target
+magia.magiasfrieren.kokusen_em_sequencia.desc|Quatro Black Flashes seguidos; se o alvo cai, passa ao próximo|Four Black Flashes in a row; moves on if the target falls
 mensagem.magiasfrieren.sem_poder|Técnica removida. Use um pergaminho para despertar outra.|Technique removed. Use a scroll to awaken another.
 mensagem.magiasfrieren.ja_sem_poder|Você não tem nenhuma técnica despertada|You have no awakened technique
 magia.magiasfrieren.azul.1|Azul Guiado|Guided Blue

@@ -1086,10 +1086,10 @@ final class Jujutsu {
 		});
 	}
 
-	/** Kokusen em Sequência: quatro Black Flashes seguidos no mesmo alvo, cada um mais forte. */
+	/** Kokusen em Sequência: quatro Black Flashes seguidos, cada um mais forte. */
 	private static void sequencia(ServerPlayer p, float poder) {
-		LivingEntity e = perto(p, 18);
-		if (e == null) {
+		LivingEntity[] alvo = {perto(p, 18)};
+		if (alvo[0] == null) {
 			lancar(p, p.getLookAngle().multiply(1.7, 0.4, 1.7).add(0, 0.1, 0));
 			// Errou: a recarga volta quase toda
 			Conjurador.sessao(p).recargas[Magia.SEQUENCIA.ordinal()] = Conjurador.sessao(p).relogio + 40;
@@ -1098,7 +1098,14 @@ final class Jujutsu {
 		}
 		int[] golpes = {0, 0}; // quantos já foram; tick em que o próximo pode sair
 		Conjurador.agendar(p, 0, t -> {
-			if (!e.isAlive() || t > 110 || golpes[0] == 0 && t > 24 || !Conjurador.feiticeiro(p)) return true;
+			if (t > 130 || golpes[0] == 0 && t > 24 || !Conjurador.feiticeiro(p)) return true;
+			if (!alvo[0].isAlive()) {
+				// O alvo caiu no meio: a sequência segue no inimigo mais próximo
+				alvo[0] = Conjurador.alvos(p, p.getBoundingBox().inflate(12)).stream().filter(o -> o instanceof net.minecraft.world.entity.monster.Enemy)
+						.min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
+				if (alvo[0] == null) return true;
+			}
+			LivingEntity e = alvo[0];
 			Conjurador.sessao(p).ocupadoAte = Conjurador.sessao(p).relogio + 6;
 			Vec3 rel = e.position().subtract(p.position());
 			double d = rel.length();
@@ -1111,7 +1118,7 @@ final class Jujutsu {
 			if (t < golpes[1]) return false;
 			int n = golpes[0]++;
 			golpes[1] = t + 11;
-			Vec3 dir = p.getLookAngle();
+			Vec3 dir = rel.lengthSqr() < 0.01 ? p.getLookAngle() : rel.normalize();
 			Rede.transmitir(p, new Rede.Animar(p.getId(), n < 3 ? "soco_" + (n + 1) : "soco_final"));
 			kokusen(p, e, (8 + n * 3) * poder);
 			if (n < 3) {

@@ -12,6 +12,7 @@ final class FogoCel {
 	/** Cores de fora para dentro e as duas do brilho. */
 	static final int[] FOGO = {SANGUE, LARANJA, OURO, CLARO, 0xFF4A0C, 0xFFA030};
 	static final int[] ENERGIA = {0x0C2C9C, 0x2F7BFF, 0x9AD8FF, 0xFFFFFF, 0x1E5CFF, 0x8FD0FF};
+	static final int[] ESPIRITO = {0x0E5A58, 0x35B8AA, 0xA8FFF0, 0xFFFFFF, 0x30D0C0, 0xA0FFF0};
 	static final int[] RUBRO = {0x3A0008, 0xB00A1E, 0xF0304A, 0xFFD0D0, 0xC00818, 0xFF4050};
 
 	private FogoCel() {

@@ -62,7 +62,7 @@
  "magia.magiasfrieren.golpe_na_alma": "Soul Strike",
  "magia.magiasfrieren.golpe_na_alma.desc": "Hits the soul: scales with target health and weakens it",
  "magia.magiasfrieren.kokusen_em_sequencia": "Consecutive Black Flash",
- "magia.magiasfrieren.kokusen_em_sequencia.desc": "Four Black Flashes in a row on one target",
+ "magia.magiasfrieren.kokusen_em_sequencia.desc": "Four Black Flashes in a row; moves on if the target falls",
  "mensagem.magiasfrieren.sem_poder": "Technique removed. Use a scroll to awaken another.",
  "mensagem.magiasfrieren.ja_sem_poder": "You have no awakened technique",
  "magia.magiasfrieren.azul.1": "Guided Blue",
