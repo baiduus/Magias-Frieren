@@ -250,7 +250,13 @@ public class TesteVisual implements FabricClientGameTest {
 		camera(CameraType.THIRD_PERSON_BACK);
 	}
 
+	/** Com fotos os ticks passam mais devagar que a conta, então quem mede não fotografa. */
 	private double[] corrida(int estilo, String nome) {
+		if (estilo > 0) corrida(estilo, nome, true);
+		return corrida(estilo, nome, false);
+	}
+
+	private double[] corrida(int estilo, String nome, boolean fotos) {
 		estilo(estilo);
 		preparar(0, 0);
 		c.waitTicks(12);
@@ -258,11 +264,10 @@ public class TesteVisual implements FabricClientGameTest {
 		c.getInput().holdKey(o -> o.keySprint);
 		c.getInput().holdKey(o -> o.keyUp);
 		c.waitTicks(16);
-		foto("q_" + nome + "_corre0");
 		double z0 = c.computeOnClient(mc -> mc.player.getZ());
 		for (int i = 1; i <= 4; i++) {
 			c.waitTicks(3);
-			if (estilo > 0) foto("q_" + nome + "_corre" + i);
+			if (fotos) foto("q_" + nome + "_corre" + i);
 		}
 		c.waitTicks(8);
 		double corre = c.computeOnClient(mc -> mc.player.getZ()) - z0, z1 = c.computeOnClient(mc -> mc.player.getZ()), alto = 0;
@@ -270,8 +275,8 @@ public class TesteVisual implements FabricClientGameTest {
 		for (int i = 1; i <= 60; i++) {
 			c.waitTicks(1);
 			alto = Math.max(alto, c.computeOnClient(mc -> mc.player.getY()) + 60);
-			if (estilo > 0 && (i == 3 || i == 7 || i == 14 || i == 18 || i == 24)) foto("q_" + nome + "_pulo" + (i < 10 ? "0" : "") + i);
-			if (i == 11) c.getInput().pressKey(o -> o.keyJump);
+			if (fotos && (i == 3 || i == 6 || i == 9 || i == 12 || i == 17)) foto("q_" + nome + "_pulo" + (i < 10 ? "0" : "") + i);
+			if (i == 7) c.getInput().pressKey(o -> o.keyJump);
 			if (i > 5 && c.computeOnClient(mc -> mc.player.onGround())) break;
 		}
 		double longe = c.computeOnClient(mc -> mc.player.getZ()) - z1;
@@ -281,7 +286,7 @@ public class TesteVisual implements FabricClientGameTest {
 		lado(0, 0);
 		double vida = s.getServer().computeOnServer(sv -> (double) sv.getPlayerList().getPlayers().getFirst().getMaxHealth());
 		exigir(s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getHealth()) > vida - 1, nome + ": a vida deveria estar cheia, sem dano de queda");
-		System.out.printf("[magias] corpo %s: corrida %.2f b/s, altura %.2f, distancia %.2f, vida %.0f%n", nome, corre, alto, longe, vida);
+		if (!fotos) System.out.printf("[magias] corpo %s: corrida %.2f b/s, altura %.2f, distancia %.2f, vida %.0f%n", nome, corre, alto, longe, vida);
 		return new double[] {corre, alto, longe, vida};
 	}
 
@@ -293,7 +298,7 @@ public class TesteVisual implements FabricClientGameTest {
 		for (double[] q : new double[][] {gojo, sukuna, megumi, itadori}) {
 			exigir(q[0] > comum[0] * 1.15 && q[1] > comum[1] * 1.15 && q[2] > comum[2] * 1.6 && q[3] > comum[3], "todo feiticeiro deveria correr, pular e aguentar mais");
 		}
-		exigir(itadori[0] > gojo[0] && itadori[1] > sukuna[1] && sukuna[3] > gojo[3], "os corpos deveriam ser diferentes entre si");
+		exigir(itadori[0] > megumi[0] && megumi[0] > gojo[0] && itadori[1] > sukuna[1] && sukuna[2] > megumi[2] * 0.7 && sukuna[3] > gojo[3], "os corpos deveriam ser diferentes entre si");
 		// Regeneração do Sukuna e volta ao normal sem técnica
 		estilo(Magia.SANTUARIO_ESTILO);
 		c.waitTicks(10);
