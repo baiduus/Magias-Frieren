@@ -343,6 +343,15 @@ animar('roxo_disparo', [        # as duas palmas empurram
     (18, dict(q=(0, 1.8, 0), t=(-2, 0, 0), d=(-4, 2, -10), e=(4, 2, -10))),
     (30, dict(**calmo, q=(0, .4, 0), t=(0, 4, 0), d=(-6, 11, -3), e=(6, 11.6, -2)))], 42, rapidez=1.25)
 
+ergue = dict(pd=(-1.8, 24.4, 1), pe=(2, 24, -.8), q=(0, .4, .4), t=(-12, 0, 0), d=(-4.4, -7.6, -1.6), e=(4.4, -7.6, -1.6), h=(-36, 0, 0))
+animar('roxo_ceu_segurar', [    # no ar, as duas palmas sustentam a esfera acima da cabeça
+    (0, ergue), (16, dict(q=(0, .8, .5), t=(-15, 2, 1.5), d=(-5, -7, -1.2), e=(4.6, -7.3, -1.4), h=(-40, 0, 3)))], 32, volta=0, rapidez=.55)
+animar('roxo_ceu_solta', [      # recolhe tudo no peito e abre o corpo de uma vez
+    (0, ergue), (1, dict(q=(0, 2.4, .8), t=(22, 0, 0), d=(-.8, 1.4, -7), e=(.8, 1.4, -7), h=(20, 0, 0))),
+    (9, dict(q=(0, -.4, 0), t=(-26, 0, 0), d=(-15, -3, 2), e=(15, -3, 2), h=(-34, 0, 0))),
+    (40, dict(t=(-18, 0, 2), d=(-14.6, 0, 1), e=(14.6, 0, 1), h=(-20, 0, 4))),
+    (58, dict(**calmo, q=(0, .4, 0), t=(0, 4, 0), d=(-6, 11, -3), e=(6, 11.6, -2), h=(0, 0, 0)))], 70, rapidez=1.15)
+
 # ---------------------------------------------------------------- Dez Sombras: cada invocação tem o seu sinal de mãos
 baixo = dict(pd=(-3.6, 24, 3), pe=(3.6, 24, -3))
 animar('invocar_lobos', [       # mãos encaixadas como a cabeça de um cão

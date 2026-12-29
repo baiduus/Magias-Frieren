@@ -37,7 +37,7 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 |---|---|---|---|
 | Azul | atrai num ponto fixo | Azul Guiado (1,2 s): segue a mira | Azul Máximo (3,2 s): ao soltar, atravessa o campo |
 | Vermelho | um disparo | Perfurante (0,7 s): explosões em sequência | Máximo (2,2 s): onda em volta e disparo gigante |
-| Vazio Roxo | esfera normal | 150% (1,2 s) | 200% (3 s) |
+| Vazio Roxo | esfera normal | 150% (1,2 s) | 200% (3 s): ele sobe, ergue a esfera acima da cabeça e, ao soltar, ela explode em volta (20 blocos) |
 
 **Santuário:** Desmantelar, Clivar, Enxurrada de Cortes, Grade de Cortes, Teia de Cortes, Corte do Mundo, Fuga e a expansão.
 

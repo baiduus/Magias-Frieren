@@ -43,7 +43,7 @@ final class Voo {
 		p.getAbilities().flying = true;
 
 		if (Anexos.tem(p, Anexos.CENA)) {
-			velocidade = velocidade.scale(0.7);
+			velocidade = Anexos.tem(p, Anexos.SUBINDO) ? velocidade.lerp(new Vec3(0, 0.3, 0), 0.16) : velocidade.scale(0.78);
 			p.setDeltaMovement(velocidade);
 			return;
 		}

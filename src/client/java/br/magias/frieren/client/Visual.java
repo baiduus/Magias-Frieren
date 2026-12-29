@@ -95,6 +95,7 @@ final class Visual {
 				EfeitosJujutsu.Azul z = azul(e.entidade());
 				if (z != null) z.acabar();
 			}
+			case Rede.Efeito.ROXO_CEU -> ATIVOS.add(new RoxoCeu(e.entidade(), e.de(), e.ate().x, e.ate().y));
 			case Rede.Efeito.VERMELHO_ONDA -> ATIVOS.add(new EfeitosJujutsu.Onda(e.de(), e.ate().x));
 			case Rede.Efeito.GRADE -> ATIVOS.add(new Cortes.Grade(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.TEIA -> ATIVOS.add(new Cortes.Teia(e.de(), e.ate().x, e.extra()));

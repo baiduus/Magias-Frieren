@@ -134,6 +134,7 @@ public final class Conjurador {
 	static void encerrar(ServerPlayer p) {
 		sessao(p).cenaAte = 0;
 		Anexos.marcar(p, Anexos.CENA, false);
+		Anexos.marcar(p, Anexos.SUBINDO, false);
 		if (Anexos.tem(p, Anexos.VOANDO)) voo(p, false);
 		Anexos.marcar(p, Anexos.ESCUDO, false);
 		Anexos.marcar(p, Anexos.INFINITO, false);
@@ -565,6 +566,7 @@ public final class Conjurador {
 			Anexos.marcar(p, Anexos.ESCUDO, false);
 			Anexos.marcar(p, Anexos.INFINITO, false);
 			Anexos.marcar(p, Anexos.CENA, false);
+			Anexos.marcar(p, Anexos.SUBINDO, false);
 			Jujutsu.pararCarga(p);
 			return;
 		}

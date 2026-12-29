@@ -388,6 +388,14 @@ final class EfeitosJujutsu {
 			this.m = m;
 		}
 
+		/** Centro da esfera do Roxo: primeiro à frente do corpo, depois acima da cabeça. */
+		private Vec3 esferaRoxa(Entity e, float g, double r, float pt) {
+			float sobe = Math.clamp((g - Magia.ROXO_SOBE) / 24, 0f, 1f);
+			sobe = sobe * sobe * (3 - 2 * sobe);
+			Vec3 frente = e.getEyePosition(pt).add(e.getViewVector(pt).scale(2.1 + r)).add(0, -0.15, 0);
+			return frente.lerp(e.getPosition(pt).add(0, 2.9 + r, 0), sobe).add(0, Math.sin(sobe * Math.PI) * 0.8, 0);
+		}
+
 		/** Ticks segurando, na mesma conta do servidor. */
 		float carga(float t) {
 			return m == Magia.AZUL ? t + 6 : t;
@@ -413,7 +421,11 @@ final class EfeitosJujutsu {
 				Tremor.clarear(e.position(), m.cor, 0.16f * k, 8);
 			}
 			if (m.variante(g) == 2) Tremor.bater(e.position(), 0.075, 12);
-			if (m != Magia.AZUL && idade % 4 == 0) detritos(n, e.position(), 2.2, 3 + 3 * m.variante(g));
+			if (m == Magia.ROXO && g > Magia.ROXO_SOBE) {
+				Tremor.vinheta(0x0A0018, 0.5f * Math.min(1, (g - Magia.ROXO_SOBE) / 30f));
+				double y = Cortes.chao(n, e.getX(), e.getY(), e.getZ(), 14);
+				if (!Double.isNaN(y)) detritos(n, new Vec3(e.getX(), y, e.getZ()), 7, 7);
+			} else if (m != Magia.AZUL && idade % 4 == 0) detritos(n, e.position(), 2.2, 3 + 3 * m.variante(g));
 		}
 
 		@Override
@@ -469,8 +481,10 @@ final class EfeitosJujutsu {
 					}
 				}
 				default -> {
-					double r = 0.55 + 0.85 * cheio + 0.2 * pulso;
-					Vec3 o = olho.add(olhar.scale(2.1 + r)).add(0, -0.15, 0);
+					double r = Magia.raioRoxo(g) + 0.2 * pulso;
+					Vec3 o = esferaRoxa(e, g, Magia.raioRoxo(g), pt);
+					float ceu = Math.clamp((g - Magia.ROXO_SOBE) / 30, 0f, 1f);
+					if (ceu > 0) carregarNoCeu(p, o, r, t, a * ceu);
 					float b = fp ? a * 0.75f : a;
 					orbe(p, o, r, 0x8A2BFF, 0xE9CCFF, b, t * 1.8f, 9 + 3 * v, 1.8);
 					Random h = new Random((long) t * 53L);
@@ -484,7 +498,7 @@ final class EfeitosJujutsu {
 						for (int i = 1; i <= 10; i++) {
 							double f = i / 10.0;
 							Vec3 q = de.lerp(o, f).add(0, Math.sin(f * 6 + t * 0.6) * 0.22 * (1 - f), 0);
-							p.fita(ant, q, 0.1 * f, 0.1 * f + 0.01, s < 0 ? 0x2F8CFF : 0xFF2A2A, b * (float) f * 0.8f, b * (float) f * 0.8f);
+							p.fita(ant, q, 0.1 * f * (1 + ceu * 2), 0.1 * f * (1 + ceu * 2) + 0.01, s < 0 ? 0x2F8CFF : 0xFF2A2A, b * (float) f * 0.8f, b * (float) f * 0.8f);
 							ant = q;
 						}
 					}
@@ -492,13 +506,31 @@ final class EfeitosJujutsu {
 			}
 		}
 
+		/** Azul e Vermelho caem em espiral do céu para dentro da esfera, e anéis de pressão se fecham sobre ela. */
+		private static void carregarNoCeu(Pincel p, Vec3 o, double r, float t, float a) {
+			for (int k = 0; k < 6; k++) {
+				Vec3 ant = null;
+				int cor = k % 2 == 0 ? 0x2F8CFF : 0xFF2A2A;
+				for (int i = 0; i <= 16; i++) {
+					double f = i / 16.0, d = r * 0.7 + (1 - f) * (1 - f) * 8, g = k * Math.TAU / 6 + f * 5 + t * 0.16;
+					Vec3 q = o.add(Math.cos(g) * d, (1 - f) * (1.2 + k % 3) * 1.4, Math.sin(g) * d);
+					if (ant != null) p.fita(ant, q, 0.03 + 0.22 * f, 0.03 + 0.22 * f, Pincel.misturar(cor, 0xE9CCFF, (float) f * 0.7f), a * (float) f * 0.8f, a * (float) f * 0.8f);
+					ant = q;
+				}
+			}
+			for (int k = 0; k < 4; k++) {
+				double f = 1 - (t * 0.05 + k / 4.0) % 1;
+				Vec3[] b = Pincel.base(new Vec3(Math.sin(k * 2.1), 1.3, Math.cos(k * 2.1)).normalize());
+				p.anel(o, b[0], b[1], r + f * 5, r + f * 5 + 0.12, 0xC79BFF, a * 0.7f * (float) (1 - f), 0, 0, Math.TAU);
+			}
+		}
+
 		@Override
 		void sombra(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
 			if (e == null || m != Magia.ROXO) return;
-			float cheio = Math.clamp(t / m.nivelSegurar(2), 0f, 1f);
-			double r = 0.55 + 0.85 * cheio;
-			p.brilho(e.getEyePosition(pt).add(e.getViewVector(pt).scale(2.1 + r)).add(0, -0.15, 0), r * 2.6, 0x12002A, 0.7f * (fim < 0 ? 1 : some(t, fim, fim + 3)));
+			double r = Magia.raioRoxo(t);
+			p.brilho(esferaRoxa(e, t, r, pt), r * 2.6, 0x12002A, 0.7f * (fim < 0 ? 1 : some(t, fim, fim + 3)));
 		}
 	}
 

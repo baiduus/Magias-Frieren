@@ -80,7 +80,7 @@ magia.magiasfrieren.azul.desc|Atrai e esmaga. Segure para guiar e crescer|Pulls 
 magia.magiasfrieren.vermelho|Vermelho|Red
 magia.magiasfrieren.vermelho.desc|Arremessa tudo para longe. Segure para carregar|Hurls everything away. Hold to charge
 magia.magiasfrieren.roxo|Vazio Roxo|Hollow Purple
-magia.magiasfrieren.roxo.desc|Apaga o que houver no caminho. Segure para chegar a 200%|Erases everything in its path. Hold to reach 200%
+magia.magiasfrieren.roxo.desc|Apaga o que houver no caminho. Segure até 200% para subir e detonar em volta|Erases everything in its path. Hold to 200% to rise and detonate
 magia.magiasfrieren.vazio_ilimitado|Vazio Ilimitado|Unlimited Void
 magia.magiasfrieren.vazio_ilimitado.desc|Domínio: informação infinita paralisa todos|Domain: infinite information freezes everyone
 magia.magiasfrieren.desmantelar|Desmantelar|Dismantle

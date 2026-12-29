@@ -303,25 +303,110 @@ final class Jujutsu {
 		});
 	}
 
-	/** Roxo. Segurando, a esfera cresce à frente do corpo: 150% e depois 200%, cada vez maior e mais longe. */
+	private static final int DETONA = 10;
+	private static final double RAIO_ROXO = 20;
+
+	/**
+	 * Roxo. Segurando, a esfera cresce à frente do corpo e sai a 150%. Continuando, ele sobe, leva a esfera para
+	 * cima da cabeça e, a 200%, ela não é disparada: explode e apaga tudo em volta dele.
+	 */
 	private static void roxo(ServerPlayer p, float poder) {
 		if (!Conjurador.sessao(p).segurando) {
 			dispararRoxo(p, poder, 0);
 			return;
 		}
 		comecarCarga(p, Magia.ROXO);
+		boolean[] noCeu = {false, false}; // subiu; já voava antes
+		double[] base = {0};
 		Conjurador.agendar(p, 0, t -> {
+			Conjurador.Sessao s = Conjurador.sessao(p);
 			if (segurando(p, Magia.ROXO, t)) {
 				manterCarga(p, Magia.ROXO, t);
 				if (t % 18 == 0) Conjurador.som(p, p.position(), SoundEvents.CONDUIT_AMBIENT_SHORT, 1.5f, 0.6f);
+				if (t == Magia.ROXO_SOBE) {
+					noCeu[0] = true;
+					noCeu[1] = Anexos.tem(p, Anexos.VOANDO);
+					base[0] = p.getY();
+					Conjurador.voo(p, true);
+					Rede.transmitir(p, new Rede.Animar(p.getId(), "roxo_ceu_segurar"));
+					Conjurador.som(p, p.position(), SoundEvents.WARDEN_SONIC_CHARGE, 1.6f, 0.5f);
+				}
+				if (noCeu[0]) {
+					s.cenaAte = s.relogio + 5;
+					Anexos.marcar(p, Anexos.CENA, true);
+					Anexos.marcar(p, Anexos.SUBINDO, p.getY() < base[0] + 7 && t < Magia.ROXO_SOBE + 45);
+					if (t % 10 == 0) Conjurador.som(p, p.position(), SoundEvents.LIGHTNING_BOLT_IMPACT, 0.5f, 0.5f + t * 0.004f);
+				}
 				return false;
 			}
 			int v = Magia.ROXO.variante(t);
 			acabarCarga(p, Magia.ROXO, v);
+			Anexos.marcar(p, Anexos.SUBINDO, false);
+			if (v == 2 && noCeu[0]) {
+				detonarRoxo(p, poder, Magia.raioRoxo(t), noCeu[1]);
+				return true;
+			}
 			Rede.transmitir(p, new Rede.Animar(p.getId(), "roxo_disparo"));
 			dispararRoxo(p, poder, v);
+			if (noCeu[0]) descer(p, 12, noCeu[1]);
 			return true;
 		});
+	}
+
+	/** Solta a cena e, se ele não estava voando antes, deixa descer sem se machucar. */
+	private static void descer(ServerPlayer p, int espera, boolean voava) {
+		Conjurador.Sessao s = Conjurador.sessao(p);
+		s.cenaAte = s.relogio + espera;
+		s.ocupadoAte = s.relogio + espera;
+		Conjurador.agendar(p, espera + 1, t -> {
+			if (!voava) Conjurador.voo(p, false);
+			return true;
+		});
+	}
+
+	private static void detonarRoxo(ServerPlayer p, float poder, double tamanho, boolean voava) {
+		Vec3 c = p.position().add(0, 2.9 + tamanho, 0);
+		Rede.transmitir(p, new Rede.Animar(p.getId(), "roxo_ceu_solta"));
+		Rede.efeitoPerto(p.level(), c, 160, new Rede.Efeito(Rede.Efeito.ROXO_CEU, p.getId(), c, new Vec3(RAIO_ROXO, tamanho, 0), 0));
+		Conjurador.som(p, c, SoundEvents.CONDUIT_DEACTIVATE, 3f, 0.5f);
+		descer(p, 66, voava);
+		Set<LivingEntity> atingidos = new HashSet<>();
+		Conjurador.agendar(p, DETONA, t -> {
+			if (t == 0) {
+				Conjurador.som(p, c, SoundEvents.WARDEN_SONIC_BOOM, 6f, 0.4f);
+				Conjurador.som(p, c, SoundEvents.GENERIC_EXPLODE.value(), 6f, 0.45f);
+				Conjurador.som(p, c, SoundEvents.TRIDENT_THUNDER.value(), 5f, 0.5f);
+			}
+			double de = RAIO_ROXO * t / 12.0, ate = RAIO_ROXO * (t + 1) / 12.0;
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(c, c).inflate(ate))) {
+				Vec3 rel = e.getBoundingBox().getCenter().subtract(c);
+				if (rel.length() > ate || !atingidos.add(e)) continue;
+				Conjurador.ferir(p, e, 130 * poder);
+				Vec3 fora = new Vec3(rel.x, 0, rel.z);
+				lancar(e, (fora.lengthSqr() < 0.01 ? p.getLookAngle() : fora.normalize()).scale(1.8).add(0, 0.6, 0));
+			}
+			// O estrago nos blocos para antes da borda, para não abrir um buraco do tamanho da explosão
+			quebrarCasca(p, c, de * 0.75, ate * 0.75, 1200);
+			return t >= 11;
+		});
+	}
+
+	private static boolean quebravel(ServerPlayer p, ServerLevel nivel, BlockPos pos, float durezaMaxima) {
+		BlockState b = nivel.getBlockState(pos);
+		float dureza = b.getDestroySpeed(nivel, pos);
+		return !b.isAir() && dureza >= 0 && dureza <= durezaMaxima && !b.hasBlockEntity() && nivel.mayInteract(p, pos);
+	}
+
+	/** Como quebrar(), mas só entre dois raios: divide uma explosão grande em vários ticks. */
+	private static void quebrarCasca(ServerPlayer p, Vec3 c, double r0, double r1, float durezaMaxima) {
+		ServerLevel nivel = p.level();
+		if (!nivel.getGameRules().get(Regras.DESTRUIR_BLOCOS) || !p.mayBuild()) return;
+		int r = (int) Math.ceil(r1);
+		BlockPos meio = BlockPos.containing(c);
+		for (BlockPos pos : BlockPos.betweenClosed(meio.offset(-r, -r, -r), meio.offset(r, r, r))) {
+			double d = Vec3.atCenterOf(pos).distanceToSqr(c);
+			if (d >= r0 * r0 && d < r1 * r1 && quebravel(p, nivel, pos, durezaMaxima)) nivel.setBlockAndUpdate(pos.immutable(), Blocks.AIR.defaultBlockState());
+		}
 	}
 
 	private static void dispararRoxo(ServerPlayer p, float poder, int v) {
@@ -358,9 +443,7 @@ final class Jujutsu {
 		BlockPos meio = BlockPos.containing(c);
 		for (BlockPos pos : BlockPos.betweenClosed(meio.offset(-r, -r, -r), meio.offset(r, r, r))) {
 			if (Vec3.atCenterOf(pos).distanceToSqr(c) > raio * raio) continue;
-			BlockState b = nivel.getBlockState(pos);
-			float dureza = b.getDestroySpeed(nivel, pos);
-			if (b.isAir() || dureza < 0 || dureza > durezaMaxima || b.hasBlockEntity() || !nivel.mayInteract(p, pos)) continue;
+			if (!quebravel(p, nivel, pos, durezaMaxima)) continue;
 			nivel.setBlockAndUpdate(pos.immutable(), Blocks.AIR.defaultBlockState());
 		}
 	}

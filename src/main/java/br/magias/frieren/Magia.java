@@ -117,13 +117,21 @@ public enum Magia {
 		return switch (this) {
 			case AZUL -> 180;
 			case VERMELHO -> 120;
-			default -> 130;
+			default -> 160;
 		};
 	}
 
 	/** Qual variante sai depois de tantos ticks segurando: 0, 1 ou 2. */
 	public int variante(int ticks) {
 		return ticks >= nivelSegurar(2) ? 2 : ticks >= nivelSegurar(1) ? 1 : 0;
+	}
+
+	/** Vazio Roxo: a partir daqui ele sobe e leva a esfera para cima da cabeça. */
+	public static final int ROXO_SOBE = 34;
+
+	/** Raio da esfera do Vazio Roxo enquanto cresce, em blocos. */
+	public static double raioRoxo(float ticks) {
+		return 0.55 + 0.85 * Math.clamp(ticks / 60, 0f, 1f) + 1.7 * Math.clamp((ticks - 60) / 60, 0f, 1f);
 	}
 
 	/** Cenas longas: quem conjura fica parado e protegido até o fim do preparo. */

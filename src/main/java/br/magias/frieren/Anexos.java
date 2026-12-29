@@ -14,6 +14,8 @@ public final class Anexos {
 	public static final int CENA = 8;
 	/** Voo do Ilimitado, sem cajado: tem pose e rastro próprios. */
 	public static final int VOO_ILIMITADO = 16;
+	/** Ganhando altura sozinho, durante o Vazio Roxo a 200%. */
+	public static final int SUBINDO = 32;
 
 	public static final AttachmentType<DadosMago> DADOS = AttachmentRegistry.create(MagiasFrieren.id("dados_mago"),
 			b -> b.persistent(DadosMago.CODEC).copyOnDeath().syncWith(DadosMago.REDE, AttachmentSyncPredicate.targetOnly()));

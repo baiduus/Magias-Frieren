@@ -48,6 +48,11 @@ public final class Cinematica {
 			new Plano(90, 0, 2.4, 1.5, 1.25, 0.3), new Plano(96, 0, 1.45, 1.45, 1.3, 0.3), new Plano(104, 0, 3.6, 1.6, 1.3, 0.2),
 			new Plano(128, 20, 4, 1.8, 1.3, 0.2), new Plano(144, 47, 4.2, 1.95, 1.35, 0.4), new Plano(172, 129, 3.9, 2.1, 1.5, 1.6), new Plano(200, 168, 3.3, 1.95, 1.75, 5)};
 
+	/** Vazio Roxo a 200%: de baixo, na hora em que a esfera encolhe, e de longe quando ela apaga tudo. */
+	static final Plano[] ROXO_CEU = {
+			new Plano(0, 28, 5.2, -0.6, 3.4, 0), new Plano(10, 12, 4.2, -1.0, 4.2, 0),
+			new Plano(10, -24, 30, 2, 0, 0), new Plano(36, -36, 44, 9, -2, 0), new Plano(64, -42, 46, 11, -3, 0)};
+
 	private Cinematica() {
 	}
 

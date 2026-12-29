@@ -308,6 +308,25 @@ public class TesteVisual implements FabricClientGameTest {
 		lado(0, 0);
 	}
 
+	/** A mesma detonação com a câmera de cena. */
+	private void roxoCinema() {
+		preparar(0, 4);
+		alvos();
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.ROXO.ordinal())));
+		c.waitTicks(4);
+		c.getInput().holdKey(InputConstants.KEY_X);
+		c.waitTicks(150);
+		foto("h_roxoCena_segura");
+		c.getInput().releaseKey(InputConstants.KEY_X);
+		int t = 0;
+		for (int q : new int[] {5, 9, 13, 18, 26, 40, 60, 75}) {
+			c.waitTicks(q - t);
+			t = q;
+			foto("h_roxoCena_z" + (q < 10 ? "0" : "") + q);
+		}
+		c.waitTicks(60);
+	}
+
 	private void vooIlimitado() {
 		cmd("time set 6000");
 		preparar(0, 0);
@@ -572,7 +591,12 @@ public class TesteVisual implements FabricClientGameTest {
 		segurar(Magia.VERMELHO, "vermelho2", 60, 7, 72, new int[] {58, 70}, new int[] {2, 5, 14});
 		segurar(Magia.ROXO, "roxo2", 50, 7, 116, new int[] {60, 80, 112}, new int[] {2, 6, 14});
 		segurar(Magia.AZUL, "azul3", 160, 6, 90, new int[] {20, 45, 70, 88}, new int[] {4, 10, 22});
-		segurar(Magia.ROXO, "roxo3", 165, 6, 116, new int[] {60, 112}, new int[] {3, 10});
+		segurar(Magia.ROXO, "roxo150", 60, 7, 88, new int[] {60, 78}, new int[] {3, 10});
+		segurar(Magia.ROXO, "roxo3", 60, 12, 170, new int[] {76, 90, 110, 135, 165}, new int[] {5, 9, 13, 18, 30});
+		segurar(Magia.ROXO, "roxoLonge", 60, 44, 170, new int[] {165}, new int[] {9, 13, 18, 26, 40, 55, 70});
+		exigir(vivos(net.minecraft.world.entity.EntityType.ZOMBIE) == 0, "o Roxo a 200% deveria apagar quem está em volta");
+		exigir(c.computeOnClient(mc -> !Anexos.tem(mc.player, Anexos.VOANDO) && mc.player.getHealth() >= 20), "depois do Roxo ele deveria descer inteiro");
+		roxoCinema();
 		semTremer();
 		tecnica(Magia.VAZIO, 60, 8, 30, 60, 100, 125, 146, 150, 156, 175, 215, 236, 250, 296, 308, 325, 340, 359, 366, 374);
 
