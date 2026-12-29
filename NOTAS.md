@@ -63,7 +63,7 @@ Vale enquanto a técnica estiver despertada, também com o cajado na mão. Andan
 
 | | Itadori | Sukuna | Gojo | Megumi |
 |---|---|---|---|---|
-| Correndo | +65% | +45% | +35% | +50% |
+| Correndo | +65% | +45% | +35%, deslizando | +50% |
 | Pulo | o mais alto | bote mais longo | flutua ao cair | baixo e veloz |
 | No ar | 1 impulso para cima | 1 bote para a frente | 2 passos | 1 investida pela sombra |
 | Vida extra (nível 1 a 50) | 8 a 25 corações | 10 a 30 | 4 a 12 | 3 a 10 |

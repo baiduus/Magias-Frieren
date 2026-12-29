@@ -191,7 +191,7 @@ public final class Conjurador {
 		ServerPlayNetworking.send(p, new Rede.Recarga(m.ordinal(), m.recarga));
 		Rede.transmitir(p, new Rede.Animar(p.getId(), m.animacao));
 		if (jujutsu) {
-			if (m.preparo > 3 && !m.dominio()) Rede.efeito(p, Rede.Efeito.PREPARO, p.position(), p.position(), m.ordinal());
+			if ((m.preparo > 3 || m == Magia.CHUTE) && !m.dominio()) Rede.efeito(p, Rede.Efeito.PREPARO, p.position(), p.position(), m.ordinal());
 			// As cenas longas têm trilha própria, tocada no cliente junto com o visual
 			if (!m.cena()) {
 				if (m.preparo > 20) som(p, p.position(), SoundEvents.WARDEN_SONIC_CHARGE, 0.9f, m == Magia.ROXO ? 0.9f : 1.2f);
