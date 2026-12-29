@@ -1,0 +1,27 @@
+package br.magias.frieren.client;
+
+import net.minecraft.client.multiplayer.ClientLevel;
+
+/** Um efeito visual temporário no mundo. */
+abstract class Efeito {
+	int idade;
+	final int vida;
+
+	Efeito(int vida) {
+		this.vida = vida;
+	}
+
+	void tick(ClientLevel nivel) {
+	}
+
+	/** Camada que soma luz. */
+	abstract void luz(Pincel p, float t, float pt);
+
+	/** Camada translúcida comum, para tons escuros. */
+	void sombra(Pincel p, float t, float pt) {
+	}
+
+	static float some(float t, float inicio, float fim) {
+		return 1 - Math.clamp((t - inicio) / (fim - inicio), 0f, 1f);
+	}
+}

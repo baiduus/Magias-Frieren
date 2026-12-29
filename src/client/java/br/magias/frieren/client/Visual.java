@@ -1,0 +1,226 @@
+package br.magias.frieren.client;
+
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+
+import br.magias.frieren.Anexos;
+import br.magias.frieren.Magia;
+import br.magias.frieren.Rede;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+
+/** Guarda e desenha os efeitos ativos, os escudos e os rastros de voo. */
+final class Visual {
+	private static final class Escudo {
+		float antes;
+		float agora;
+		float relogio;
+		final List<float[]> impactos = new ArrayList<>();
+	}
+
+	private static final class Rastro {
+		final ArrayDeque<Vec3> pontos = new ArrayDeque<>();
+		Vec3 lateral = Vec3.ZERO;
+	}
+
+	private static final List<Efeito> ATIVOS = new ArrayList<>();
+	private static final Map<Integer, Escudo> ESCUDOS = new HashMap<>();
+	private static final Map<Integer, Rastro> RASTROS = new HashMap<>();
+	private static ClientLevel nivelAtual;
+
+	private Visual() {
+	}
+
+	static void iniciar() {
+		LevelRenderEvents.COLLECT_SUBMITS.register(Visual::desenhar);
+	}
+
+	static void receber(Rede.Efeito e) {
+		switch (e.tipo()) {
+			case Rede.Efeito.CIRCULO -> ATIVOS.add(new Efeitos.Circulo(e.entidade(), Magia.de(e.extra())));
+			case Rede.Efeito.FEIXE -> ATIVOS.add(new Efeitos.Feixe(e.de(), e.ate(), e.extra() == 1));
+			case Rede.Efeito.SALVA -> ATIVOS.add(new Efeitos.Salva(e.entidade()));
+			case Rede.Efeito.RAIO -> ATIVOS.add(new Efeitos.Raio(e.de(), e.ate(), e.extra() == 1));
+			case Rede.Efeito.CHAMAS -> ATIVOS.add(new Efeitos.Chamas(e.de()));
+			case Rede.Efeito.CORTE -> ATIVOS.add(new Efeitos.Corte(e.de(), e.ate()));
+			case Rede.Efeito.PASSO -> {
+				ATIVOS.add(new Efeitos.Passo(e.entidade(), e.de(), e.ate()));
+				Voo.impulso(e.entidade(), e.ate().subtract(e.de()));
+			}
+			case Rede.Efeito.FLORES -> ATIVOS.add(new Efeitos.Flores(e.de()));
+			case Rede.Efeito.ESCUDO_QUEBRA -> ATIVOS.add(new Efeitos.Quebra(e.de(), e.ate()));
+			case Rede.Efeito.NIVEL -> ATIVOS.add(new Efeitos.Nivel(e.entidade()));
+			case Rede.Efeito.DECOLAGEM -> ATIVOS.add(new Efeitos.Decolagem(e.de()));
+			case Rede.Efeito.ESCUDO_IMPACTO -> {
+				Escudo s = ESCUDOS.get(e.entidade());
+				if (s != null) s.impactos.add(new float[] {(float) e.de().x, (float) e.de().y, (float) e.de().z, 0});
+			}
+			default -> { }
+		}
+	}
+
+	static void tick(Minecraft mc) {
+		if (mc.level != nivelAtual) {
+			ATIVOS.clear();
+			ESCUDOS.clear();
+			RASTROS.clear();
+			nivelAtual = mc.level;
+		}
+		if (mc.level == null || mc.isPaused()) return;
+		for (Efeito e : ATIVOS) {
+			e.tick(mc.level);
+			e.idade++;
+		}
+		ATIVOS.removeIf(e -> e.idade >= e.vida);
+
+		for (Player p : mc.level.players()) {
+			if (Anexos.tem(p, Anexos.ESCUDO)) ESCUDOS.computeIfAbsent(p.getId(), k -> new Escudo());
+			if (Anexos.tem(p, Anexos.VOANDO)) {
+				Rastro r = RASTROS.computeIfAbsent(p.getId(), k -> new Rastro());
+				Vec3 passo = new Vec3(p.getX() - p.xo, 0, p.getZ() - p.zo);
+				if (passo.lengthSqr() > 0.01) r.lateral = passo.normalize().cross(new Vec3(0, 1, 0));
+			}
+		}
+		for (Iterator<Map.Entry<Integer, Escudo>> it = ESCUDOS.entrySet().iterator(); it.hasNext();) {
+			var par = it.next();
+			Escudo s = par.getValue();
+			boolean ligado = mc.level.getEntity(par.getKey()) instanceof Player p && Anexos.tem(p, Anexos.ESCUDO);
+			s.antes = s.agora;
+			s.agora = Math.clamp(s.agora + (ligado ? 0.14f : -0.2f), 0f, 1f);
+			s.relogio++;
+			for (float[] i : s.impactos) i[3]++;
+			s.impactos.removeIf(i -> i[3] > 14);
+			if (!ligado && s.agora <= 0 && s.antes <= 0) it.remove();
+		}
+		for (Iterator<Map.Entry<Integer, Rastro>> it = RASTROS.entrySet().iterator(); it.hasNext();) {
+			var par = it.next();
+			Rastro r = par.getValue();
+			if (mc.level.getEntity(par.getKey()) instanceof Player p && Anexos.tem(p, Anexos.VOANDO)) {
+				r.pontos.addFirst(p.position().add(0, 0.7, 0));
+				if (r.pontos.size() > 18) r.pontos.removeLast();
+			} else {
+				if (!r.pontos.isEmpty()) r.pontos.removeLast();
+				if (r.pontos.isEmpty()) it.remove();
+			}
+		}
+	}
+
+	private static void desenhar(LevelSubmitContext ctx) {
+		if (ATIVOS.isEmpty() && ESCUDOS.isEmpty() && RASTROS.isEmpty()) return;
+		Vec3 cam = ctx.levelState().cameraRenderState.pos;
+		float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+		// Listas copiadas: o desenho acontece depois da coleta
+		List<Efeito> efeitos = List.copyOf(ATIVOS);
+		ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), RenderTypes.debugQuads(), (pose, vc) -> {
+			Pincel p = new Pincel(pose, vc, cam);
+			for (Efeito e : efeitos) e.sombra(p, e.idade + pt, pt);
+		});
+		ctx.submitNodeCollector().order(1).submitCustomGeometry(ctx.poseStack(), RenderTypes.lightning(), (pose, vc) -> {
+			Pincel p = new Pincel(pose, vc, cam);
+			for (Efeito e : efeitos) e.luz(p, e.idade + pt, pt);
+			escudos(p, pt);
+			rastros(p, pt);
+		});
+	}
+
+	// ------------------------------------------------------------------ escudo hexagonal
+
+	private static void escudos(Pincel p, float pt) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return;
+		ESCUDOS.forEach((id, s) -> {
+			if (!(mc.level.getEntity(id) instanceof Player j)) return;
+			float prog = s.antes + (s.agora - s.antes) * pt;
+			if (prog <= 0) return;
+			boolean fp = j == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+			Vec3 dir = j.getViewVector(pt);
+			Vec3 centro = j.getPosition(pt).add(0, fp ? j.getEyeHeight() : 1.1, 0);
+			domo(p, centro, dir, fp ? 1.9 : 1.65, prog, s.relogio + pt, s.impactos, pt, fp ? 0.45f : 1f);
+		});
+	}
+
+	private static Vec3 esfera(Vec3 centro, Vec3 dir, Vec3[] b, double raio, double x, double y) {
+		double d = Math.sqrt(x * x + y * y);
+		if (d < 1.0e-6) return centro.add(dir.scale(raio));
+		double s = Math.sin(d) / d;
+		return centro.add(dir.scale(Math.cos(d) * raio)).add(b[0].scale(x * s * raio)).add(b[1].scale(y * s * raio));
+	}
+
+	private static void domo(Pincel p, Vec3 centro, Vec3 dir, double raio, float prog, float t, List<float[]> impactos, float pt, float forca) {
+		Vec3[] b = Pincel.base(dir);
+		double tam = 0.19;
+		int n = 4;
+		for (int q = -n; q <= n; q++) {
+			for (int r = Math.max(-n, -q - n); r <= Math.min(n, -q + n); r++) {
+				double hx = tam * Math.sqrt(3) * (q + r / 2.0);
+				double hy = tam * 1.5 * r;
+				double dist = Math.sqrt(hx * hx + hy * hy);
+				float nasce = Pincel.suave(prog * 2.1f - (float) dist * 0.95f);
+				if (nasce <= 0) continue;
+				Vec3 meio = esfera(centro, dir, b, raio, hx, hy);
+				double luz = 0.5 + 0.22 * Math.sin(t * 0.16 - dist * 5);
+				for (float[] i : impactos) {
+					double idade = i[3] + pt;
+					double longe = meio.distanceTo(new Vec3(i[0], i[1], i[2]));
+					double onda = Math.abs(longe - idade * 0.17);
+					luz += Math.max(0, 1 - onda * 3) * Math.max(0, 1 - idade / 14) * 1.6;
+				}
+				float a = (float) (luz * nasce * forca * (1 - dist * 0.38));
+				double e = tam * (0.35 + 0.6 * nasce);
+				Vec3[] fora = new Vec3[6];
+				Vec3[] dentro = new Vec3[6];
+				for (int k = 0; k < 6; k++) {
+					double ang = Math.PI / 6 + k * Math.PI / 3;
+					fora[k] = esfera(centro, dir, b, raio, hx + Math.cos(ang) * e, hy + Math.sin(ang) * e);
+					dentro[k] = esfera(centro, dir, b, raio, hx + Math.cos(ang) * e * 0.87, hy + Math.sin(ang) * e * 0.87);
+				}
+				int borda = Pincel.cor(0xD6EEFF, a);
+				int macio = Pincel.cor(0x6FB6FF, a * 0.42f);
+				int fundo = Pincel.cor(0x3F7BFF, a * 0.10f);
+				for (int k = 0; k < 6; k++) {
+					int m = (k + 1) % 6;
+					p.quad(fora[k], borda, fora[m], borda, dentro[m], macio, dentro[k], macio);
+				}
+				for (int k = 0; k < 6; k += 2) {
+					p.quad(meio, fundo, dentro[k], macio, dentro[(k + 1) % 6], macio, dentro[(k + 2) % 6], macio);
+				}
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ rastro de voo
+
+	private static void rastros(Pincel p, float pt) {
+		Minecraft mc = Minecraft.getInstance();
+		if (mc.level == null) return;
+		RASTROS.forEach((id, r) -> {
+			if (r.pontos.size() < 3) return;
+			boolean fp = mc.level.getEntity(id) == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
+			if (fp) return;
+			List<Vec3> l = new ArrayList<>(r.pontos);
+			var dono = mc.level.getEntity(id);
+			if (dono != null) l.set(0, dono.getPosition(pt).add(0, 0.7, 0));
+			for (int lado = -1; lado <= 1; lado++) {
+				Vec3 desvio = r.lateral.scale(lado * 0.34);
+				for (int i = 1; i < l.size(); i++) {
+					double vel = l.get(i - 1).distanceTo(l.get(i));
+					if (vel < 0.12) continue;
+					float f0 = 1 - (float) (i - 1) / l.size();
+					float f1 = 1 - (float) i / l.size();
+					float a = (float) Math.min(1, vel * 0.9) * (lado == 0 ? 0.3f : 0.65f);
+					double larg = lado == 0 ? 0.3 : 0.07;
+					p.fita(l.get(i - 1).add(desvio), l.get(i).add(desvio), larg * f0, larg * f1, lado == 0 ? 0x86B7FF : 0xE4F1FF, a * f0 * f0, a * f1 * f1);
+				}
+			}
+		});
+	}
+}

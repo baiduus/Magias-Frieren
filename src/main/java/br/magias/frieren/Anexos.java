@@ -1,0 +1,43 @@
+package br.magias.frieren;
+
+import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate;
+import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.entity.player.Player;
+
+public final class Anexos {
+	public static final int VOANDO = 1;
+	public static final int ESCUDO = 2;
+
+	public static final AttachmentType<DadosMago> DADOS = AttachmentRegistry.create(MagiasFrieren.id("dados_mago"),
+			b -> b.persistent(DadosMago.CODEC).copyOnDeath().syncWith(DadosMago.REDE, AttachmentSyncPredicate.targetOnly()));
+
+	/** Estado visível para todos: voo e escudo. */
+	public static final AttachmentType<Integer> ESTADO = AttachmentRegistry.create(MagiasFrieren.id("estado"),
+			b -> b.syncWith(ByteBufCodecs.INT, AttachmentSyncPredicate.all()));
+
+	private Anexos() {
+	}
+
+	static void iniciar() {
+	}
+
+	public static DadosMago dados(Player p) {
+		return p.getAttachedOrElse(DADOS, DadosMago.INICIAL);
+	}
+
+	public static void salvar(Player p, DadosMago d) {
+		if (!d.equals(p.getAttached(DADOS))) p.setAttached(DADOS, d);
+	}
+
+	public static boolean tem(Player p, int bit) {
+		return (p.getAttachedOrElse(ESTADO, 0) & bit) != 0;
+	}
+
+	public static void marcar(Player p, int bit, boolean ligado) {
+		int atual = p.getAttachedOrElse(ESTADO, 0);
+		int novo = ligado ? atual | bit : atual & ~bit;
+		if (novo != atual) p.setAttached(ESTADO, novo);
+	}
+}

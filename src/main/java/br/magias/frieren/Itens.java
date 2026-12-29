@@ -1,0 +1,50 @@
+package br.magias.frieren;
+
+import java.util.function.Function;
+
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+
+public final class Itens {
+	public static final CajadoItem CAJADO_APRENDIZ = cajado("cajado_aprendiz", 1.0f, 1.0f, Rarity.COMMON);
+	public static final CajadoItem CAJADO_VIAJANTE = cajado("cajado_viajante", 1.25f, 0.9f, Rarity.RARE);
+	public static final CajadoItem CAJADO_ESTELAR = cajado("cajado_estelar", 1.6f, 0.8f, Rarity.EPIC);
+
+	private Itens() {
+	}
+
+	private static CajadoItem cajado(String nome, float poder, float custo, Rarity raridade) {
+		return registrar(nome, p -> new CajadoItem(p, poder, custo), new Item.Properties().stacksTo(1).rarity(raridade));
+	}
+
+	private static <T extends Item> T registrar(String nome, Function<Item.Properties, T> fabrica, Item.Properties props) {
+		ResourceKey<Item> chave = ResourceKey.create(Registries.ITEM, MagiasFrieren.id(nome));
+		return Registry.register(BuiltInRegistries.ITEM, chave, fabrica.apply(props.setId(chave)));
+	}
+
+	static void iniciar() {
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, MagiasFrieren.id("magias"), FabricCreativeModeTab.builder()
+				.icon(() -> new ItemStack(CAJADO_VIAJANTE))
+				.title(Component.translatable("creativeTab.magiasfrieren"))
+				.displayItems((params, saida) -> {
+					saida.accept(CAJADO_APRENDIZ);
+					saida.accept(CAJADO_VIAJANTE);
+					saida.accept(CAJADO_ESTELAR);
+				})
+				.build());
+	}
+
+	/** O cajado na mão do jogador, ou null. */
+	public static CajadoItem cajadoNaMao(Player p) {
+		if (p.getMainHandItem().getItem() instanceof CajadoItem c) return c;
+		return p.getOffhandItem().getItem() instanceof CajadoItem c ? c : null;
+	}
+}

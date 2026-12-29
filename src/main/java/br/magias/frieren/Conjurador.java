@@ -1,0 +1,490 @@
+package br.magias.frieren;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.IntPredicate;
+
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
+
+/** Toda a lógica de magia que roda no servidor. */
+public final class Conjurador {
+	/** Uma ação que roda a cada tick até devolver true. */
+	private record Tarefa(int inicio, IntPredicate passo) {
+	}
+
+	private static final class Sessao {
+		final long[] recargas = new long[Magia.TODAS.length];
+		final List<Tarefa> tarefas = new ArrayList<>();
+		final List<Tarefa> novas = new ArrayList<>();
+		long escudoAte;
+		long ocupadoAte;
+		int relogio;
+	}
+
+	private static final Map<UUID, Sessao> SESSOES = new HashMap<>();
+	private static final Block[] FLORES = {Blocks.DANDELION, Blocks.POPPY, Blocks.BLUE_ORCHID, Blocks.ALLIUM, Blocks.AZURE_BLUET,
+			Blocks.CORNFLOWER, Blocks.OXEYE_DAISY, Blocks.CORNFLOWER, Blocks.BLUE_ORCHID, Blocks.LILY_OF_THE_VALLEY};
+
+	private Conjurador() {
+	}
+
+	static void iniciar() {
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			for (ServerPlayer p : new ArrayList<>(server.getPlayerList().getPlayers())) tick(p);
+		});
+		ServerPlayerEvents.JOIN.register(p -> {
+			// Se o jogo fechou no meio de um voo, a permissão de voar não pode ficar salva
+			if (!p.gameMode().isCreative() && !p.isSpectator() && p.getAbilities().mayfly) {
+				p.getAbilities().mayfly = false;
+				p.getAbilities().flying = false;
+				p.onUpdateAbilities();
+			}
+			Anexos.salvar(p, Anexos.dados(p));
+		});
+		ServerPlayerEvents.LEAVE.register(p -> SESSOES.remove(p.getUUID()));
+		ServerPlayerEvents.AFTER_RESPAWN.register((velho, novo, vivo) -> {
+			SESSOES.remove(novo.getUUID());
+			DadosMago d = Anexos.dados(novo);
+			Anexos.salvar(novo, d.comMana(d.manaMaxima()));
+		});
+		ServerLivingEntityEvents.ALLOW_DAMAGE.register(Conjurador::defender);
+	}
+
+	private static Sessao sessao(ServerPlayer p) {
+		return SESSOES.computeIfAbsent(p.getUUID(), u -> new Sessao());
+	}
+
+	private static void agendar(ServerPlayer p, int atraso, IntPredicate passo) {
+		Sessao s = sessao(p);
+		s.novas.add(new Tarefa(s.relogio + atraso, passo));
+	}
+
+	private static void som(ServerPlayer p, Vec3 onde, SoundEvent som, float volume, float tom) {
+		p.level().playSound(null, onde.x, onde.y, onde.z, som, SoundSource.PLAYERS, volume, tom);
+	}
+
+	// ------------------------------------------------------------------ conjuração
+
+	static void conjurar(ServerPlayer p, CajadoItem cajado) {
+		Sessao s = sessao(p);
+		DadosMago d = Anexos.dados(p);
+		Magia m = Magia.de(d.magia());
+		if (s.relogio < s.ocupadoAte || s.relogio < s.recargas[m.ordinal()] || Anexos.tem(p, Anexos.ESCUDO)) return;
+
+		float custo = m.custo * cajado.custo;
+		if (!p.isCreative()) {
+			if (d.mana() < custo) {
+				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.sem_mana").withStyle(ChatFormatting.RED));
+				som(p, p.position(), SoundEvents.BEACON_DEACTIVATE, 0.3f, 1.8f);
+				return;
+			}
+			Anexos.salvar(p, d.comMana(d.mana() - custo));
+		}
+
+		s.recargas[m.ordinal()] = s.relogio + m.recarga;
+		s.ocupadoAte = s.relogio + m.preparo + 3;
+		ServerPlayNetworking.send(p, new Rede.Recarga(m.ordinal(), m.recarga));
+		Rede.transmitir(p, new Rede.Animar(p.getId(), m.animacao));
+		if (m.preparo > 0) {
+			Rede.efeito(p, m == Magia.SALVA ? Rede.Efeito.SALVA : Rede.Efeito.CIRCULO, p.position(), p.position(), m.ordinal());
+			som(p, p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.2f);
+			som(p, p.position(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.35f, 1.7f);
+		}
+
+		float poder = d.poder() * cajado.poder;
+		agendar(p, m.preparo, t -> {
+			soltar(p, m, poder);
+			return true;
+		});
+	}
+
+	private static void soltar(ServerPlayer p, Magia m, float poder) {
+		switch (m) {
+			case ZOLTRAAK -> zoltraak(p, ponta(p), mira(p, 56), 9 * poder, true);
+			case SALVA -> salva(p, poder);
+			case CORTE -> corte(p, poder);
+			case RAIO -> raio(p, poder);
+			case CHAMAS -> chamas(p, poder);
+			case PASSO -> passo(p);
+			case FLORES -> flores(p);
+		}
+	}
+
+	/** Um pouco à frente do jogador, onde o círculo mágico aparece. */
+	private static Vec3 ponta(ServerPlayer p) {
+		return p.getEyePosition().add(p.getLookAngle().scale(1.3)).add(0, -0.15, 0);
+	}
+
+	private static Vec3 bloqueio(ServerPlayer p, Vec3 de, Vec3 ate) {
+		HitResult r = p.level().clip(new ClipContext(de, ate, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p));
+		return r.getType() == HitResult.Type.MISS ? ate : r.getLocation();
+	}
+
+	/** Ponto para onde o jogador olha: a primeira criatura ou o primeiro bloco. */
+	private static Vec3 mira(ServerPlayer p, double alcance) {
+		Vec3 olho = p.getEyePosition();
+		Vec3 fim = bloqueio(p, olho, olho.add(p.getLookAngle().scale(alcance)));
+		return noCaminho(p, olho, fim, 0.3).stream()
+				.map(e -> e.getBoundingBox().getCenter())
+				.min(Comparator.comparingDouble(olho::distanceToSqr))
+				.map(c -> olho.add(p.getLookAngle().scale(olho.distanceTo(c))))
+				.orElse(fim);
+	}
+
+	private static List<LivingEntity> alvos(ServerPlayer p, AABB area) {
+		List<LivingEntity> lista = new ArrayList<>();
+		for (var e : p.level().getEntities(p, area, e -> e instanceof LivingEntity && e.isAlive() && !e.isSpectator())) {
+			if (e instanceof Player outro && !p.canHarmPlayer(outro)) continue;
+			if (e.isAlliedTo(p)) continue;
+			lista.add((LivingEntity) e);
+		}
+		return lista;
+	}
+
+	private static List<LivingEntity> noCaminho(ServerPlayer p, Vec3 de, Vec3 ate, double folga) {
+		List<LivingEntity> lista = alvos(p, new AABB(de, ate).inflate(folga + 1));
+		lista.removeIf(e -> {
+			AABB caixa = e.getBoundingBox().inflate(folga);
+			Optional<Vec3> toque = caixa.clip(de, ate);
+			return toque.isEmpty() && !caixa.contains(de);
+		});
+		return lista;
+	}
+
+	private static boolean ferir(ServerPlayer p, LivingEntity alvo, float dano) {
+		DamageSource fonte = p.level().damageSources().indirectMagic(p, p);
+		alvo.setInvulnerableTime(0); // golpes seguidos da mesma magia contam todos
+		boolean acertou = alvo.hurtServer(p.level(), fonte, dano);
+		if (acertou) ganharXp(p, Math.min(dano, 20) * 0.8f + (alvo.isAlive() ? 0 : 6));
+		return acertou;
+	}
+
+	private static void ganharXp(ServerPlayer p, float xp) {
+		DadosMago antes = Anexos.dados(p);
+		DadosMago depois = antes.comXp(xp);
+		if (depois.nivel() > antes.nivel()) {
+			depois = depois.comMana(depois.manaMaxima());
+			p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.nivel", depois.nivel()).withStyle(ChatFormatting.LIGHT_PURPLE));
+			Rede.efeito(p, Rede.Efeito.NIVEL, p.position(), p.position(), depois.nivel());
+			som(p, p.position(), SoundEvents.PLAYER_LEVELUP, 0.7f, 1.3f);
+		}
+		Anexos.salvar(p, depois);
+	}
+
+	// ------------------------------------------------------------------ magias
+
+	private static void zoltraak(ServerPlayer p, Vec3 de, Vec3 mira, float dano, boolean grande) {
+		Vec3 dir = mira.subtract(de);
+		if (dir.lengthSqr() < 1.0e-4) dir = p.getLookAngle();
+		dir = dir.normalize();
+		// A mira para na primeira criatura, mas o feixe atravessa todas até bater em um bloco
+		Vec3 ate = bloqueio(p, de, de.add(dir.scale(56)));
+		for (LivingEntity alvo : noCaminho(p, de, ate, grande ? 0.45 : 0.3)) {
+			if (ferir(p, alvo, dano)) alvo.push(dir.x * 0.35, 0.08, dir.z * 0.35);
+		}
+		p.level().sendParticles(ParticleTypes.END_ROD, ate.x, ate.y, ate.z, grande ? 14 : 6, 0.15, 0.15, 0.15, 0.12);
+		Rede.efeito(p, Rede.Efeito.FEIXE, de, ate, grande ? 1 : 0);
+		som(p, de, SoundEvents.WARDEN_SONIC_BOOM, grande ? 0.55f : 0.3f, grande ? 1.75f : 2f);
+		som(p, ate, SoundEvents.AMETHYST_BLOCK_BREAK, 1f, 0.7f);
+	}
+
+	private static void salva(ServerPlayer p, float poder) {
+		agendar(p, 0, t -> {
+			if (t % 3 != 0) return false;
+			int i = t / 3;
+			Vec3 mira = mira(p, 56);
+			zoltraak(p, posicaoSalva(p.position(), p.getYRot(), i), mira, 5 * poder, false);
+			return i >= 4;
+		});
+	}
+
+	/** Posição do círculo i (0 a 4) da salva, em arco atrás do conjurador. O cliente usa a mesma conta. */
+	public static Vec3 posicaoSalva(Vec3 pes, float yaw, int i) {
+		int[] ordem = {2, 0, 4, 1, 3};
+		double a = Math.toRadians(-70 + 35 * ordem[i]);
+		double lado = Math.sin(a) * 2.1;
+		double alto = 1.35 + Math.cos(a) * 1.55;
+		double y = Math.toRadians(yaw);
+		Vec3 direita = new Vec3(-Math.cos(y), 0, -Math.sin(y));
+		Vec3 frente = new Vec3(-Math.sin(y), 0, Math.cos(y));
+		return pes.add(direita.scale(lado)).add(frente.scale(-0.5)).add(0, alto, 0);
+	}
+
+	private static void corte(ServerPlayer p, float poder) {
+		Vec3 origem = p.getEyePosition().add(0, -0.35, 0);
+		Vec3 dir = p.getLookAngle();
+		Vec3 lateral = lateral(p);
+		Vec3 cima = lateral.cross(dir).normalize();
+		Set<LivingEntity> atingidos = new HashSet<>();
+		double alcance = origem.distanceTo(bloqueio(p, origem, origem.add(dir.scale(26))));
+		Rede.efeito(p, Rede.Efeito.CORTE, origem, origem.add(dir.scale(alcance)), 0);
+		som(p, origem, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.6f, 1.8f);
+		agendar(p, 0, t -> {
+			double perto = t * 3.0;
+			Vec3 centro = origem.add(dir.scale(perto + 1.5));
+			for (LivingEntity alvo : alvos(p, new AABB(centro, centro).inflate(4.5))) {
+				if (atingidos.contains(alvo)) continue;
+				Vec3 rel = alvo.getBoundingBox().getCenter().subtract(origem);
+				double f = rel.dot(dir);
+				if (f < perto - 0.5 || f > perto + 3.5 || Math.abs(rel.dot(lateral)) > 3.2 || Math.abs(rel.dot(cima)) > 1.5) continue;
+				if (rel.length() > alcance + 1.5) continue;
+				atingidos.add(alvo);
+				ferir(p, alvo, 11 * poder);
+			}
+			return perto + 3 >= alcance;
+		});
+	}
+
+	private static Vec3 lateral(ServerPlayer p) {
+		double y = Math.toRadians(p.getYRot());
+		return new Vec3(-Math.cos(y), 0, -Math.sin(y));
+	}
+
+	private static void raio(ServerPlayer p, float poder) {
+		Vec3 de = ponta(p);
+		Vec3 ate = mira(p, 42);
+		Rede.efeito(p, Rede.Efeito.RAIO, de, ate, 1);
+		som(p, ate, SoundEvents.TRIDENT_THUNDER.value(), 1.2f, 1.4f);
+		Set<LivingEntity> atingidos = new HashSet<>();
+		for (LivingEntity alvo : alvos(p, new AABB(ate, ate).inflate(2.2))) {
+			atingidos.add(alvo);
+			ferir(p, alvo, 14 * poder);
+			alvo.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 2), p);
+		}
+		// O raio salta para até quatro criaturas próximas
+		int[] saltos = {0};
+		Vec3[] ultimo = {ate};
+		agendar(p, 3, t -> {
+			if (t % 2 != 0) return false;
+			LivingEntity proximo = alvos(p, new AABB(ultimo[0], ultimo[0]).inflate(8)).stream()
+					.filter(e -> !atingidos.contains(e))
+					.min(Comparator.comparingDouble(e -> e.distanceToSqr(ultimo[0])))
+					.orElse(null);
+			if (proximo == null) return true;
+			Vec3 alvo = proximo.getBoundingBox().getCenter();
+			Rede.efeito(p, Rede.Efeito.RAIO, ultimo[0], alvo, 0);
+			som(p, alvo, SoundEvents.TRIDENT_THUNDER.value(), 0.4f, 2f);
+			atingidos.add(proximo);
+			ferir(p, proximo, 9 * poder);
+			ultimo[0] = alvo;
+			return ++saltos[0] >= 4;
+		});
+	}
+
+	private static void chamas(ServerPlayer p, float poder) {
+		Vec3 mira = mira(p, 32);
+		Vec3 chao = bloqueio(p, mira.add(0, 0.3, 0), mira.add(0, -12, 0));
+		Rede.efeito(p, Rede.Efeito.CHAMAS, chao, chao, 0);
+		som(p, chao, SoundEvents.FIRECHARGE_USE, 1.5f, 0.6f);
+		som(p, chao, SoundEvents.BLAZE_SHOOT.value(), 1f, 0.5f);
+		agendar(p, 0, t -> {
+			if (t % 10 == 4) {
+				AABB coluna = new AABB(chao.x - 4.2, chao.y - 1, chao.z - 4.2, chao.x + 4.2, chao.y + 6, chao.z + 4.2);
+				for (LivingEntity alvo : alvos(p, coluna)) {
+					if (alvo.position().subtract(chao).horizontalDistance() > 4.2) continue;
+					ferir(p, alvo, 5 * poder);
+					alvo.igniteForSeconds(4);
+				}
+				som(p, chao, SoundEvents.BLAZE_SHOOT.value(), 0.6f, 0.6f);
+			}
+			return t >= 54;
+		});
+	}
+
+	private static void passo(ServerPlayer p) {
+		Vec3 dir = p.getLookAngle();
+		Vec3 v = dir.scale(2.3);
+		if (p.onGround() || !Anexos.tem(p, Anexos.VOANDO)) v = new Vec3(v.x, Math.clamp(v.y, -0.4, 0.75) + (p.onGround() ? 0.18 : 0), v.z);
+		p.setDeltaMovement(v);
+		p.syncVelocity = true;
+		p.resetFallDistance();
+		Rede.efeito(p, Rede.Efeito.PASSO, p.position(), p.position().add(v), 0);
+		som(p, p.position(), SoundEvents.BREEZE_WHIRL, 0.8f, 1.7f);
+	}
+
+	private static void flores(ServerPlayer p) {
+		ServerLevel nivel = p.level();
+		Vec3 centro = p.position();
+		BlockPos base = p.blockPosition();
+		Rede.efeito(p, Rede.Efeito.FLORES, centro, centro, 0);
+		som(p, centro, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.2f, 1.1f);
+		for (var e : nivel.getEntities(null, new AABB(centro, centro).inflate(7), e -> e instanceof Player)) {
+			((Player) e).addEffect(new MobEffectInstance(MobEffects.REGENERATION, 120, 0), p);
+		}
+		agendar(p, 0, t -> {
+			double r0 = t * 0.32;
+			double r1 = r0 + 0.32;
+			for (int x = -8; x <= 8; x++) {
+				for (int z = -8; z <= 8; z++) {
+					double r = Math.sqrt(x * x + z * z);
+					if (r < r0 || r >= r1 || !p.mayBuild() || p.getRandom().nextFloat() > 0.55f) continue;
+					for (int y = 3; y >= -3; y--) {
+						BlockPos pos = base.offset(x, y, z);
+						if (!nivel.isEmptyBlock(pos)) continue;
+						BlockState flor = FLORES[p.getRandom().nextInt(FLORES.length)].defaultBlockState();
+						if (flor.canSurvive(nivel, pos) && nivel.mayInteract(p, pos)) {
+							nivel.setBlockAndUpdate(pos, flor);
+							break;
+						}
+					}
+				}
+			}
+			return t >= 22;
+		});
+	}
+
+	// ------------------------------------------------------------------ escudo
+
+	static void escudo(ServerPlayer p, boolean ligar) {
+		Sessao s = sessao(p);
+		if (ligar == Anexos.tem(p, Anexos.ESCUDO)) return;
+		if (ligar) {
+			if (s.relogio < s.escudoAte || Itens.cajadoNaMao(p) == null || p.isSpectator()) return;
+			if (!p.isCreative() && Anexos.dados(p).mana() < 5) {
+				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.sem_mana").withStyle(ChatFormatting.RED));
+				return;
+			}
+			som(p, p.position(), SoundEvents.BEACON_POWER_SELECT, 0.5f, 1.9f);
+		} else {
+			som(p, p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 0.6f, 0.8f);
+		}
+		Anexos.marcar(p, Anexos.ESCUDO, ligar);
+	}
+
+	/** Devolve false quando o escudo segura o golpe. */
+	private static boolean defender(LivingEntity alvo, DamageSource fonte, float dano) {
+		if (!(alvo instanceof ServerPlayer p) || !Anexos.tem(p, Anexos.ESCUDO)) return true;
+		Vec3 origem = fonte.getSourcePosition();
+		if (origem == null) return true;
+		Vec3 rel = origem.subtract(p.position().add(0, 1, 0));
+		if (rel.lengthSqr() < 1.0e-4 || rel.normalize().dot(p.getLookAngle()) < 0.15) return true;
+
+		DadosMago d = Anexos.dados(p);
+		float custo = p.isCreative() ? 0 : dano * 1.5f;
+		Vec3 ponto = p.getEyePosition().add(rel.normalize().scale(1.6));
+		if (d.mana() < custo) {
+			Anexos.salvar(p, d.comMana(0));
+			Anexos.marcar(p, Anexos.ESCUDO, false);
+			sessao(p).escudoAte = sessao(p).relogio + 100;
+			Rede.efeito(p, Rede.Efeito.ESCUDO_QUEBRA, ponto, p.getLookAngle(), 0);
+			som(p, ponto, SoundEvents.SHIELD_BREAK.value(), 1f, 1.2f);
+			som(p, ponto, SoundEvents.AMETHYST_BLOCK_BREAK, 1.5f, 0.6f);
+			return true;
+		}
+		Anexos.salvar(p, d.comMana(d.mana() - custo));
+		Rede.efeito(p, Rede.Efeito.ESCUDO_IMPACTO, ponto, ponto, 0);
+		som(p, ponto, SoundEvents.AMETHYST_BLOCK_RESONATE, 1.4f, 1.6f);
+		return false;
+	}
+
+	// ------------------------------------------------------------------ voo
+
+	static void voo(ServerPlayer p, boolean ligar) {
+		if (ligar == Anexos.tem(p, Anexos.VOANDO)) return;
+		if (ligar) {
+			if (p.isSpectator() || p.isPassenger() || !p.isAlive()) return;
+			if (Itens.cajadoNaMao(p) == null) {
+				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.precisa_cajado").withStyle(ChatFormatting.RED));
+				return;
+			}
+			if (!p.isCreative() && Anexos.dados(p).mana() < 8) {
+				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.sem_mana").withStyle(ChatFormatting.RED));
+				return;
+			}
+			Anexos.marcar(p, Anexos.VOANDO, true);
+			p.getAbilities().mayfly = true;
+			p.getAbilities().flying = true;
+			p.onUpdateAbilities();
+			Rede.efeito(p, Rede.Efeito.DECOLAGEM, p.position(), p.position(), 0);
+			som(p, p.position(), SoundEvents.BREEZE_WHIRL, 0.6f, 1.3f);
+			return;
+		}
+		Anexos.marcar(p, Anexos.VOANDO, false);
+		boolean livre = p.gameMode().isCreative() || p.isSpectator();
+		p.getAbilities().mayfly = livre;
+		p.getAbilities().flying = p.isSpectator();
+		p.onUpdateAbilities();
+		p.resetFallDistance();
+	}
+
+	// ------------------------------------------------------------------ tick
+
+	private static void tick(ServerPlayer p) {
+		Sessao s = sessao(p);
+		s.relogio++;
+		if (!p.isAlive()) {
+			s.tarefas.clear();
+			s.novas.clear();
+			if (Anexos.tem(p, Anexos.VOANDO)) voo(p, false);
+			Anexos.marcar(p, Anexos.ESCUDO, false);
+			return;
+		}
+		s.tarefas.addAll(s.novas);
+		s.novas.clear();
+		s.tarefas.removeIf(t -> s.relogio >= t.inicio && t.passo.test(s.relogio - t.inicio));
+
+		boolean voando = Anexos.tem(p, Anexos.VOANDO);
+		if (voando) {
+			p.resetFallDistance();
+			if (p.isPassenger() || p.isSpectator()) {
+				voo(p, false);
+				voando = false;
+			}
+		}
+		boolean escudo = Anexos.tem(p, Anexos.ESCUDO);
+		if (escudo && Itens.cajadoNaMao(p) == null) {
+			escudo(p, false);
+			escudo = false;
+		}
+
+		if (s.relogio % 5 != 0) return;
+		DadosMago d = Anexos.dados(p);
+		float mudanca = 0;
+		if (!p.isCreative()) {
+			if (voando) mudanca -= p.isSprinting() ? 0.8f : 0.35f;
+			if (escudo) mudanca -= 1;
+		}
+		if (!voando && !escudo) mudanca += 0.6f + d.manaMaxima() * 0.004f;
+		DadosMago novo = d.comMana(d.mana() + mudanca);
+		Anexos.salvar(p, novo);
+		if (mudanca < 0 && novo.mana() <= 0) {
+			if (escudo) escudo(p, false);
+			if (voando) {
+				voo(p, false);
+				p.addEffect(new MobEffectInstance(MobEffects.SLOW_FALLING, 160, 0));
+				p.sendOverlayMessage(Component.translatable("mensagem.magiasfrieren.voo_acabou").withStyle(ChatFormatting.RED));
+			}
+		}
+	}
+}
