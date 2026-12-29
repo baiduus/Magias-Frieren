@@ -316,6 +316,67 @@ public class TesteVisual implements FabricClientGameTest {
 		cmd("time set 12900");
 	}
 
+	private double[] onde(String seletor) {
+		return s.getServer().computeOnServer(sv -> {
+			for (var e : sv.overworld().getAllEntities()) if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals(seletor)) return new double[] {e.getX(), e.getY(), e.getZ()};
+			return new double[] {0, 0, -999};
+		});
+	}
+
+	private void gojoNovo() {
+		cmd("time set 12900");
+		estilo(Magia.ILIMITADO);
+		tecnica(Magia.VERMELHO, 40, 6, 10, 13, 15, 18, 24);
+		filmar(Magia.VERMELHO, 70, 4, 50, 4, 8, 12, 14, 18, 26);
+		tecnica(Magia.TELEPORTE, 20, 3, 5, 9);
+		exigir(onde("player")[2] > 8, "o teletransporte deveria levar até as costas do alvo: " + onde("player")[2]);
+		filmar(Magia.TELEPORTE, 90, 9, 30, 2, 4, 7);
+		tecnica(Magia.ORBITAL, 40, 9, 16, 22, 28, 34);
+		filmar(Magia.ORBITAL, 70, 6, 50, 10, 17, 24, 30);
+		tecnica(Magia.PRESSAO, 30, 9, 16, 26);
+		exigir(onde("zombie")[2] > 13, "a Pressão deveria empurrar os alvos: " + onde("zombie")[2]);
+		filmar(Magia.PRESSAO, 75, 8, 40, 5, 12, 22);
+		tecnica(Magia.RELANCE, 60, 8, 12, 15, 21, 27, 34);
+		// O alvo vem até o punho e sai voando
+		preparar(0, 4);
+		cmd("summon iron_golem 0 -60 12 {PersistenceRequired:1b}");
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.ATRACAO.ordinal())));
+		lado(75, 8);
+		c.waitTicks(6);
+		c.getInput().pressKey(InputConstants.KEY_X);
+		double perto = 99;
+		for (int t = 1; t <= 24; t++) {
+			c.waitTicks(1);
+			if (t == 5 || t == 9 || t == 13 || t == 15 || t == 18 || t == 23) foto("g_punho_azul_" + (t < 10 ? "0" : "") + t);
+			perto = Math.min(perto, onde("iron_golem")[2]);
+		}
+		exigir(perto < 5, "o Punho do Azul deveria puxar o alvo: " + perto);
+		lado(0, 0);
+		c.waitTicks(30);
+		solto("gojo novo");
+	}
+
+	/** A alma precisa ter a forma de quem levou o golpe. */
+	private void almas() {
+		cmd("time set 1000");
+		estilo(Magia.ITADORI);
+		for (String mob : new String[] {"cow", "spider", "iron_golem", "villager", "creeper", "skeleton", "wolf"}) {
+			preparar(0, mob.equals("iron_golem") ? 0 : 18);
+			cmd("summon " + mob + " 0 -60 2.7 {NoAI:1b,PersistenceRequired:1b,Rotation:[150f,0f]}");
+			c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.ALMA.ordinal())));
+			lado(70, 5);
+			c.waitTicks(6);
+			c.getInput().pressKey(InputConstants.KEY_X);
+			c.waitTicks(11);
+			foto("z_alma_" + mob);
+			c.waitTicks(5);
+			if (mob.equals("cow")) foto("z_alma_volta");
+			c.waitTicks(40);
+		}
+		lado(0, 0);
+		cmd("time set 12900");
+	}
+
 	private void itadori() {
 		estilo(Magia.ITADORI);
 		c.waitTicks(8);
@@ -854,7 +915,9 @@ public class TesteVisual implements FabricClientGameTest {
 		terrenoAberto();
 		botaoDireito();
 		nivelDestroi();
+		gojoNovo();
 		itadori();
+		almas();
 		corpos();
 
 		// Tirar o poder pelo comando

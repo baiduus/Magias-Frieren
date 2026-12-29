@@ -73,7 +73,8 @@ public final class Rede {
 				AZUL = 12, VERMELHO = 13, EXPLOSAO = 14, ROXO = 15, DESMANTELAR = 16, CLIVAR = 17, FUGA = 18, DOMINIO = 19, DOMINIO_FIM = 20,
 				KOKUSEN = 21, SOCO = 22, SOMBRA = 23, INFINITO = 24, PREPARO = 25, ESPINHO = 26, DESPERTAR = 27, FUGA_IMPACTO = 28,
 				SEGURAR = 29, SEGURAR_FIM = 30, AZUL_MOVE = 31, AZUL_FIM = 32, VERMELHO_ONDA = 33, GRADE = 34, TEIA = 35, MUNDO = 36, CORTE_ACERTO = 37, ROXO_CEU = 38,
-				RAJADA = 39, CHUTE = 40, SANGUE = 41, ALMA = 42, PULO = 43;
+				RAJADA = 39, CHUTE = 40, SANGUE = 41, ALMA = 42, PULO = 43,
+				TELEPORTE = 44, ORBITAL = 45, PRESSAO = 46, RELANCE = 47, ATRACAO = 48;
 		public static final Type<Efeito> TYPE = new Type<>(MagiasFrieren.id("efeito"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Efeito> CODEC = codec((b, e) -> {
 			b.writeVarInt(e.tipo);

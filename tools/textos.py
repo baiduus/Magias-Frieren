@@ -79,6 +79,16 @@ magia.magiasfrieren.vermelho.1|Vermelho Perfurante|Piercing Red
 magia.magiasfrieren.vermelho.2|Vermelho Máximo|Maximum Red
 magia.magiasfrieren.roxo.1|Vazio Roxo: 150%|Hollow Purple: 150%
 magia.magiasfrieren.roxo.2|Vazio Roxo: 200%|Hollow Purple: 200%
+magia.magiasfrieren.teletransporte|Teletransporte|Teleport
+magia.magiasfrieren.teletransporte.desc|Dobra o espaço; mirando em alguém, aparece nas costas dele|Folds space; aimed at someone, appears behind them
+magia.magiasfrieren.punho_do_azul|Punho do Azul|Blue Fist
+magia.magiasfrieren.punho_do_azul.desc|O Azul arrasta o alvo até o seu soco|Blue drags the target into your punch
+magia.magiasfrieren.vermelho_orbital|Vermelho Orbital|Orbital Red
+magia.magiasfrieren.vermelho_orbital.desc|Quatro esferas giram em volta e fazem a curva até os alvos|Four orbs circle you and curve toward targets
+magia.magiasfrieren.pressao_do_infinito|Pressão do Infinito|Infinity Pressure
+magia.magiasfrieren.pressao_do_infinito.desc|Empurra tudo; contra a parede, esmaga|Pushes everything; against a wall, crushes
+magia.magiasfrieren.dominio_relampago|Domínio de 0,2 Segundo|0.2-Second Domain
+magia.magiasfrieren.dominio_relampago.desc|Um piscar do Vazio: todos em volta param por 6 segundos|A blink of the Void: everyone around freezes for 6 seconds
 magia.magiasfrieren.enxurrada|Enxurrada de Cortes|Slash Barrage
 magia.magiasfrieren.enxurrada.desc|Dois segundos de cortes que seguem a sua mira|Two seconds of slashes that follow your aim
 magia.magiasfrieren.grade_de_cortes|Grade de Cortes|Slash Lattice

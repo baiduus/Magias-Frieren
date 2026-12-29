@@ -89,6 +89,11 @@ final class Jujutsu {
 			case PUNHO -> punho(p, poder);
 			case INVESTIDA -> investida(p, poder);
 			case RAJADA -> rajada(p, poder);
+			case TELEPORTE -> teleporte(p);
+			case ATRACAO -> atracao(p, poder);
+			case ORBITAL -> orbital(p, poder);
+			case PRESSAO -> pressao(p, poder);
+			case RELANCE -> relance(p, poder);
 			case CHUTE -> chute(p, poder);
 			case PERFURANTE -> sangue(p, poder);
 			case ALMA -> alma(p, poder);
@@ -462,6 +467,140 @@ final class Jujutsu {
 		}
 	}
 
+	/** Teletransporte: dobra o espaço com o Azul. Mirando em alguém, aparece nas costas dele. */
+	private static void teleporte(ServerPlayer p) {
+		double alcance = 24 + 24 * Anexos.dados(p).progresso();
+		LivingEntity alvo = perto(p, alcance);
+		Vec3 de = p.position(), destino;
+		if (alvo != null) {
+			Vec3 vai = new Vec3(alvo.getX() - p.getX(), 0, alvo.getZ() - p.getZ());
+			destino = alvo.position().add((vai.lengthSqr() < 1.0e-4 ? frente(p) : vai.normalize()).scale(alvo.getBbWidth() * 0.5 + 1.3));
+		} else destino = Conjurador.mira(p, alcance).subtract(p.getLookAngle().scale(0.6));
+		Vec3 achado = ondeCabe(p, de, destino);
+		if (achado == null) return;
+		Rede.efeitoPerto(p.level(), de, 96, new Rede.Efeito(Rede.Efeito.TELEPORTE, p.getId(), de, achado, 0));
+		Conjurador.som(p, de, SoundEvents.PLAYER_TELEPORT, 0.9f, 1.7f);
+		p.teleportTo(achado.x, achado.y, achado.z);
+		if (alvo != null) p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, alvo.getEyePosition());
+		p.setDeltaMovement(Vec3.ZERO);
+		p.resetFallDistance();
+		Conjurador.sessao(p).quedaSegura = true;
+		Conjurador.som(p, achado, SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 0.7f);
+	}
+
+	/** Punho do Azul: o Azul no punho arrasta o alvo até o soco. */
+	private static void atracao(ServerPlayer p, float poder) {
+		LivingEntity e = perto(p, 22);
+		Vec3 fim = e == null ? Conjurador.mira(p, 6) : e.getBoundingBox().getCenter();
+		Conjurador.sessao(p).ocupadoAte = Conjurador.sessao(p).relogio + 18;
+		Rede.efeito(p, Rede.Efeito.ATRACAO, p.position(), fim, 0);
+		Conjurador.som(p, p.position(), SoundEvents.CONDUIT_ACTIVATE, 1.4f, 0.9f);
+		boolean[] bateu = {false};
+		Conjurador.agendar(p, 0, t -> {
+			if (bateu[0] || !Conjurador.feiticeiro(p)) return true;
+			Vec3 dir = p.getLookAngle(), punho = p.getEyePosition().add(0, -0.4, 0).add(dir.scale(1.6));
+			if (t < 11) {
+				// Quem estiver na linha vem junto
+				for (LivingEntity o : Conjurador.noCaminho(p, p.getEyePosition(), p.getEyePosition().add(dir.scale(22)), 1.4)) {
+					Vec3 vem = punho.subtract(o.getBoundingBox().getCenter());
+					double d = vem.length();
+					lancar(o, d < 0.8 ? Vec3.ZERO : vem.scale(Math.min(2.4, d * 0.45) / d));
+					o.resetFallDistance();
+				}
+				return false;
+			}
+			bateu[0] = true;
+			for (LivingEntity o : Conjurador.alvos(p, new AABB(punho, punho).inflate(2.6))) {
+				golpe(p, o, 24 * poder, 2);
+				lancar(o, dir.multiply(2.6, 0.6, 2.6).add(0, 0.4, 0));
+			}
+			quebrar(p, punho.add(dir.scale(2)), 2, 8);
+			Conjurador.som(p, punho, SoundEvents.MACE_SMASH_GROUND_HEAVY, 1.6f, 0.8f);
+			Conjurador.som(p, punho, SoundEvents.WARDEN_SONIC_BOOM, 0.7f, 1.6f);
+			return true;
+		});
+	}
+
+	/** Vermelho Orbital: quatro esferas giram em volta dele e cada uma faz a curva até um alvo. */
+	private static void orbital(ServerPlayer p, float poder) {
+		Vec3 olho = p.getEyePosition(), olhar = p.getLookAngle();
+		List<LivingEntity> lista = Conjurador.alvos(p, p.getBoundingBox().inflate(32));
+		lista.removeIf(e -> e.getBoundingBox().getCenter().subtract(olho).normalize().dot(olhar) < 0.25 || !p.hasLineOfSight(e));
+		lista.sort(Comparator.comparingDouble(p::distanceToSqr));
+		Vec3 mira = Conjurador.mira(p, 32);
+		Conjurador.sessao(p).ocupadoAte = Conjurador.sessao(p).relogio + 26;
+		Conjurador.som(p, p.position(), SoundEvents.BEACON_ACTIVATE, 0.8f, 1.6f);
+		for (int i = 0; i < 4; i++) {
+			LivingEntity alvo = lista.isEmpty() ? null : lista.get(i % lista.size());
+			Vec3 ate = alvo == null ? mira : alvo.getBoundingBox().getCenter();
+			int espera = 14 + i * 4, viagem = Math.max(6, (int) (olho.distanceTo(ate) / 1.9));
+			Rede.efeitoPerto(p.level(), p.position(), 96, new Rede.Efeito(Rede.Efeito.ORBITAL, p.getId(), p.position(), ate, espera | viagem << 8 | i << 16));
+			Conjurador.agendar(p, espera, t -> {
+				if (t == 0) Conjurador.som(p, p.position(), SoundEvents.BLAZE_SHOOT.value(), 0.9f, 1.6f);
+				if (t < viagem) return false;
+				estouroVermelho(p, ate, 3.6, 13 * poder);
+				quebrar(p, ate, 1.6, 10);
+				return true;
+			});
+		}
+	}
+
+	/** Pressão do Infinito: o espaço à frente avança e prensa tudo contra o que houver atrás. */
+	private static void pressao(ServerPlayer p, float poder) {
+		double raio = 3.2 + 1.6 * Anexos.dados(p).progresso();
+		Conjurador.sessao(p).ocupadoAte = Conjurador.sessao(p).relogio + 28;
+		Rede.efeito(p, Rede.Efeito.PRESSAO, p.position(), new Vec3(raio, 0, 0), 0);
+		Conjurador.som(p, p.position(), SoundEvents.WARDEN_SONIC_CHARGE, 1.6f, 0.6f);
+		Conjurador.agendar(p, 0, t -> {
+			if (t > 26 || !Conjurador.feiticeiro(p)) return true;
+			Vec3 dir = p.getLookAngle(), olho = p.getEyePosition().add(0, -0.2, 0);
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(olho, olho.add(dir.scale(14))).inflate(raio))) {
+				Vec3 rel = e.getBoundingBox().getCenter().subtract(olho);
+				double f = rel.dot(dir);
+				if (f < 0 || f > 14 || rel.subtract(dir.scale(f)).length() > raio * (0.5 + 0.6 * f / 14) + e.getBbWidth() * 0.5) continue;
+				lancar(e, dir.scale(0.95).add(0, dir.y < -0.5 ? 0 : 0.04, 0));
+				if (t % 4 != 0) continue;
+				// Sem ter para onde ir, o corpo é esmagado
+				boolean prensado = e.horizontalCollision || dir.y < -0.5 && e.onGround();
+				Conjurador.ferir(p, e, (prensado ? 11 : 4.5f) * poder);
+				if (prensado) Conjurador.som(p, e.position(), SoundEvents.MACE_SMASH_GROUND, 1f, 0.7f);
+			}
+			if (t % 3 == 0) quebrar(p, Conjurador.bloqueio(p, olho, olho.add(dir.scale(2 + t * 0.45))).add(dir.scale(0.6)), 1.9, 6);
+			if (t % 6 == 0) Conjurador.som(p, olho.add(dir.scale(3)), SoundEvents.CONDUIT_ATTACK_TARGET, 1.2f, 0.5f);
+			return false;
+		});
+	}
+
+	/** Expansão de 0,2 segundo: um piscar do Vazio Ilimitado, que deixa todos em volta parados por seis segundos. */
+	private static void relance(ServerPlayer p, float poder) {
+		ServerLevel nivel = p.level();
+		Vec3 c = p.position();
+		double raio = 13 + 9 * Anexos.dados(p).progresso();
+		Rede.efeitoPerto(nivel, c, 128, new Rede.Efeito(Rede.Efeito.RELANCE, p.getId(), c, new Vec3(raio, 0, 0), 0));
+		Conjurador.som(p, c, SoundEvents.WARDEN_SONIC_BOOM, 3f, 0.5f);
+		Conjurador.som(p, c, SoundEvents.BEACON_DEACTIVATE, 2f, 0.5f);
+		List<LivingEntity> presos = Conjurador.alvos(p, new AABB(c, c).inflate(raio));
+		presos.removeIf(e -> e.position().distanceTo(c) > raio);
+		for (LivingEntity e : presos) Conjurador.ferir(p, e, 15 * poder);
+		Conjurador.agendar(p, 0, t -> {
+			if (t > 120) return true;
+			for (LivingEntity e : presos) {
+				if (!e.isAlive()) continue;
+				e.setDeltaMovement(0, Math.min(0, e.getDeltaMovement().y), 0);
+				if (e instanceof Mob m) {
+					m.setTarget(null);
+					m.getNavigation().stop();
+				}
+				if (t % 10 != 1) continue;
+				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 20, 9, false, false), p);
+				e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 20, 9, false, false), p);
+				Vec3 q = e.getEyePosition();
+				nivel.sendParticles(net.minecraft.core.particles.ParticleTypes.END_ROD, q.x, q.y + 0.3, q.z, 2, 0.25, 0.2, 0.25, 0.01);
+			}
+			return false;
+		});
+	}
+
 	static void infinito(ServerPlayer p) {
 		boolean ligar = !Anexos.tem(p, Anexos.INFINITO);
 		if (ligar && !p.isCreative() && Anexos.dados(p).energia() < 5) {
@@ -817,6 +956,18 @@ final class Jujutsu {
 		if (tipo == Criaturas.AVE) Conjurador.som(p, pos, SoundEvents.PHANTOM_SWOOP, 1.4f, 0.8f);
 	}
 
+	/** Recua pelo caminho até achar um lugar onde o corpo cabe. */
+	private static Vec3 ondeCabe(ServerPlayer p, Vec3 de, Vec3 destino) {
+		for (int i = 0; i <= 12; i++) {
+			Vec3 q = destino.lerp(de, i / 12.0);
+			for (double sobe = 0; sobe <= 1.01; sobe += 0.5) {
+				Vec3 c = q.add(0, sobe, 0);
+				if (p.level().noCollision(p, p.getBoundingBox().move(c.subtract(de)))) return c;
+			}
+		}
+		return null;
+	}
+
 	private static void mergulho(ServerPlayer p) {
 		LivingEntity alvo = perto(p, 22);
 		Vec3 de = p.position();
@@ -827,15 +978,7 @@ final class Jujutsu {
 		} else {
 			destino = Conjurador.mira(p, 22).subtract(p.getLookAngle().scale(0.6));
 		}
-		// Recua pelo caminho até achar um lugar onde o corpo cabe
-		Vec3 achado = null;
-		for (int i = 0; i <= 12 && achado == null; i++) {
-			Vec3 q = destino.lerp(de, i / 12.0);
-			for (double sobe = 0; sobe <= 1.01 && achado == null; sobe += 0.5) {
-				Vec3 c = q.add(0, sobe, 0);
-				if (p.level().noCollision(p, p.getBoundingBox().move(c.subtract(de)))) achado = c;
-			}
-		}
+		Vec3 achado = ondeCabe(p, de, destino);
 		if (achado == null) return;
 		Rede.efeito(p, Rede.Efeito.SOMBRA, de, de, 1);
 		p.teleportTo(achado.x, achado.y, achado.z);
@@ -1052,7 +1195,7 @@ final class Jujutsu {
 			return;
 		}
 		Vec3 dir = p.getLookAngle();
-		Rede.efeito(p, Rede.Efeito.ALMA, e.position(), dir, (int) (e.getBbHeight() * 100));
+		Rede.efeito(p, Rede.Efeito.ALMA, e.position(), new Vec3(dir.x, e.getId(), dir.z), (int) (e.getBbHeight() * 100));
 		golpe(p, e, 8 * poder, 1);
 		Conjurador.som(p, e.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.8f, 0.5f);
 		e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 4, false, true), p);

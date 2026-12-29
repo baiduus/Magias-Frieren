@@ -44,7 +44,13 @@ public enum Magia {
 	CHUTE(5, "chute_manji", 20, 60, 3, "chute_manji", 0x7FD0FF),
 	PERFURANTE(5, "sangue_perfurante", 34, 110, 16, "sangue_perfurante", 0xE0182C),
 	ALMA(5, "golpe_na_alma", 36, 130, 6, "golpe_na_alma", 0x8FF0E0),
-	SEQUENCIA(5, "kokusen_em_sequencia", 75, 500, 9, "kokusen_carga", 0xFF2030);
+	SEQUENCIA(5, "kokusen_em_sequencia", 75, 500, 9, "kokusen_carga", 0xFF2030),
+
+	TELEPORTE(1, "teletransporte", 14, 26, 2, "teletransporte", 0x7FC4FF),
+	ATRACAO(1, "punho_do_azul", 24, 60, 2, "punho_do_azul", 0x2F8CFF),
+	ORBITAL(1, "vermelho_orbital", 42, 130, 4, "vermelho_orbital", 0xFF5040),
+	PRESSAO(1, "pressao_do_infinito", 38, 140, 6, "pressao_do_infinito", 0xCFE8FF),
+	RELANCE(1, "dominio_relampago", 80, 700, 10, "dominio_relampago", 0x8FA8FF);
 
 	public static final Magia[] TODAS = values();
 	public static final int MAGO = 0, ILIMITADO = 1, SANTUARIO_ESTILO = 2, SOMBRAS = 3, CORPO = 4, ITADORI = 5;

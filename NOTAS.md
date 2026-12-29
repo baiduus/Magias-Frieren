@@ -26,7 +26,7 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 | Voar (só Ilimitado) | **G** |
 | Combo de socos | Botão esquerdo de mão vazia, com chance de Kokusen |
 
-- **Ilimitado:** Azul, Vermelho, Vazio Roxo e o domínio Vazio Ilimitado
+- **Ilimitado:** Azul, Vermelho, Vazio Roxo, Teletransporte, Punho do Azul, Vermelho Orbital, Pressão do Infinito, Domínio de 0,2 Segundo e o domínio Vazio Ilimitado
 - **Santuário:** Desmantelar, Clivar, Fuga e o domínio Santuário Malevolente
 - **Dez Sombras:** Lobos, Ave do Trovão, Mergulho, Colosso e o domínio Jardim das Sombras
 - **Itadori:** Rajada Divergente, Chute Manji, Sangue Perfurante, Golpe na Alma e Kokusen em Sequência

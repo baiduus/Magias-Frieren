@@ -40,6 +40,13 @@ final class EfeitosJujutsu {
 		return new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize();
 	}
 
+	/** Onde fica a ponta do dedo de quem aponta. */
+	static Vec3 dedo(Entity e, float pt) {
+		Vec3 olhar = e.getViewVector(pt), lado = olhar.cross(new Vec3(0, 1, 0));
+		lado = lado.lengthSqr() < 1.0e-4 ? X : lado.normalize();
+		return e.getEyePosition(pt).add(olhar.scale(primeiraPessoa(e) ? 1.7 : 1.15)).add(lado.scale(0.22)).add(0, -0.22, 0);
+	}
+
 	/** Pedaços do chão que voam com o impacto. */
 	static void detritos(ClientLevel n, Vec3 c, double raio, int quantos) {
 		var r = n.getRandom();
@@ -105,6 +112,14 @@ final class EfeitosJujutsu {
 		final int dono;
 		final Magia m;
 
+		/** O Vermelho nasce na ponta do dedo: a energia vem de longe, some num ponto e acende. */
+		private void vermelho(Pincel p, Entity e, float t, float pt, boolean cheio) {
+			float a = some(t, m.preparo, vida) * Pincel.suave(t / 3), q = Math.clamp(t / m.preparo, 0f, 1f);
+			Vec3 c = dedo(e, pt);
+			Rubra.juntar(p, c, q * q, t, a, cheio);
+			Rubra.nucleo(p, c, 0.03 + 0.17 * Math.pow(q, 3), t, a, q, cheio);
+		}
+
 		Preparo(int dono, Magia m) {
 			super(m.preparo + 6);
 			this.dono = dono;
@@ -131,6 +146,7 @@ final class EfeitosJujutsu {
 		void sombraDepois(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
 			if (e != null && m == Magia.MUNDO) Cortes.anuncio(p, e.getPosition(pt), t, m.preparo, Cortes.Camada.MIOLO);
+			if (e != null && m == Magia.VERMELHO) vermelho(p, e, t, pt, true);
 		}
 
 		@Override
@@ -187,7 +203,7 @@ final class EfeitosJujutsu {
 						p.fita(b0, b0.add(Math.cos(g) * 0.2, h * (0.4 + q), Math.sin(g) * 0.2), 0.2, 0.01, i % 3 == 0 ? 0xFFD8D0 : 0xD0102A, a * 0.6f, 0);
 					}
 				}
-				case VERMELHO -> orbe(p, olho.add(olhar.scale(fp ? 1.6 : 1.15)).add(lado.scale(0.3)).add(0, -0.25, 0), 0.1 + 0.16 * q, 0xFF2A2A, 0xFFB8A0, a, -t * 1.6f, 6, 3.2 * (1 - q));
+				case VERMELHO -> vermelho(p, e, t, pt, false);
 				default -> {
 					if (m.estilo == Magia.SOMBRAS) {
 						double y = Math.toRadians(e.getViewYRot(pt));
@@ -389,6 +405,28 @@ final class EfeitosJujutsu {
 		}
 
 		/** Centro da esfera do Roxo: primeiro à frente do corpo, depois acima da cabeça. */
+		private void carregado(Pincel p, Entity e, float g, float t, float pt, float a, float pulso, boolean cheio) {
+			Vec3 c = dedo(e, pt);
+			float q = Math.clamp(g / m.nivelSegurar(2), 0f, 1f);
+			int v = m.variante((int) g);
+			double r = (0.2 + 0.24 * q + 0.1 * pulso) * (primeiraPessoa(e) ? 0.7 : 1);
+			Rubra.nucleo(p, c, r, t, a, q, cheio);
+			// Esferas menores presas na órbita, uma a mais por variante
+			for (int k = 0; k < v * 2; k++) {
+				double w = k * Math.TAU / (v * 2) - t * 0.4;
+				Vec3[] b = Pincel.base(e.getViewVector(pt));
+				Rubra.nucleo(p, Pincel.ponto(c, b[0], b[1], r * 3, w), r * 0.28, t + k * 5, a, q, cheio);
+			}
+			Random h = new Random((long) t * 13L + 1);
+			for (int i = 0; i < 2 + 3 * v; i++) faisca(p, c, c.add(aleatorio(h).scale(r * 3)), h, cheio ? 0.012 : 0.028, cheio ? 0x1A0004 : 0xFF3A2A, a, cheio);
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			Entity e = entidade(dono);
+			if (e != null && m == Magia.VERMELHO) carregado(p, e, carga(t), t, pt, (fim < 0 ? 1 : some(t, fim, fim + 3)) * Pincel.suave((t + 2) / 4), 0, true);
+		}
+
 		private Vec3 esferaRoxa(Entity e, float g, double r, float pt) {
 			float sobe = Math.clamp((g - Magia.ROXO_SOBE) / 24, 0f, 1f);
 			sobe = sobe * sobe * (3 - 2 * sobe);
@@ -469,11 +507,7 @@ final class EfeitosJujutsu {
 					}
 				}
 				case VERMELHO -> {
-					Vec3 o = olho.add(olhar.scale(fp ? 1.7 : 1.2)).add(lado.scale(0.3)).add(0, -0.25, 0);
-					double r = 0.24 + 0.26 * cheio + 0.12 * pulso;
-					orbe(p, o, fp ? r * 0.7 : r, 0xFF2020, 0xFFB8A0, a, -t * (1.6f + cheio), 7 + 4 * v, 2.6);
-					Random h = new Random((long) t * 13L);
-					for (int i = 0; i < 2 + 3 * v; i++) faisca(p, o, o.add(aleatorio(h).scale(r * 2.6)), h, 0.025, 0xFF6A50, a, false);
+					carregado(p, e, g, t, pt, a, pulso, false);
 					// O ar é empurrado para fora do corpo
 					for (int k = 0; k < 2; k++) {
 						double f = (t * 0.07 + k * 0.5) % 1;
@@ -531,40 +565,6 @@ final class EfeitosJujutsu {
 			if (e == null || m != Magia.ROXO) return;
 			double r = Magia.raioRoxo(t);
 			p.brilho(esferaRoxa(e, t, r, pt), r * 2.6, 0x12002A, 0.7f * (fim < 0 ? 1 : some(t, fim, fim + 3)));
-		}
-	}
-
-	static final class Vermelho extends Efeito {
-		final Vec3 de;
-		final Vec3 ate;
-		final int viagem;
-		final double tam;
-
-		Vermelho(Vec3 de, Vec3 ate, int extra) {
-			super((extra & 255) + 7);
-			this.de = de;
-			this.ate = ate;
-			this.viagem = Math.max(1, extra & 255);
-			this.tam = extra >> 8 == 0 ? 1 : (extra >> 8) / 10.0;
-			Tremor.bater(de, 0.35 * tam, 10);
-		}
-
-		@Override
-		void luz(Pincel p, float t, float pt) {
-			double f = Math.min(1, t / viagem);
-			Vec3 c = de.lerp(ate, f);
-			float a = some(t, viagem, vida);
-			double cauda = tam > 1.2 ? 14 : 6;
-			Vec3 r0 = de.lerp(ate, Math.max(0, f - cauda / Math.max(cauda, de.distanceTo(ate))));
-			p.fita(r0, c, 0.02, 0.5 * tam, 0xFF1A1A, 0, a * 0.7f);
-			p.fita(r0, c, 0.01, 0.16 * tam, 0xFFD0C0, 0, a);
-			if (f < 1) orbe(p, c, 0.3 * tam, 0xFF2020, 0xFFB8A0, a, -t * 2.4f, 7, 1.6);
-			Vec3 dir = ate.subtract(de).normalize();
-			Vec3[] b = Pincel.base(dir);
-			for (int k = 0; k < (tam > 1.2 ? 6 : 3); k++) {
-				double r = 0.3 + Pincel.suave((t - k * 0.6f) / 6) * (1.5 * tam - k * 0.25);
-				if (t > k * 0.6f && r > 0) p.anel(de.add(dir.scale(k * (tam > 1.2 ? 2.2 : 0.8))), b[0], b[1], r, r + 0.25, 0xFF5040, some(t - k * 0.6f, 0, 7), 0, 0, Math.TAU);
-			}
 		}
 	}
 
@@ -863,6 +863,7 @@ final class EfeitosJujutsu {
 			p.anel(c, b[0], b[1], e * 0.55, e * 0.55 + 0.1, BRANCO, a, 0, 0, Math.TAU);
 			p.brilho(c, 0.9 * forca * (1 - q * 0.5), 0x4F9BFF, a * 0.9f);
 			p.brilho(c, 0.35 * forca, BRANCO, a);
+			if (forca > 1) Itadori.estrela(p, c, 1.9 * Pincel.suave(t / 3), 11, t, some(t, 2, 8) * 0.8f, 0x4F9BFF, 2);
 			Random r = new Random(Double.hashCode(c.x * 7 + c.z));
 			for (int i = 0; i < 8; i++) {
 				Vec3 d = aleatorio(r).add(dir.scale(0.6)).normalize();
@@ -875,6 +876,7 @@ final class EfeitosJujutsu {
 		void sombraDepois(Pincel p, float t, float pt) {
 			if (forca < 2) return;
 			float a = some(t, 5, vida);
+			Itadori.estrela(p, c, 1.1 * Pincel.suave(t / 3), 9, t, some(t, 1, 6), 0xF0F8FF, 6);
 			Vec3[] b = Pincel.base(dir);
 			for (int i = 0; i < 9; i++) {
 				double g = i * Math.TAU / 9;
@@ -890,7 +892,7 @@ final class EfeitosJujutsu {
 		final Vec3 dir;
 
 		Kokusen(Vec3 c, Vec3 dir) {
-			super(22);
+			super(28);
 			this.c = c;
 			this.dir = dir.normalize();
 			Tremor.bater(c, 1, 16);
@@ -922,13 +924,34 @@ final class EfeitosJujutsu {
 			Vec3[] b = Pincel.base(dir);
 			p.anel(c, b[0], b[1], e, e + 0.4, 0xFF2030, a * 0.9f, 0, 0, Math.TAU);
 			p.brilho(c, 0.8 * some(t, 0, 7), BRANCO, 1);
+			Itadori.estrela(p, c, 3.4 * Pincel.suave(t / 4), 13, t, some(t, 5, 13) * 0.8f, 0xFF1028, 3);
+			chamas(p, t, false);
+			// O ar em volta do golpe racha em arcos
+			for (int k = 0; k < 3; k++) {
+				double r = Pincel.suave((t - k * 2) / 14) * (5.5 - k);
+				if (t > k * 2) p.anel(c.add(dir.scale(k * 0.9)), b[0], b[1], r, r + 0.16, 0xFF5060, a * 0.7f, 0, k * 1.9 + t * 0.05, Math.TAU * 0.62);
+			}
 		}
 
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			// O preto vai por cima do vermelho
 			p.brilho(c, 1.1, 0x050003, some(t, 4, 16) * 0.9f);
+			Itadori.estrela(p, c, 2.3 * Pincel.suave(t / 4), 11, t, some(t, 5, 12), 0x08030A, 8);
+			Itadori.estrela(p, c, 0.9 * Pincel.suave(t / 3), 9, t, some(t, 2, 8), 0xFFE8E8, 5);
+			chamas(p, t, true);
 			raios(p, t, true);
+		}
+
+		/** Chamas pretas de borda vermelha, jogadas na direção do soco. */
+		private void chamas(Pincel p, float t, boolean cheio) {
+			float a = some(t, 6, 17);
+			Vec3[] b = Pincel.base(dir);
+			for (int i = 0; i < 15 && a > 0; i++) {
+				double g = i * 2.39996;
+				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+				FogoCel.linguaCor(p, c.add(fora.scale(0.25)), fora.add(dir.scale(0.4 + 1.3 * ((i * 7) % 5) / 5.0)).normalize(), (1.3 + 1.6 * ((i * 3) % 4) / 4.0) * Pincel.suave(t / 5), 0.17, t, i, a, cheio, FogoCel.NEGRO);
+			}
 		}
 	}
 

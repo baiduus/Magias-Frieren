@@ -216,7 +216,23 @@ def d_seq(d, c, l):
         x, y = 62 + (k % 2) * 118 + (k // 2) * 10, 66 + (k // 2) * 116
         for q in range(7): a = q * math.tau / 7 + k; d.line([(x, y), pol(x, y, 34 + q % 2 * 22, a)], fill=l, width=9); d.line([(x, y), pol(x, y, 28 + q % 2 * 18, a)], fill=(8, 0, 4, 255), width=4)
         d.ellipse([x - 12, y - 12, x + 12, y + 12], fill=B_)
-for a in [('rajada_divergente', '4f9bff', d_raj), ('chute_manji', '7fd0ff', d_chute), ('sangue_perfurante', 'e0182c', d_sangue), ('golpe_na_alma', '8ff0e0', d_alma), ('kokusen_em_sequencia', 'ff2030', d_seq), ('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
+def d_tele(d, c, l):
+    for k, f in ((0, l), (1, B_)):
+        x = 84 + k * 88; d.ellipse([x - 20, 44, x + 20, 84], fill=f); d.polygon([(x - 26, 92), (x + 26, 92), (x + 18, 214), (x - 18, 214)], fill=f)
+    d.line([(20, 150), (236, 112)], fill=l, width=10)
+def d_pazul(d, c, l):
+    d_punho(d, c, l)
+    for k in range(3): d.arc([20 + k * 14, 20 + k * 14, 236 - k * 14, 236 - k * 14], 20 + k * 120, 100 + k * 120, fill=l, width=11)
+def d_orb(d, c, l):
+    d.ellipse([34, 84, 222, 172], outline=l, width=8)
+    for x, y, r in ((44, 116, 24), (128, 84, 18), (212, 140, 24), (120, 174, 28)): esfera(d, x, y, r, c)
+def d_pres(d, c, l):
+    for k in range(4): x = 60 + k * 40; r = 34 + k * 20; d.arc([x - r * .5, 128 - r, x + r * .5, 128 + r], 270, 90, fill=B_ if k == 3 else l, width=11)
+    d.rounded_rectangle([20, 100, 58, 158], 12, fill=B_)
+def d_rel(d, c, l):
+    d.ellipse([34, 34, 222, 222], fill=(6, 7, 24, 255), outline=l, width=8); d.polygon([(146, 40), (88, 138), (122, 138), (104, 216), (174, 112), (136, 112)], fill=B_)
+    for x, y in ((72, 86), (190, 88), (184, 176), (66, 166)): d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=l)
+for a in [('teletransporte', '7fc4ff', d_tele), ('punho_do_azul', '2f8cff', d_pazul), ('vermelho_orbital', 'ff5040', d_orb), ('pressao_do_infinito', 'cfe8ff', d_pres), ('dominio_relampago', '8fa8ff', d_rel), ('rajada_divergente', '4f9bff', d_raj), ('chute_manji', '7fd0ff', d_chute), ('sangue_perfurante', 'e0182c', d_sangue), ('golpe_na_alma', '8ff0e0', d_alma), ('kokusen_em_sequencia', 'ff2030', d_seq), ('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
           ('fuga', 'ff8a2a', d_fuga), ('santuario_malevolente', 'd0202a', d_sant), ('lobos_de_sombra', '8fa0c8', d_lobo), ('ave_do_trovao', 'e8d26a', d_ave), ('mergulho_sombrio', '5a6aa8', d_merg),
           ('colosso_de_sombra', 'c8d0e8', d_colo), ('jardim_das_sombras', '4a5aa0', d_jard), ('punho_divergente', '6fb4ff', d_punho), ('investida', '9ad0ff', d_inv)]: icone(*a)
 

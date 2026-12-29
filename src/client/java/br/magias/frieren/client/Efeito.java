@@ -25,6 +25,10 @@ abstract class Efeito {
 	void sombraDepois(Pincel p, float t, float pt) {
 	}
 
+	/** Para desenhar modelos do jogo, como a imagem de uma criatura. */
+	void modelo(net.fabricmc.fabric.api.client.rendering.v1.level.LevelSubmitContext ctx, float t, float pt) {
+	}
+
 	/** Hora de sair da lista. */
 	boolean acabou() {
 		return idade >= vida;

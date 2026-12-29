@@ -48,6 +48,7 @@ final class PoseCorpo implements IAnimation {
 		soltosAntes = soltos;
 		soltos = Math.clamp(soltos + (p.isSwinging() || p.isUsingItem() ? -0.34f : 0.17f), 0f, 1f);
 		if (estilo > 0) contas.passo(estilo, frente, (float) v.y, noAr <= 1, giro);
+		if (corre && estilo == 1 && idade % 3 == 0) Visual.somar(new Gojo.Rastro(p.getId(), p.position(), v));
 		if (corre && noAr == 0 && idade % 4 == 0) Visual.somar(new Movimento.Pegada(p.position(), new Vec3(v.x, 0, v.z), estilo));
 	}
 
@@ -72,6 +73,8 @@ final class PoseCorpo implements IAnimation {
 		PlayerAnimBone q = new PlayerAnimBone(osso);
 		float g = Mth.DEG_TO_RAD;
 		float[] o = pose;
+		// Andando, o Gojo vai com as mãos no bolso; correndo, os braços soltam
+		float mao = Anexos.estilo(p) == 1 ? 1 - Mth.lerp(parcial, pesoAntes, peso) : 0;
 		switch (n) {
 			case "body" -> {
 				q.rotation.set(o[Corrida.INCLINA] * g, -o[Corrida.TORCE] * g, -o[Corrida.ROLA] * g);
@@ -82,8 +85,8 @@ final class PoseCorpo implements IAnimation {
 				q.bend = o[Corrida.TRONCO] * 0.7f * g;
 			}
 			case "head" -> q.rotation.x = Math.clamp(p.getViewXRot(parcial) - o[Corrida.INCLINA] - o[Corrida.TRONCO] * 0.5f, -80f, 70f) * g;
-			case "right_arm" -> membro(q, o[Corrida.BD], o[Corrida.BD + 1], o[Corrida.BD + 2], PoseVoo.COTOVELO * o[Corrida.BD + 3], g);
-			case "left_arm" -> membro(q, o[Corrida.BE], o[Corrida.BE + 1], o[Corrida.BE + 2], PoseVoo.COTOVELO * o[Corrida.BE + 3], g);
+			case "right_arm" -> membro(q, Mth.lerp(mao, o[Corrida.BD], 14), Mth.lerp(mao, o[Corrida.BD + 1], -34), Mth.lerp(mao, o[Corrida.BD + 2], 18), PoseVoo.COTOVELO * Mth.lerp(mao, o[Corrida.BD + 3], 51), g);
+			case "left_arm" -> membro(q, Mth.lerp(mao, o[Corrida.BE], 14), Mth.lerp(mao, o[Corrida.BE + 1], 34), Mth.lerp(mao, o[Corrida.BE + 2], -18), PoseVoo.COTOVELO * Mth.lerp(mao, o[Corrida.BE + 3], 51), g);
 			case "right_leg" -> membro(q, o[Corrida.PD], 0, o[Corrida.PD + 1], PoseVoo.JOELHO * o[Corrida.PD + 2], g);
 			case "left_leg" -> membro(q, o[Corrida.PE], 0, o[Corrida.PE + 1], PoseVoo.JOELHO * o[Corrida.PE + 2], g);
 			default -> {

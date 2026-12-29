@@ -65,8 +65,8 @@ final class Visual {
 				if (s != null) s.impactos.add(new float[] {(float) e.de().x, (float) e.de().y, (float) e.de().z, 0});
 			}
 			case Rede.Efeito.AZUL -> ATIVOS.add(new EfeitosJujutsu.Azul(e.entidade(), e.de()));
-			case Rede.Efeito.VERMELHO -> ATIVOS.add(new EfeitosJujutsu.Vermelho(e.de(), e.ate(), e.extra()));
-			case Rede.Efeito.EXPLOSAO -> ATIVOS.add(new EfeitosJujutsu.Explosao(e.de(), e.ate().x, e.extra()));
+			case Rede.Efeito.VERMELHO -> ATIVOS.add(new Rubra.Disparo(e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.EXPLOSAO -> ATIVOS.add(e.extra() == Rubra.COR ? new Rubra.Estouro(e.de(), e.ate().x) : new EfeitosJujutsu.Explosao(e.de(), e.ate().x, e.extra()));
 			case Rede.Efeito.ROXO -> ATIVOS.add(new EfeitosJujutsu.Roxo(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.DESMANTELAR -> ATIVOS.add(new Cortes.Desmantelar(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.CLIVAR -> ATIVOS.add(new Cortes.Clivar(e.de(), e.ate().x, e.extra()));
@@ -79,7 +79,7 @@ final class Visual {
 			case Rede.Efeito.INFINITO -> ATIVOS.add(new EfeitosJujutsu.Infinito(e.de(), e.ate()));
 			case Rede.Efeito.PREPARO -> {
 				Magia m = Magia.de(e.extra());
-				ATIVOS.add(m == Magia.FUGA ? new Fuga.Carga(e.entidade()) : m == Magia.PERFURANTE ? new Itadori.SangueCarga(e.entidade()) : m == Magia.SEQUENCIA ? new Itadori.Faiscas(e.entidade()) : new EfeitosJujutsu.Preparo(e.entidade(), m));
+				ATIVOS.add(m == Magia.FUGA ? new Fuga.Carga(e.entidade()) : m == Magia.PERFURANTE ? new Itadori.SangueCarga(e.entidade()) : m == Magia.SEQUENCIA ? new Itadori.Faiscas(e.entidade()) : m == Magia.CHUTE ? new Itadori.Giro(e.entidade()) : new EfeitosJujutsu.Preparo(e.entidade(), m));
 			}
 			case Rede.Efeito.DESPERTAR -> ATIVOS.add(new EfeitosJujutsu.Despertar(e.entidade(), e.extra()));
 			case Rede.Efeito.DOMINIO -> ATIVOS.add(new Dominio(e.entidade(), Magia.de(e.extra()), e.de(), e.ate().x, (float) e.ate().z));
@@ -108,10 +108,15 @@ final class Visual {
 				ATIVOS.add(new Movimento.Pulo(e.de(), e.ate(), e.extra() & 15, ar));
 				Animador.pular(e.entidade(), ar);
 			}
+			case Rede.Efeito.TELEPORTE -> ATIVOS.add(new Gojo.Teleporte(e.entidade(), e.de(), e.ate()));
+			case Rede.Efeito.ATRACAO -> ATIVOS.add(new Gojo.Atracao(e.entidade(), e.ate()));
+			case Rede.Efeito.ORBITAL -> ATIVOS.add(new Gojo.Orbital(e.entidade(), e.ate(), e.extra()));
+			case Rede.Efeito.PRESSAO -> ATIVOS.add(new Gojo.Pressao(e.entidade(), e.ate().x));
+			case Rede.Efeito.RELANCE -> ATIVOS.add(new Gojo.Relance(e.de(), e.ate().x));
 			case Rede.Efeito.RAJADA -> ATIVOS.add(new Itadori.Rajada(e.entidade()));
 			case Rede.Efeito.CHUTE -> ATIVOS.add(new Itadori.Chute(e.de(), e.ate().x, e.extra()));
 			case Rede.Efeito.SANGUE -> ATIVOS.add(new Itadori.Sangue(e.entidade()));
-			case Rede.Efeito.ALMA -> ATIVOS.add(new Itadori.Alma(e.de(), e.ate(), e.extra() / 100.0));
+			case Rede.Efeito.ALMA -> ATIVOS.add(new Itadori.Alma(e.de(), e.ate(), e.extra() / 100.0, (int) e.ate().y));
 			default -> { }
 		}
 	}
@@ -194,6 +199,7 @@ final class Visual {
 		float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
 		// Listas copiadas: o desenho acontece depois da coleta
 		List<Efeito> efeitos = List.copyOf(ATIVOS);
+		for (Efeito e : efeitos) e.modelo(ctx, e.idade + pt, pt);
 		ctx.submitNodeCollector().submitCustomGeometry(ctx.poseStack(), Tintas.SOMBRA, (pose, vc) -> {
 			Pincel p = new Pincel(pose, vc, cam);
 			for (Efeito e : efeitos) e.sombra(p, e.idade + pt, pt);
