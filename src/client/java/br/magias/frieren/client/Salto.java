@@ -27,6 +27,9 @@ final class Salto {
 	static void tick(Minecraft mc) {
 		LocalPlayer p = mc.player;
 		if (p == null || mc.isPaused()) return;
+		// Um toque rápido pode começar e acabar dentro do mesmo tick
+		boolean toque = false;
+		while (mc.options.keyJump.consumeClick()) toque = true;
 		boolean chao = p.onGround(), tecla = mc.options.keyJump.isDown() && mc.gui.screen() == null;
 		Corpo c = Corpo.de(Anexos.estilo(p));
 		boolean livre = c != null && !Anexos.tem(p, Anexos.VOANDO) && !Anexos.tem(p, Anexos.CENA) && !p.getAbilities().flying && !p.isInWater() && !p.isInLava()
@@ -37,7 +40,7 @@ final class Salto {
 		if (livre && !chao && chaoAntes && v.y > 0.1 && tecla && p.isSprinting()) {
 			p.setDeltaMovement(v.add(rumo(p).scale(c.arranque())));
 			ClientPlayNetworking.send(new Rede.Acao(Rede.SALTO, 0));
-		} else if (livre && tecla && !teclaAntes && noAr > (p.getAbilities().mayfly ? 7 : 3) && usados < c.saltos()) {
+		} else if (livre && (tecla || toque) && !teclaAntes && noAr > (p.getAbilities().mayfly ? 7 : 3) && usados < c.saltos()) {
 			usados++;
 			Vec3 r = rumo(p);
 			// Parado, o impulso vai quase todo para cima

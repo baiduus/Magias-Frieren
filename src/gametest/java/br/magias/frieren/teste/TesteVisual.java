@@ -266,7 +266,7 @@ public class TesteVisual implements FabricClientGameTest {
 		}
 		c.waitTicks(8);
 		double corre = c.computeOnClient(mc -> mc.player.getZ()) - z0, z1 = c.computeOnClient(mc -> mc.player.getZ()), alto = 0;
-		c.getInput().pressKey(o -> o.keyJump);
+		c.getInput().holdKeyFor(o -> o.keyJump, 2);
 		for (int i = 1; i <= 60; i++) {
 			c.waitTicks(1);
 			alto = Math.max(alto, c.computeOnClient(mc -> mc.player.getY()) + 60);
