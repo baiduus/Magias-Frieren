@@ -66,10 +66,10 @@ def haste(base, topo, r, mat='m'):
     return [cubo(8 - r, base, 8 - r, 8 + r, topo, 8 + r, mat)]
 
 DISPLAY = {
-    'thirdperson_righthand': dict(rotation=[0, -90, 40], translation=[0, 3.5, 1], scale=[.82] * 3),
-    'thirdperson_lefthand': dict(rotation=[0, 90, -40], translation=[0, 3.5, 1], scale=[.82] * 3),
-    'firstperson_righthand': dict(rotation=[0, -90, -12], translation=[1.5, 3.5, 0], scale=[.62] * 3),
-    'firstperson_lefthand': dict(rotation=[0, 90, 12], translation=[1.5, 3.5, 0], scale=[.62] * 3),
+    'thirdperson_righthand': dict(rotation=[0, -90, -30], translation=[0, 3, .5], scale=[.82] * 3),
+    'thirdperson_lefthand': dict(rotation=[0, 90, 30], translation=[0, 3, .5], scale=[.82] * 3),
+    'firstperson_righthand': dict(rotation=[0, -90, 12], translation=[1, 1.2, -1.5], scale=[.42] * 3),
+    'firstperson_lefthand': dict(rotation=[0, 90, -12], translation=[1, 1.2, -1.5], scale=[.42] * 3),
     'ground': dict(rotation=[0, 0, 45], translation=[0, 3, 0], scale=[.45] * 3),
     'gui': dict(rotation=[0, 0, -45], translation=[-1.4, -1.4, 0], scale=[.47] * 3),
     'fixed': dict(rotation=[0, 180, -45], translation=[0, 0, 0], scale=[.6] * 3),

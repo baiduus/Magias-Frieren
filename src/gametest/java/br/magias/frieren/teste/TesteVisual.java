@@ -32,7 +32,10 @@ public class TesteVisual implements FabricClientGameTest {
 	private void preparar(float yaw, float pitch) {
 		cmd("kill @e[type=!player]");
 		cmd("tp @p 0 -60 0 " + yaw + " " + pitch);
-		cmd("execute as @p run magias nivel 25");
+		s.getServer().runOnServer(sv -> {
+			var p = sv.getPlayerList().getPlayers().getFirst();
+			Anexos.salvar(p, Anexos.dados(p).comMana(9999));
+		});
 		c.waitTicks(4);
 	}
 
@@ -46,7 +49,7 @@ public class TesteVisual implements FabricClientGameTest {
 	private void conjurar(Magia m, int... ticks) {
 		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, m.ordinal())));
 		c.waitTicks(4);
-		c.getInput().pressMouse(1);
+		c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 		int antes = 0;
 		for (int t : ticks) {
 			c.waitTicks(t - antes);
@@ -72,7 +75,7 @@ public class TesteVisual implements FabricClientGameTest {
 		try (TestSingleplayerContext mundo = ctx.worldBuilder().create()) {
 			s = mundo;
 			cmd("gamerule advance_time false");
-			cmd("time set 13500");
+			cmd("time set 12900");
 			cmd("gamemode survival @p");
 			cmd("difficulty normal");
 			cmd("give @p magiasfrieren:cajado_viajante");
@@ -102,14 +105,14 @@ public class TesteVisual implements FabricClientGameTest {
 			}
 			exigir(mana() <= antes, "a mana deveria ter sido gasta");
 			int xp = c.computeOnClient(mc -> Math.round(Anexos.dados(mc.player).xp()) + Anexos.dados(mc.player).nivel() * 1000);
-			exigir(xp > 25000, "acertar alvos deveria dar xp");
+			exigir(xp > 25001, "acertar alvos deveria dar xp");
 
 			camera(CameraType.FIRST_PERSON);
 			preparar(0, 4);
 			alvos();
 			c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, 0)));
 			c.waitTicks(4);
-			c.getInput().pressMouse(1);
+			c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
 			c.waitTicks(6);
 			foto("b_fp_preparo");
 			c.waitTicks(4);
@@ -145,6 +148,7 @@ public class TesteVisual implements FabricClientGameTest {
 			exigir(c.computeOnClient(mc -> mc.gui.screen() == null), "a roda deveria fechar ao soltar");
 
 			// Voo
+			cmd("time set 6000");
 			preparar(0, 0);
 			camera(CameraType.THIRD_PERSON_BACK);
 			c.getInput().pressKey(InputConstants.KEY_G);
