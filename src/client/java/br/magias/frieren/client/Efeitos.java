@@ -280,7 +280,7 @@ final class Efeitos {
 					double r = (1.0 + 1.9 * Math.pow(f, 0.7) + 0.3 * Math.sin(t * 0.35 + k * 2 + f * 5)) * nasce * (k % 2 == 0 ? 1 : 0.62);
 					double ang = k * Math.TAU / 7 + f * 3.6 + t * (0.3 + 0.03 * (k % 3));
 					Vec3 q = c.add(Math.cos(ang) * r, f * altura * (0.75 + 0.25 * Math.sin(k * 1.7)), Math.sin(ang) * r);
-					double lb = 0.55 * Math.sin(Math.min(1, f * 1.4 + 0.25) * Math.PI) + 0.05;
+					double lb = 0.62 * (0.35 + 0.75 * Math.sin(f * Math.PI)) * (1 - f * 0.45);
 					float ab = (float) (a * 0.75 * (1 - f * f));
 					if (antes != null) {
 						int cor = Pincel.misturar(0xFFC247, 0xE0260A, (float) f);
@@ -308,7 +308,7 @@ final class Efeitos {
 		final double alcance;
 
 		Corte(Vec3 de, Vec3 ate) {
-			super((int) Math.ceil(de.distanceTo(ate) / 3) + 5);
+			super((int) Math.ceil(de.distanceTo(ate) / 2) + 6);
 			this.de = de;
 			this.alcance = de.distanceTo(ate);
 			this.dir = alcance < 0.01 ? new Vec3(0, 0, 1) : ate.subtract(de).normalize();
@@ -319,9 +319,9 @@ final class Efeitos {
 			Vec3[] b = Pincel.base(dir);
 			Vec3 lat = b[0].scale(Math.cos(0.34)).add(b[1].scale(Math.sin(0.34)));
 			for (int k = 0; k < 4; k++) {
-				double d = Math.min(alcance, (t - k * 0.45) * 3);
+				double d = Math.min(alcance, (t - k * 0.5) * 2);
 				if (d < 0) continue;
-				float a = (float) (Math.pow(0.55, k) * some(t, (float) (alcance / 3), vida));
+				float a = (float) (Math.pow(0.55, k) * some(t, (float) (alcance / 2), vida));
 				double abre = 0.55 + 0.45 * Pincel.suave(t / 4);
 				Vec3 antes = null;
 				Vec3 dentroAntes = null;
@@ -334,9 +334,9 @@ final class Efeitos {
 					Vec3 dentro = fora.subtract(dir.scale(1.15 * fio)).subtract(lat.scale(Math.sin(ang) * 0.25));
 					float aqui = (float) (a * (0.15 + 0.85 * fio));
 					if (antes != null) {
-						p.quad(antes, Pincel.cor(0xDDF4FF, aAntes), fora, Pincel.cor(0xDDF4FF, aqui), dentro, Pincel.cor(0x4FA8FF, 0), dentroAntes, Pincel.cor(0x4FA8FF, 0));
-						p.fita(antes, fora, 0.3 * fio + 0.03, 0.3 * fio + 0.03, 0x7CC6FF, aAntes * 0.7f, aqui * 0.7f);
-						if (k == 0) p.barra(antes, fora, 0.035 * fio, 0.035 * fio, BRANCO, aqui, aqui);
+						p.quad(antes, Pincel.cor(0xDDF4FF, aAntes), fora, Pincel.cor(0xDDF4FF, aqui), dentro, Pincel.cor(0x4FA8FF, 0.12f * aqui), dentroAntes, Pincel.cor(0x4FA8FF, 0.12f * aAntes));
+						p.fita(antes, fora, 0.3 * fio + 0.03, 0.3 * fio + 0.03, 0x7CC6FF, aAntes, aqui);
+						if (k == 0) p.barra(antes, fora, 0.06 * fio, 0.06 * fio, BRANCO, aqui, aqui);
 					}
 					antes = fora;
 					dentroAntes = dentro;

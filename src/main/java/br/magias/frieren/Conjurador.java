@@ -255,18 +255,18 @@ public final class Conjurador {
 		Rede.efeito(p, Rede.Efeito.CORTE, origem, origem.add(dir.scale(alcance)), 0);
 		som(p, origem, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.6f, 1.8f);
 		agendar(p, 0, t -> {
-			double perto = t * 3.0;
-			Vec3 centro = origem.add(dir.scale(perto + 1.5));
+			double perto = t * 2.0;
+			Vec3 centro = origem.add(dir.scale(perto + 1));
 			for (LivingEntity alvo : alvos(p, new AABB(centro, centro).inflate(4.5))) {
 				if (atingidos.contains(alvo)) continue;
 				Vec3 rel = alvo.getBoundingBox().getCenter().subtract(origem);
 				double f = rel.dot(dir);
-				if (f < perto - 0.5 || f > perto + 3.5 || Math.abs(rel.dot(lateral)) > 3.2 || Math.abs(rel.dot(cima)) > 1.5) continue;
+				if (f < perto - 0.5 || f > perto + 2.5 || Math.abs(rel.dot(lateral)) > 3.2 || Math.abs(rel.dot(cima)) > 1.5) continue;
 				if (rel.length() > alcance + 1.5) continue;
 				atingidos.add(alvo);
 				ferir(p, alvo, 11 * poder);
 			}
-			return perto + 3 >= alcance;
+			return perto + 2 >= alcance;
 		});
 	}
 
