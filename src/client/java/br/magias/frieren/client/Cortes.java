@@ -47,6 +47,9 @@ final class Cortes {
 
 	/** O perfil de um corte: halo, contorno carmim, fios brancos, miolo preto e os riscos paralelos. */
 	private static void perfil(Pincel p, Vec3 c, Vec3 u, double meio, double w, double abre, float a, Camada k) {
+		// Perto da câmera a linha afina: um corte que passa rente ao rosto continua sendo um fio, não uma parede
+		double onde = Math.clamp(p.cam.subtract(c).dot(u), -meio, meio);
+		w *= Math.clamp(p.cam.distanceTo(c.add(u.scale(onde))) / 7, 0.12, 1);
 		if (k == Camada.LUZ) {
 			halo(p, c, u, meio, w * 6 + 0.02, CARMIM, a * 0.38f);
 			halo(p, c, u, meio, w * 2.6 + 0.01, 0xFF3A4C, a * 0.7f);
@@ -215,7 +218,7 @@ final class Cortes {
 				float quando = (float) (a.distanceTo(de) / comp) * viagem;
 				float q = some(t, quando + 9, vida) * (t > quando ? 1 : 0);
 				if (q <= 0) continue;
-				Vec3 l = b.subtract(a).cross(CIMA).normalize().scale(k == Camada.LUZ ? 0.16 * q : 0.055 * q);
+				Vec3 l = b.subtract(a).cross(CIMA).normalize().scale(k == Camada.LUZ ? 0.09 * q : 0.022 * q);
 				if (k == Camada.LUZ) {
 					int c1 = Pincel.cor(CARMIM, q * 0.8f), c0 = Pincel.cor(CARMIM, 0);
 					p.quad(a, c1, b, c1, b.add(l), c0, a.add(l), c0);
