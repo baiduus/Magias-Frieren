@@ -96,3 +96,9 @@ As trilhas `dominio.santuario`, `dominio.vazio`, `dominio.jardim`, `fuga.carga`,
 - `/gamerule magiasfrieren:destruir_blocos false` impede os outros golpes de quebrarem blocos (vem ligado em mundos novos; em mundos antigos pode estar desligado: use `true` para ligar)
 
 Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
+
+## 0.10.0
+- Cortes do Sukuna: só linhas retas e lisas (`Cortes.perfil`, `fio`, `lamina`). Sem curva, sem ruído por quadro e sem tremor de câmera (só um leve no Corte do Mundo).
+- Mãos com dedos: `Dedos` monta a mão, `MaosPoses` (gerado por tools/animacoes.py, tabela `DEDOS`/`G`) diz a pose de cada animação, `Maos` e `MaosMixin` desenham com a pele do jogador. Animação nova precisa de uma linha em `G`; o gerador avisa em "sem mão".
+- Gojo corre como o Itadori; o pulo e as imagens no ar continuam dele.
+- Ponta da flecha do Fuga: `FogoCel.ponta` (duas folhas de fogo cruzadas).

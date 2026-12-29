@@ -541,3 +541,47 @@ animar('dominio_jardim', [      # impacto em 8, fala, sombra explode em 61
     (60, dict(pd=(-5, 24, 3), pe=(5, 24, -3), q=(0, 1.4, 0), t=(-16, 0, 0), d=(-14, 8, -6), e=(14, 8, -6), h=(-20, 0, 0))),
     (80, dict(q=(0, 2, 0), t=(-8, 0, 0), d=(-13, 9, -5), e=(13, 9, -5), h=(-8, 0, 8))),
     (98, dict(**calmo, q=(0, .4, 0), t=(0, 4, 0), d=(-6, 11, -3), e=(6, 11.6, -2), h=(0, 0, 0)))], 112, rapidez=1.05)
+
+# ---------------------------------------------------------------- mãos com dedos
+# polegar, indicador, médio, anelar, mínimo (0 esticado, 1 fechado), abertura, giro (90 = palma para baixo com o braço à frente), pulso, cruza
+DEDOS = dict(
+    solta=(.25, .22, .28, .34, .4, .2, 20, 0, 0), punho=(1, 1, 1, 1, 1, 0, 80, 0, 0), punho_em_pe=(1, 1, 1, 1, 1, 0, 0, 0, 0),
+    palma=(.05, .04, 0, .02, .06, 1, 90, 72, 0), chao=(.1, .02, 0, .02, .04, 1, 90, 84, 0), cima=(.1, .12, .14, .16, .2, .7, -90, -10, 0),
+    lamina=(.85, 0, 0, .95, 1, 0, 90, 0, 0), faca=(.6, 0, 0, 0, .03, 0, 0, 0, 0), aponta=(.9, 0, 1, 1, 1, 0, 80, 0, 0), aponta_cima=(.9, 0, 1, 1, 1, 0, 90, 60, 0),
+    garra=(.3, .46, .44, .46, .5, 1, 90, 30, 0), garra_dentro=(.3, .42, .4, .42, .46, .8, 0, 10, 0), agarra=(.45, .62, .62, .64, .68, .5, 90, 15, 0),
+    cruzados=(.85, 0, 0, 1, 1, 0, 90, 66, 1), selo=(.75, .86, 0, 0, .9, 0, 0, 20, 0), juntas=(.1, 0, 0, 0, 0, 0, 0, 12, 0), dedilha=(.62, .5, .3, .9, 1, 0, 40, 20, 0),
+    pinca=(.55, .56, .72, .95, 1, 0, 10, 0, 0), arco=(.7, .7, .74, .78, .84, 0, 0, 0, 0), orelha=(0, 0, .0, .75, .75, .9, 0, 20, 0), chifre=(.8, 0, .95, .95, 0, .6, 60, 40, 0))
+G = {'': [(0, 'solta', 'solta')]}
+for n, *q in [
+    ('soco_1', (0, 'punho', 'punho_em_pe')), ('soco_2', (0, 'punho_em_pe', 'punho')), ('soco_3', (0, 'punho_em_pe', 'punho_em_pe')), ('soco_4', (0, 'punho_em_pe', 'punho_em_pe')), ('soco_final', (0, 'punho', 'punho_em_pe')),
+    ('guarda_punhos', (0, 'punho_em_pe', 'punho_em_pe')), ('escudo', (0, 'punho_em_pe', 'palma')), ('punho_divergente', (0, 'punho', 'palma')), ('investida', (0, 'faca', 'faca')),
+    ('rajada_divergente', (0, 'punho', 'punho')), ('chute_manji', (0, 'faca', 'faca'), (9, 'chao', 'faca')), ('sangue_perfurante', (0, 'juntas', 'juntas'), (15, 'lamina', 'lamina')),
+    ('golpe_na_alma', (0, 'garra_dentro', 'palma'), (5, 'palma', 'punho_em_pe')), ('kokusen_carga', (0, 'garra', 'punho_em_pe'), (5, 'punho', 'punho_em_pe')),
+    ('tecnica_azul', (0, 'cima', 'solta'), (6, 'palma', 'solta')), ('tecnica_vermelho', (0, 'aponta_cima', 'solta'), (11, 'aponta', 'solta')), ('teletransporte', (0, 'lamina', 'solta')),
+    ('punho_do_azul', (0, 'garra', 'palma'), (3, 'punho', 'punho_em_pe')), ('vermelho_orbital', (0, 'aponta_cima', 'cima')), ('pressao_do_infinito', (0, 'garra', 'garra'), (5, 'palma', 'palma')),
+    ('dominio_relampago', (0, 'cruzados', 'solta')), ('tecnica_roxo', (0, 'cima', 'cima'), (24, 'garra_dentro', 'garra_dentro'), (43, 'dedilha', 'solta')),
+    ('azul_segurar', (0, 'garra', 'solta')), ('azul_fecha', (0, 'garra', 'solta'), (2, 'punho', 'solta')), ('vermelho_segurar', (0, 'aponta_cima', 'solta')), ('vermelho_disparo', (0, 'aponta', 'solta')),
+    ('roxo_segurar', (0, 'garra_dentro', 'garra_dentro')), ('roxo_disparo', (0, 'dedilha', 'solta')), ('roxo_ceu_segurar', (0, 'garra_dentro', 'garra_dentro')), ('roxo_ceu_solta', (0, 'dedilha', 'solta')),
+    ('desmantelar', (0, 'lamina', 'solta')), ('clivar', (0, 'garra', 'punho_em_pe'), (2, 'palma', 'punho_em_pe'), (7, 'punho', 'garra')), ('enxurrada', (0, 'lamina', 'lamina')),
+    ('grade_de_cortes', (0, 'lamina', 'solta'), (3, 'lamina', 'lamina'), (9, 'palma', 'palma')), ('teia_de_cortes', (0, 'garra', 'garra'), (7, 'chao', 'chao')),
+    ('corte_do_mundo', (0, 'selo', 'selo'), (30, 'lamina', 'garra'), (66, 'solta', 'solta')),
+    ('flecha_de_fogo', (0, 'solta', 'solta'), (28, 'cima', 'solta'), (90, 'garra_dentro', 'garra_dentro'), (128, 'pinca', 'arco'), (201, 'palma', 'arco')),
+    ('invocar_lobos', (0, 'orelha', 'juntas')), ('invocar_ave', (0, 'faca', 'faca'), (8, 'palma', 'palma')), ('invocar_colosso', (0, 'juntas', 'juntas'), (24, 'punho', 'punho')), ('mergulho', (0, 'faca', 'faca')),
+    ('dominio_santuario', (0, 'selo', 'selo')), ('dominio_vazio', (0, 'solta', 'solta'), (10, 'cruzados', 'solta')), ('dominio_jardim', (0, 'juntas', 'juntas'), (12, 'chifre', 'chifre')),
+    ('conjurar_feixe', (0, 'punho_em_pe', 'palma')), ('conjurar_corte', (0, 'punho_em_pe', 'faca')), ('conjurar_salva', (0, 'punho_em_pe', 'cima')), ('conjurar_raio', (0, 'punho_em_pe', 'aponta')),
+    ('conjurar_chamas', (0, 'punho_em_pe', 'punho_em_pe')), ('conjurar_flores', (0, 'punho_em_pe', 'cima')), ('passo_veloz', (0, 'punho_em_pe', 'faca'))]: G[n] = q
+faltam = {f[:-5] for f in os.listdir(OUT) if f.endswith('.json')} - set(G); print('sem mão:', faltam or 'nenhuma')
+num = lambda v: f'{v:g}' + ('f' if v % 1 else '')
+linhas = ',\n'.join('\t\t\t{' + ', '.join(num(v) for t, d, e in q for v in (t, *DEDOS[d], *DEDOS[e])) + '}' for q in G.values())
+open(os.path.join(AQUI, '../src/client/java/br/magias/frieren/client/MaosPoses.java'), 'w').write(f'''package br.magias.frieren.client;
+
+/** Dedos de cada animação: tick, nove números da mão direita e nove da esquerda. Gerado por tools/animacoes.py. */
+final class MaosPoses {{
+	static final String[] NOMES = {{{', '.join(f'"{n}"' for n in G)}}};
+	static final float[][] QUADROS = {{
+{linhas}}};
+
+	private MaosPoses() {{
+	}}
+}}
+''')

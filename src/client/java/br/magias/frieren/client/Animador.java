@@ -171,6 +171,7 @@ public final class Animador {
 			if (q != null) q.resta = -1;
 			return;
 		}
+		Maos.tocar(entidade, nome);
 		PlayerAnimationController c = camada(p, MAGIA);
 		Peso peso = c == null ? null : PESOS.get(c);
 		var animacao = PlayerAnimResources.getAnimation(MagiasFrieren.id(nome));
@@ -193,6 +194,7 @@ public final class Animador {
 	static void tick(Minecraft mc) {
 		if (mc.level == null) {
 			POSES.clear();
+			Maos.limpar();
 			return;
 		}
 		for (Player p : mc.level.players()) {
@@ -207,6 +209,9 @@ public final class Animador {
 
 			pesar(p, ESCUDO);
 			pesar(p, MAGIA);
+			PlayerAnimationController c = camada(p, MAGIA);
+			Peso q = c == null ? null : PESOS.get(c);
+			Maos.passo(p, q != null && q.alvo > 0, !escudo ? "" : br.magias.frieren.Itens.cajadoNaMao(p) == null ? "guarda_punhos" : "escudo");
 		}
 		POSES.keySet().removeIf(id -> mc.level.getEntity(id) == null);
 	}
