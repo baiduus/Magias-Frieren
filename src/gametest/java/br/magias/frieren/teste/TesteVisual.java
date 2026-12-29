@@ -333,8 +333,21 @@ public class TesteVisual implements FabricClientGameTest {
 		lado(0, 0);
 		c.waitTicks(3);
 		foto("v_rapido_costas");
+		lado(60, 4.2f);
+		for (int i = 0; i < 24; i++) {
+			c.runOnClient(mc -> mc.player.setYRot(mc.player.getYRot() + 6));
+			c.waitTicks(1);
+			if (i % 6 == 5) foto("v_curva_" + i);
+		}
+		c.waitTicks(14);
+		foto("v_reto");
 		c.getInput().releaseKey(o -> o.keyUp);
 		c.getInput().releaseKey(o -> o.keySprint);
+		for (int i = 1; i <= 5; i++) {
+			c.waitTicks(4);
+			foto("v_freia_" + i);
+		}
+		lado(0, 0);
 		c.waitTicks(20);
 		c.getInput().pressKey(InputConstants.KEY_G);
 		c.waitTicks(60);
