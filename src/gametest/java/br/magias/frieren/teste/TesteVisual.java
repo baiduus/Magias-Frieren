@@ -389,7 +389,7 @@ public class TesteVisual implements FabricClientGameTest {
 				switch (m) {
 					case ZOLTRAAK -> conjurar(m, 9, 12);
 					case SALVA -> conjurar(m, 9, 18);
-					case CORTE -> conjurar(m, 6, 9);
+					case CORTE -> conjurar(m, 6, 9, 11, 14);
 					case RAIO -> conjurar(m, 16);
 					case CHAMAS -> conjurar(m, 14, 34, 50);
 					case PASSO -> conjurar(m, 3, 7);
@@ -403,7 +403,8 @@ public class TesteVisual implements FabricClientGameTest {
 
 			filmar(Magia.ZOLTRAAK, 60, 4, 25, 3, 6, 8, 12);
 			filmar(Magia.SALVA, 60, 4, 45, 5, 11, 14, 20);
-			filmar(Magia.CORTE, 50, 4, 25, 2, 4, 6, 9);
+			filmar(Magia.CORTE, 60, 6, 35, 2, 5, 8, 9, 10, 12, 15, 20);
+			filmar(Magia.CORTE, 160, 6, 35, 5, 9, 11, 14);
 			filmar(Magia.RAIO, 60, 4, 45, 4, 11, 15, 20);
 			filmar(Magia.CHAMAS, 80, 9, 60, 5, 10, 15, 20, 32, 44);
 			filmar(Magia.FLORES, 40, 4, 50, 8, 16, 24, 34);

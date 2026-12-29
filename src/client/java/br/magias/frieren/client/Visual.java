@@ -50,7 +50,8 @@ final class Visual {
 			case Rede.Efeito.SALVA -> ATIVOS.add(new Efeitos.Salva(e.entidade()));
 			case Rede.Efeito.RAIO -> ATIVOS.add(new Efeitos.Raio(e.de(), e.ate(), e.extra() == 1));
 			case Rede.Efeito.CHAMAS -> ATIVOS.add(new Efeitos.Chamas(e.entidade()));
-			case Rede.Efeito.CORTE -> ATIVOS.add(new Efeitos.Corte(e.de(), e.ate()));
+			case Rede.Efeito.CORTE -> ATIVOS.add(new Efeitos.Corte(e.de(), e.ate(), e.extra() == 1));
+			case Rede.Efeito.CORTE_ACERTO -> ATIVOS.add(new Efeitos.CorteAcerto(e.de(), e.ate()));
 			case Rede.Efeito.PASSO -> {
 				ATIVOS.add(new Efeitos.Passo(e.entidade(), e.de(), e.ate()));
 				Voo.impulso(e.entidade(), e.ate().subtract(e.de()));
@@ -291,7 +292,7 @@ final class Visual {
 			var dono = mc.level.getEntity(id);
 			if (dono != null) l.set(0, dono.getPosition(pt).add(0, 0.7, 0));
 			if (dono instanceof Player j && Anexos.tem(j, Anexos.VOO_ILIMITADO)) {
-				rastroIlimitado(p, j, l, pt);
+				rastroIlimitado(p, l);
 				return;
 			}
 			for (int lado = -1; lado <= 1; lado++) {
@@ -309,9 +310,8 @@ final class Visual {
 		});
 	}
 
-	/** O Ilimitado não corta o vento: puxa a si mesmo com o Azul, e o espaço ondula onde ele passou. */
-	private static void rastroIlimitado(Pincel p, Player j, List<Vec3> l, float pt) {
-		float t = j.tickCount + pt;
+	/** O Ilimitado não corta o vento: o espaço ondula onde ele passou. */
+	private static void rastroIlimitado(Pincel p, List<Vec3> l) {
 		double vel = l.get(1).distanceTo(l.get(2));
 		float q = (float) Math.clamp((vel - 0.25) / 0.7, 0, 1);
 		if (q <= 0) return;
@@ -327,10 +327,5 @@ final class Visual {
 			float f0 = 1 - (float) (i - 1) / l.size(), f1 = 1 - (float) i / l.size();
 			p.fita(l.get(i - 1), l.get(i), 0.42 * f0, 0.42 * f1, 0x2F7BFF, q * f0 * f0 * 0.35f, q * f1 * f1 * 0.35f);
 		}
-		// A esfera azul na ponta da mão, abrindo caminho
-		double y = Math.toRadians(j.yBodyRot);
-		Vec3 olhar = j.getViewVector(pt), direita = new Vec3(-Math.cos(y), 0, -Math.sin(y));
-		Vec3 mao = j.getPosition(pt).add(0, 1.05, 0).add(olhar.scale(1.45)).add(direita.scale(0.3));
-		EfeitosJujutsu.orbe(p, mao, 0.13, 0x1F7BFF, 0x9FD4FF, q, t * 1.6f, 6, 3.4);
 	}
 }

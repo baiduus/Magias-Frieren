@@ -18,6 +18,9 @@ final class Efeitos {
 	private static final int BRANCO = 0xFFFFFF;
 	private static final Vec3 CIMA = new Vec3(0, 1, 0);
 
+	/** Onde fica a ponta do cajado quando ele está recolhido para o Reelseiden. */
+	private static final double PONTA_LADO = 1.3, PONTA_ATRAS = -1.85, PONTA_ALTO = 0.6;
+
 	private Efeitos() {
 	}
 
@@ -57,11 +60,26 @@ final class Efeitos {
 				p.circulo(pes.add(0, 0.5 * prog, 0), CIMA, 1.15 * pulso, magia.cor, a * 0.55f, -t * 0.09, prog, 12);
 				if (magia == Magia.FLORES) return;
 			}
+			if (magia == Magia.CORTE) {
+				// Círculo no chão e mana correndo para a ponta do cajado, recolhido atrás do corpo
+				Vec3 pes = e.getPosition(pt), f = olhar.multiply(1, 0, 1).normalize(), l = new Vec3(-f.z, 0, f.x);
+				p.circulo(pes.add(0, 0.04, 0), CIMA, 1.35 * pulso, magia.cor, a * 0.85f, t * 0.16, prog, 21);
+				Vec3 ponta = pes.add(l.scale(PONTA_LADO)).add(f.scale(PONTA_ATRAS)).add(0, PONTA_ALTO, 0);
+				float q = Pincel.suave(t / 4) * some(t, magia.preparo - 1.5f, magia.preparo + 0.5f);
+				p.brilho(ponta, 0.5 * q, 0x6FC4FF, q * 0.8f);
+				p.brilho(ponta, 0.16 * q, BRANCO, q);
+				for (int i = 0; i < 12; i++) {
+					double h = (t * 0.11 + i * 0.29) % 1, g = i * 2.4 + h * 2.6, d = 1.9 * (1 - h);
+					Vec3 o = ponta.add(l.scale(Math.cos(g) * d)).add(0, Math.sin(g) * d * 0.7, 0).add(f.scale(Math.sin(g * 1.7) * d * 0.5));
+					p.fita(o, o.lerp(ponta, 0.3), 0.004, 0.028, i % 3 == 0 ? BRANCO : 0x8FD0FF, 0, q * (float) h);
+				}
+				return;
+			}
 			Vec3 c = e.getEyePosition(pt).add(olhar.scale(fp ? 2.1 : 1.35)).add(0, -0.12, 0);
 			double raio = magia == Magia.RAIO ? 1.05 : 0.85;
 			float alfa = fp ? a * 0.6f : a;
 			p.circulo(c, olhar, raio * pulso, magia.cor, alfa, t * 0.12, prog, magia.ordinal() * 7L + 1);
-			if (magia != Magia.CORTE) p.circulo(c.add(olhar.scale(0.35)), olhar, raio * 0.52 * pulso, magia.cor, alfa * 0.8f, -t * 0.2, prog, 5);
+			p.circulo(c.add(olhar.scale(0.35)), olhar, raio * 0.52 * pulso, magia.cor, alfa * 0.8f, -t * 0.2, prog, 5);
 			p.brilho(c, 0.25 + 0.35 * prog, Pincel.misturar(magia.cor, BRANCO, 0.6f), alfa * 0.7f * prog);
 		}
 	}
@@ -362,48 +380,209 @@ final class Efeitos {
 		}
 	}
 
-	/** Reelseiden: lâmina em arco que avança. */
+	/**
+	 * Reelseiden: o cajado varre o ar e a varrida se solta como uma lâmina fina, larga e limpa.
+	 * Ela sulca o chão, corta a grama no caminho e se desfaz em fios de luz.
+	 */
 	static final class Corte extends Efeito {
+		private static final int GELO = 0xEAF8FF, CEU = 0x6FC4FF, FUNDO = 0x123A78;
+		private static final double RAIO = 3.7, ABERTURA = 1.2;
 		final Vec3 de;
 		final Vec3 dir;
+		final Vec3 lat;
+		/** Perpendicular ao plano da lâmina: é para onde a cortina de luz sobe e desce. */
+		final Vec3 cima;
 		final double alcance;
+		final boolean bate;
+		final List<Vec3> sulco = new ArrayList<>();
 
-		Corte(Vec3 de, Vec3 ate) {
-			super((int) Math.ceil(de.distanceTo(ate) / 2) + 6);
+		Corte(Vec3 de, Vec3 ate, boolean bate) {
+			super((int) Math.ceil(de.distanceTo(ate) / 2) + 16);
 			this.de = de;
+			this.bate = bate;
 			this.alcance = de.distanceTo(ate);
-			Tremor.bater(de, 0.3, 8);
 			this.dir = alcance < 0.01 ? new Vec3(0, 0, 1) : ate.subtract(de).normalize();
+			Vec3[] b = Pincel.base(dir);
+			// Um pouco inclinada, como a varrida do cajado
+			this.lat = b[0].scale(Math.cos(0.42)).add(b[1].scale(Math.sin(0.42)));
+			this.cima = lat.cross(dir).normalize();
+			Tremor.bater(de, 0.4, 9);
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			if (idade == 0) for (double s = 1.2; s < alcance; s += 0.8) {
+				Vec3 q = de.add(dir.scale(s));
+				double y = Cortes.chao(n, q.x, q.y, q.z, 2);
+				if (!Double.isNaN(y) && q.y - y < 2.1) sulco.add(new Vec3(q.x, y + 0.03, q.z));
+			}
+			double d = idade * 2;
+			var r = n.getRandom();
+			if (d < alcance) {
+				for (int i = -1; i <= 1; i++) EfeitosJujutsu.detritos(n, de.add(dir.scale(d)).add(lat.scale(i * 2.2)), 0.5, 1);
+				for (int i = 0; i < 3; i++) {
+					Vec3 q = de.add(dir.scale(d - 1)).add(lat.scale((r.nextDouble() - 0.5) * 6));
+					n.addParticle(ParticleTypes.END_ROD, q.x, q.y, q.z, dir.x * 0.12, 0.02, dir.z * 0.12);
+				}
+			} else if (bate && d - 2 < alcance) {
+				Vec3 q = de.add(dir.scale(alcance));
+				Tremor.bater(q, 0.35, 16);
+				EfeitosJujutsu.detritos(n, q, 1.6, 22);
+			}
+		}
+
+		/** Ponto do fio da lâmina: s vai de -1 a 1, de uma ponta à outra. */
+		private Vec3 fio(Vec3 c, double s, double raio) {
+			double g = s * ABERTURA;
+			return c.add(dir.scale((Math.cos(g) - 1) * raio)).add(lat.scale(Math.sin(g) * raio));
+		}
+
+		private void lamina(Pincel p, float t, boolean fundo) {
+			int n = 26;
+			// Nasce da direita para a esquerda, junto com o cajado
+			double abre = Pincel.suave(t / 2.4f), d = Math.min(alcance, t * 2);
+			float fim = some(t, (float) (alcance / 2), (float) (alcance / 2) + 5);
+			if (fim <= 0) return;
+			for (int k = fundo ? 0 : 3; k >= 0; k--) {
+				double onde = d - k * 1.15;
+				if (onde < 0.2 * k) continue;
+				Vec3 c = de.add(dir.scale(onde));
+				double raio = RAIO * (1 - k * 0.05) * (0.7 + 0.3 * abre);
+				float a = fim * (k == 0 ? 1 : 0.42f / k);
+				Vec3 antes = null, dentroAntes = null;
+				float aAntes = 0;
+				for (int i = 0; i <= n; i++) {
+					double s = 2.0 * i / n * abre - 1;
+					double afina = Math.pow(Math.max(0, Math.cos(s * Math.PI / 2)), 0.8);
+					Vec3 q = fio(c, s, raio), dentro = q.subtract(dir.scale((k == 0 ? 1.25 : 0.35) * afina * fim));
+					float aq = (float) (a * Math.min(1, afina * 1.6));
+					if (antes != null) {
+						if (fundo) {
+							p.quad(antes, Pincel.cor(FUNDO, aAntes * 0.75f), q, Pincel.cor(FUNDO, aq * 0.75f), dentro, Pincel.cor(FUNDO, 0), dentroAntes, Pincel.cor(FUNDO, 0));
+						} else {
+							p.quad(antes, Pincel.cor(GELO, aAntes * 0.9f), q, Pincel.cor(GELO, aq * 0.9f), dentro, Pincel.cor(CEU, 0), dentroAntes, Pincel.cor(CEU, 0));
+							if (k == 0) {
+								// Cortina de luz dos dois lados do fio: de costas a lâmina também tem corpo
+								for (int lado = -1; lado <= 1; lado += 2) {
+									Vec3 alto = cima.scale(lado * 0.75 * afina * fim).subtract(dir.scale(0.5 * afina));
+									p.quad(antes, Pincel.cor(CEU, aAntes * 0.8f), q, Pincel.cor(CEU, aq * 0.8f), q.add(alto), Pincel.cor(0x2F7FE0, 0), antes.add(cima.scale(lado * 0.75 * afina * fim).subtract(dir.scale(0.5 * afina))), Pincel.cor(0x2F7FE0, 0));
+								}
+								p.fita(antes, q, 0.34 * afina, 0.34 * afina, CEU, aAntes * 0.7f, aq * 0.7f);
+								p.barra(antes, q, 0.06 * afina + 0.004, 0.06 * afina + 0.004, BRANCO, aAntes, aq);
+								// Segundo fio, por dentro: dá espessura à lâmina
+								p.barra(antes.lerp(dentroAntes, 0.45), q.lerp(dentro, 0.45), 0.014, 0.014, GELO, aAntes * 0.8f, aq * 0.8f);
+							}
+						}
+					}
+					antes = q;
+					dentroAntes = dentro;
+					aAntes = aq;
+				}
+			}
+		}
+
+		@Override
+		void sombra(Pincel p, float t, float pt) {
+			lamina(p, t, true);
+			chao(p, t, false);
+		}
+
+		/** O sulco no chão: escuro por baixo, com um fio de luz que esfria. */
+		private void chao(Pincel p, float t, boolean luz) {
+			for (int i = 1; i < sulco.size(); i++) {
+				Vec3 a = sulco.get(i - 1), b = sulco.get(i);
+				float quando = (float) (a.distanceTo(de) / 2);
+				if (t < quando || a.distanceTo(b) > 1.6) continue;
+				float q = some(t, quando + (luz ? 1 : 7), quando + (luz ? 8 : 15));
+				if (q <= 0) continue;
+				Vec3 l = b.subtract(a).cross(CIMA).normalize().scale(luz ? 0.16 : 0.05);
+				int m = Pincel.cor(luz ? CEU : 0x0A1420, q * 0.85f), z = luz ? Pincel.cor(CEU, 0) : m;
+				p.quad(a, m, b, m, b.add(l), z, a.add(l), z);
+				p.quad(a, m, b, m, b.subtract(l), z, a.subtract(l), z);
+			}
 		}
 
 		@Override
 		void luz(Pincel p, float t, float pt) {
-			Vec3[] b = Pincel.base(dir);
-			Vec3 lat = b[0].scale(Math.cos(0.34)).add(b[1].scale(Math.sin(0.34)));
-			for (int k = 0; k < 4; k++) {
-				double d = Math.min(alcance, (t - k * 0.5) * 2);
-				if (d < 0) continue;
-				float a = (float) (Math.pow(0.55, k) * some(t, (float) (alcance / 2), vida));
-				double abre = 0.55 + 0.45 * Pincel.suave(t / 4);
-				Vec3 antes = null;
-				Vec3 dentroAntes = null;
-				float aAntes = 0;
-				for (int i = 0; i <= 22; i++) {
-					double f = -1 + i / 11.0;
-					double ang = f * 1.2;
-					double fio = Math.cos(f * Math.PI / 2);
-					Vec3 fora = de.add(dir.scale(d + Math.cos(ang) * 1.9 - 1.2)).add(lat.scale(Math.sin(ang) * 3.4 * abre));
-					Vec3 dentro = fora.subtract(dir.scale(1.15 * fio)).subtract(lat.scale(Math.sin(ang) * 0.25));
-					float aqui = (float) (a * (0.15 + 0.85 * fio));
+			lamina(p, t, false);
+			chao(p, t, true);
+			// A varrida do cajado em volta do corpo
+			if (t < 7) {
+				double cabeca = Pincel.suave(t / 2.6f), rabo = Pincel.suave((t - 1.6f) / 5);
+				Vec3 antes = null, dentroAntes = null;
+				int n = 20;
+				for (int i = 0; i <= n; i++) {
+					double s = rabo + (cabeca - rabo) * i / n, g = 4.6 * s - 2.5;
+					Vec3 rumo = dir.scale(Math.cos(g)).add(lat.scale(Math.sin(g)));
+					Vec3 q = de.add(rumo.scale(2.25)), dentro = de.add(rumo.scale(2.25 - 1.1 * i / n));
+					float a1 = (float) i / n * some(t, 3, 7), a0 = (float) Math.max(0, i - 1) / n * some(t, 3, 7);
 					if (antes != null) {
-						p.quad(antes, Pincel.cor(0xDDF4FF, aAntes), fora, Pincel.cor(0xDDF4FF, aqui), dentro, Pincel.cor(0x4FA8FF, 0.12f * aqui), dentroAntes, Pincel.cor(0x4FA8FF, 0.12f * aAntes));
-						p.fita(antes, fora, 0.3 * fio + 0.03, 0.3 * fio + 0.03, 0x7CC6FF, aAntes, aqui);
-						if (k == 0) p.barra(antes, fora, 0.06 * fio, 0.06 * fio, BRANCO, aqui, aqui);
+						p.quad(antes, Pincel.cor(GELO, a0 * 0.75f), q, Pincel.cor(GELO, a1 * 0.75f), dentro, Pincel.cor(CEU, 0), dentroAntes, Pincel.cor(CEU, 0));
+						p.barra(antes, q, 0.02, 0.02, BRANCO, a0, a1);
 					}
-					antes = fora;
+					antes = q;
 					dentroAntes = dentro;
-					aAntes = aqui;
 				}
+			}
+			// Riscos de ar puxados pela lâmina
+			Random r = new Random(9);
+			double d = Math.min(alcance, t * 2);
+			float some = some(t, (float) (alcance / 2), (float) (alcance / 2) + 6);
+			for (int i = 0; i < 16; i++) {
+				double x = (r.nextDouble() - 0.5) * 6.4, comp = 1.5 + r.nextDouble() * 3.5, atras = 1 + r.nextDouble() * 1.4, y = r.nextGaussian() * 0.12;
+				if (d < atras + 0.5) continue;
+				Vec3 q = de.add(dir.scale(d - atras)).add(lat.scale(x)).add(0, y, 0);
+				p.fita(q.subtract(dir.scale(Math.min(comp, d - atras))), q, 0.004, 0.03, i % 3 == 0 ? BRANCO : CEU, 0, 0.7f * some);
+			}
+			// No fim ela se solta em fios
+			float s = t - (float) (alcance / 2);
+			if (s > 0) {
+				Vec3 c = de.add(dir.scale(alcance));
+				for (int i = 0; i < 18; i++) {
+					double f = -1 + i / 8.5, anda = Pincel.suave(s / 9) * (0.6 + r.nextDouble() * 1.8);
+					Vec3 vai = (bate ? dir.scale(-0.7) : dir).add(CIMA.scale(r.nextGaussian() * 0.5)).add(lat.scale(f * 0.5));
+					Vec3 q = fio(c, f, RAIO).add(vai.scale(anda));
+					p.fita(q, q.add(vai.normalize().scale(0.5)), 0.035, 0.004, i % 2 == 0 ? GELO : CEU, some(s, 1, 10), 0);
+				}
+			}
+		}
+	}
+
+	/** Onde a lâmina passa por alguém: um traço único, reto, e o ar que se abre dos dois lados. */
+	static final class CorteAcerto extends Efeito {
+		final Vec3 c;
+		final Vec3 dir;
+		final Vec3 lat;
+
+		CorteAcerto(Vec3 c, Vec3 dir) {
+			super(14);
+			this.c = c;
+			this.dir = dir.normalize();
+			Vec3[] b = Pincel.base(this.dir);
+			lat = b[0].scale(Math.cos(0.42)).add(b[1].scale(Math.sin(0.42)));
+			Tremor.bater(c, 0.25, 12);
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			var r = n.getRandom();
+			if (idade == 0) for (int i = 0; i < 9; i++) n.addParticle(ParticleTypes.END_ROD, c.x, c.y, c.z, lat.x * r.nextGaussian() * 0.25 + dir.x * 0.1, r.nextGaussian() * 0.1, lat.z * r.nextGaussian() * 0.25 + dir.z * 0.1);
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			float a = some(t, 3, vida);
+			double comp = 2.3 * Pincel.suave(t / 2.5f), fino = 0.09 * a;
+			Vec3 m = lat.scale(comp);
+			for (int s = -1; s <= 1; s += 2) {
+				p.fita(c, c.add(m.scale(s)), fino * 5, 0.01, 0x6FC4FF, a * 0.8f, 0);
+				p.barra(c, c.add(m.scale(s)), fino, 0.002, BRANCO, a, a);
+			}
+			Random r = new Random(4);
+			double q = Pincel.suave(t / 10);
+			for (int i = 0; i < 12; i++) {
+				Vec3 o = c.add(lat.scale((r.nextDouble() - 0.5) * 2.6)), vai = CIMA.scale(i % 2 == 0 ? 1 : -1).add(dir.scale(r.nextDouble()));
+				p.fita(o.add(vai.scale(q * (0.3 + r.nextDouble() * 0.5))), o.add(vai.scale(q * 0.9 + 0.12)), 0.03, 0.004, 0xCFEFFF, a, 0);
 			}
 		}
 	}

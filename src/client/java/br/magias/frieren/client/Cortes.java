@@ -88,7 +88,7 @@ final class Cortes {
 	}
 
 	/** Altura do chão perto de um ponto, ou NaN quando não há chão por perto. */
-	private static double chao(ClientLevel n, double x, double y, double z, int abaixo) {
+	static double chao(ClientLevel n, double x, double y, double z, int abaixo) {
 		for (int k = 1; k >= -abaixo; k--) {
 			BlockPos b = BlockPos.containing(x, y + k, z);
 			if (!n.getBlockState(b).getCollisionShape(n, b).isEmpty()) {

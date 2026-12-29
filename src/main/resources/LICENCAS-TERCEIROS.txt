@@ -1,15 +1,11 @@
 Material de terceiros usado em Magias da Jornada
 
-1. Animação conjurar_corte: adaptada de "Animation Overhaul", de Kelvin285,
-   mantido por nvb-uy (https://github.com/nvb-uy/Animation_Overhaul). As animações daquele projeto são MIT.
-   Tempo, dobra das juntas e direção do cajado foram refeitos aqui.
-2. Bendable Cuboids, de KosmX e ZigyTheBird (MIT), incluída dentro deste jar sem alterações.
-3. Ponto de encaixe do tremor de câmera: aprendido com VFX Weaver, de Artition (MIT).
-4. Player Animation Library, de ZigyTheBird (MIT): instalada à parte.
+1. Bendable Cuboids, de KosmX e ZigyTheBird (MIT), incluída dentro deste jar sem alterações.
+2. Ponto de encaixe do tremor de câmera: aprendido com VFX Weaver, de Artition (MIT).
+3. Player Animation Library, de ZigyTheBird (MIT): instalada à parte.
 
 Licença MIT, válida para os itens acima, cada um com os direitos dos seus autores:
 
-Copyright (c) Kelvin285 (Animation Overhaul)
 Copyright (c) 2022 KosmX (Bendable Cuboids)
 Copyright (c) 2026 Artition (VFX Weaver)
 Copyright (c) 2025 ZigyTheBird (Player Animation Library)

@@ -133,41 +133,6 @@ def pose(tick, c, mem):
                 rightArm=parte(od, pd, yd, rd, bd), leftArm=parte(oe, pe, ye, re, be),
                 rightLeg=parte(ld, hd, jd, sd, kd), leftLeg=parte(le, he, je, se, ke), rightItem=dict(pitch=it[0], yaw=it[1], roll=it[2]))
 
-# ---------------------------------------------------------------- animações MIT do Animation Overhaul (Kelvin285)
-def importar(origem, nome, fator, cauda, dobras, item=None):
-    """Alonga o tempo, suaviza as passagens, segura a última pose e acrescenta a dobra de braços e pernas."""
-    j = json.load(open(f'{AQUI}/terceiros/{origem}.json'))
-    a = next(iter(j['animations'].values())); ossos = {}
-    fim = 0
-    for osso, canais in a['bones'].items():
-        novo = {}
-        for canal, v in canais.items():
-            if 'vector' in v: v = {'0.0': v}
-            q = {}
-            for t, k in v.items():
-                tt = round(float(t) * fator, 3); fim = max(fim, tt)
-                q[str(tt)] = dict(vector=k['vector'] if isinstance(k, dict) else k, easing='easeInOutSine' if float(t) < .1 else 'easeOutCubic')
-            novo[canal] = q
-        if osso in dobras: novo['bend'] = {str(round(t * fator, 3)): dict(vector=[b, 0, 0], easing='easeInOutSine') for t, b in dobras[osso]}
-        ossos[osso] = novo
-    if item is not None:
-        def em(qs, t):
-            qs = sorted((float(a), b) for a, b in qs)
-            for (t0, a), (t1, b) in zip(qs, qs[1:]):
-                if t0 <= t <= t1: f = (t - t0) / (t1 - t0); return [p + (q - p) * f for p, q in zip(a, b)]
-            return qs[-1][1] if t > qs[0][0] else qs[0][1]
-        rot = [(t, k['vector']) for t, k in a['bones']['right_arm']['rotation'].items()]; antes = (0, 0, 0); q = {}
-        n = 24; T = item[-1][0]
-        for i in range(n + 1):
-            t = T * i / n; r = em(rot, t); b = em([(x, [y]) for x, y in dobras['right_arm']], t)[0]; e = em(item, t)
-            antes = cajado(mm(mm(Rz(r[2]), Ry(r[1])), Rx(r[0])), b, *e, antes)
-            q[str(round(t * fator, 4))] = dict(vector=[round(-antes[0], 2), round(-antes[2], 2), round(-antes[1], 2)])
-        ossos['right_item'] = dict(rotation=q)
-    json.dump(dict(format_version='1.8.0', animations={nome: dict(animation_length=round(fim + cauda, 3), loop=False, bones=ossos)}), open(f'{OUT}/{nome}.json', 'w'), separators=(',', ':'))
-
-c, k = COTOVELO, JOELHO
-importar('sword_swing_second', 'conjurar_corte', 1.5, .45, dict(right_arm=[(0, 45 * c), (.08, 60 * c), (.24, 8 * c)], left_arm=[(0, 40 * c), (.24, 55 * c)], left_leg=[(0, 40 * k), (.2, 15 * k)], right_leg=[(0, 15 * k), (.24, 30 * k)]), [(0, (95, 40)), (.08, (125, 50)), (.16, (30, 0)), (.24, (-8, -55))])
-
 # ---------------------------------------------------------------- magias (mãos em torno de y=2 ombro, y=12 cintura; -z à frente)
 base = dict(pd=(-3, 24, 3), pe=(3, 24, -2.5))
 animar('conjurar_feixe', [
@@ -176,6 +141,13 @@ animar('conjurar_feixe', [
     (7, dict(pe=(2.5, 24, -7), q=(0, 2.6, -3.6), t=(17, -30, 0), d=(-3, 2.6, -15), e=(9, 9, 5), i=(3, 0, 0))),
     (10, dict(q=(0, 2.2, -1.6), t=(5, -22, 0), d=(-3.5, 1, -11.5), i=(8, 0, 0))),
     (15, dict(q=(0, 1.8, -2.2), t=(9, -24, 0), d=(-3.4, 2.4, -13), i=(2, 0, 0)))], 27, rapidez=1.2)
+animar('conjurar_corte', [      # recolhe o cajado atrás do corpo, avança e varre o horizonte de um lado ao outro
+    (0, dict(pd=(-3, 24, 2), pe=(3, 24, -2), q=(0, 1, 0), t=(2, 12, 0), d=(-7, 8, -5), e=(4, 6, -7), i=(20, -60, 0))),
+    (1, dict(pd=(-3.8, 24, 5), pe=(3.2, 24, -3.4), q=(-.8, 4, 2.6), t=(12, 64, 5), d=(-10, 9, 8), e=(-3, 5, -7), i=(-14, -150, 0))),
+    (7, dict(pe=(2.8, 24, -10), pd=(-3.8, 23.4, 7), q=(.4, 5, -5), t=(18, -44, -8), d=(1, 4, -15), e=(11, 7, 5), i=(4, 70, 0))),
+    (10, dict(q=(.6, 4.4, -4.6), t=(12, -72, -11), d=(9, 3, -9), e=(11, 2, 8), i=(16, 138, 0))),
+    (18, dict(q=(.4, 3.8, -4), t=(9, -66, -9), d=(8, 4, -9), e=(10, 4, 7), i=(12, 130, 0))),
+    (27, dict(pd=(-3, 24, 2), pe=(3, 24, -2), q=(0, 1, 0), t=(2, 4, 0), d=(-6, 9, -5), e=(6, 11, -3), i=(62, 0, 0)))], 38, rapidez=1.35)
 animar('conjurar_salva', [
     (0, dict(**base, q=(0, 2, 1), t=(6, 10, 0), d=(-6, 9, -6), e=(5, 9, -6), i=(60, 0, 0))),
     (4, dict(q=(0, -.2, .6), t=(-13, 6, 0), d=(-7, -9, -1), e=(12, 1, -2), i=(95, 0, 0))),

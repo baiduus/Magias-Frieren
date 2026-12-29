@@ -9,7 +9,7 @@ import net.minecraft.network.chat.Component;
 public enum Magia {
 	ZOLTRAAK(0, "zoltraak", 12, 16, 7, "conjurar_feixe", 0xB48CFF),
 	SALVA(0, "salva", 32, 80, 12, "conjurar_salva", 0x9C7BFF),
-	CORTE(0, "reelseiden", 20, 34, 5, "conjurar_corte", 0xBFE9FF),
+	CORTE(0, "reelseiden", 20, 34, 8, "conjurar_corte", 0xBFE9FF),
 	RAIO(0, "judradjim", 36, 90, 14, "conjurar_raio", 0xFFE27A),
 	CHAMAS(0, "vollzanbel", 48, 130, 18, "conjurar_chamas", 0xFF7A33),
 	PASSO(0, "jilwer", 10, 22, 0, "passo_veloz", 0x8DF5D8),

@@ -343,8 +343,9 @@ public final class Conjurador {
 		Vec3 cima = lateral.cross(dir).normalize();
 		Set<LivingEntity> atingidos = new HashSet<>();
 		double alcance = origem.distanceTo(bloqueio(p, origem, origem.add(dir.scale(26))));
-		Rede.efeito(p, Rede.Efeito.CORTE, origem, origem.add(dir.scale(alcance)), 0);
+		Rede.efeito(p, Rede.Efeito.CORTE, origem, origem.add(dir.scale(alcance)), alcance < 25.9 ? 1 : 0);
 		som(p, origem, SoundEvents.TRIDENT_RIPTIDE_2.value(), 0.6f, 1.8f);
+		som(p, origem, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2f, 0.7f);
 		agendar(p, 0, t -> {
 			double perto = t * 2.0;
 			Vec3 centro = origem.add(dir.scale(perto + 1));
@@ -356,6 +357,8 @@ public final class Conjurador {
 				if (rel.length() > alcance + 1.5) continue;
 				atingidos.add(alvo);
 				ferir(p, alvo, 11 * poder);
+				Rede.efeito(p, Rede.Efeito.CORTE_ACERTO, alvo.getBoundingBox().getCenter(), dir, 0);
+				som(p, alvo.position(), ESTILHACO, 1f, 1.5f);
 			}
 			return perto + 2 >= alcance;
 		});
