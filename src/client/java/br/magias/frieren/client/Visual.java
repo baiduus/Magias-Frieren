@@ -74,8 +74,14 @@ final class Visual {
 			case Rede.Efeito.FUGA_IMPACTO -> ATIVOS.add(new Fuga.Impacto(e.de(), e.ate().x));
 			case Rede.Efeito.SOMBRA -> ATIVOS.add(new EfeitosJujutsu.Sombra(e.de(), e.extra()));
 			case Rede.Efeito.ESPINHO -> ATIVOS.add(new EfeitosJujutsu.Espinho(e.de()));
-			case Rede.Efeito.SOCO -> ATIVOS.add(new EfeitosJujutsu.Soco(e.de(), e.ate(), e.extra()));
-			case Rede.Efeito.KOKUSEN -> ATIVOS.add(new EfeitosJujutsu.Kokusen(e.de(), e.ate()));
+			case Rede.Efeito.SOCO -> {
+				ATIVOS.add(new EfeitosJujutsu.Soco(e.de(), e.ate(), e.extra()));
+				Animador.prender(e.entidade(), e.de(), e.extra() > 1 ? 4 : 2);
+			}
+			case Rede.Efeito.KOKUSEN -> {
+				ATIVOS.add(new EfeitosJujutsu.Kokusen(e.de(), e.ate()));
+				Animador.prender(e.entidade(), e.de(), 6);
+			}
 			case Rede.Efeito.INFINITO -> ATIVOS.add(new EfeitosJujutsu.Infinito(e.de(), e.ate()));
 			case Rede.Efeito.PREPARO -> {
 				Magia m = Magia.de(e.extra());
@@ -132,7 +138,10 @@ final class Visual {
 			case Rede.Efeito.LUA_CAI -> ATIVOS.add(new Naiara.LuaCai(e.de(), e.ate().x, e.ate().y, e.extra()));
 			case Rede.Efeito.PILAR_AGUA -> ATIVOS.add(new Naiara.Pilar(e.de()));
 			case Rede.Efeito.RAJADA -> ATIVOS.add(new Itadori.Rajada(e.entidade()));
-			case Rede.Efeito.CHUTE -> ATIVOS.add(new Itadori.Chute(e.de(), e.ate().x, e.extra()));
+			case Rede.Efeito.CHUTE -> {
+				ATIVOS.add(new Itadori.Chute(e.de(), e.ate().x, e.extra()));
+				Animador.prender(e.entidade(), e.de(), 4);
+			}
 			case Rede.Efeito.SANGUE -> ATIVOS.add(new Itadori.Sangue(e.entidade()));
 			case Rede.Efeito.ALMA -> ATIVOS.add(new Itadori.Alma(e.de(), e.ate(), e.extra() / 100.0, (int) e.ate().y));
 			default -> { }
@@ -249,6 +258,7 @@ final class Visual {
 			Vec3 centro = j.getPosition(pt).add(0, fp ? j.getEyeHeight() : 1.1, 0);
 			if (br.magias.frieren.Itens.cajadoNaMao(j) == null) {
 				guarda(p, j.getPosition(pt), prog, s.relogio + pt, s.impactos.size(), fp);
+				Agua.bolha(p, j.getPosition(pt).add(0, 0.95, 0), fp ? 1.5 : 1.15 * (0.6 + 0.4 * prog), 1.12, 0x4F96FF, prog * (fp ? 0.45f : 0.8f), s.impactos, pt);
 				return;
 			}
 			domo(p, centro, dir, fp ? 1.9 : 1.65, prog, s.relogio + pt, s.impactos, pt, fp ? 0.45f : 1f);
@@ -287,6 +297,14 @@ final class Visual {
 				float nasce = Pincel.suave(prog * 2.1f - (float) dist * 0.95f);
 				if (nasce <= 0) continue;
 				Vec3 meio = esfera(centro, dir, b, raio, hx, hy);
+				// As placas perto da pancada afundam e a ondulação corre pelas vizinhas
+				double fundo0 = 0;
+				for (float[] i : impactos) {
+					double idade = i[3] + pt, longe = meio.distanceTo(new Vec3(i[0], i[1], i[2])), vivo = Math.max(0, 1 - idade / 14);
+					fundo0 += Math.sin(idade * 0.8 - longe * 5.5 - 1.4) * vivo * Math.max(0, 1.2 - longe) * 0.26;
+				}
+				double curva = raio * (1 + fundo0);
+				meio = esfera(centro, dir, b, curva, hx, hy);
 				double luz = 0.5 + 0.22 * Math.sin(t * 0.16 - dist * 5);
 				for (float[] i : impactos) {
 					double idade = i[3] + pt;
@@ -300,8 +318,8 @@ final class Visual {
 				Vec3[] dentro = new Vec3[6];
 				for (int k = 0; k < 6; k++) {
 					double ang = Math.PI / 6 + k * Math.PI / 3;
-					fora[k] = esfera(centro, dir, b, raio, hx + Math.cos(ang) * e, hy + Math.sin(ang) * e);
-					dentro[k] = esfera(centro, dir, b, raio, hx + Math.cos(ang) * e * 0.87, hy + Math.sin(ang) * e * 0.87);
+					fora[k] = esfera(centro, dir, b, curva, hx + Math.cos(ang) * e, hy + Math.sin(ang) * e);
+					dentro[k] = esfera(centro, dir, b, curva, hx + Math.cos(ang) * e * 0.87, hy + Math.sin(ang) * e * 0.87);
 				}
 				int borda = Pincel.cor(0xD6EEFF, a);
 				int macio = Pincel.cor(0x6FB6FF, a * 0.42f);

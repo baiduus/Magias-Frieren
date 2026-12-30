@@ -89,6 +89,11 @@ final class Naiara {
 		return Double.isNaN(y) ? q.y : y;
 	}
 
+	/** O mesmo ponto, rente ao chão logo abaixo dele. */
+	static Vec3 noChao(Vec3 q) {
+		return new Vec3(q.x, chao(q) + 0.04, q.z);
+	}
+
 	private static int tom(int i, int j, double lx, double ly, double lz, double minimo) {
 		double[] o = RELEVO[i];
 		double d = o[j * 4] * lx + o[j * 4 + 1] * ly + o[j * 4 + 2] * lz;
@@ -164,12 +169,14 @@ final class Naiara {
 	/** Fitas de água que sobem em hélice e se abrem no topo. */
 	static void pilar(Pincel p, Vec3 c, double raio, double alto, float t, float a, boolean cheio, int[] tinta) {
 		if (a <= 0.02f || alto <= 0.05) return;
-		int fitas = 8, n = 11;
+		// O corpo da coluna corre em faixas; as fitas se enrolam por fora dele
+		if (cheio) Agua.coluna(p, c, raio * 0.8, alto * 0.98, t, 0.55, a, tinta);
+		int fitas = 5, n = 11;
 		for (int k = 0; k < fitas; k++) {
 			Vec3[] v = new Vec3[n + 1];
 			double[] w = new double[n + 1];
 			for (int i = 0; i <= n; i++) {
-				double h = (double) i / n, g = k * Math.TAU / fitas + h * 2.6 + t * 0.32, r = raio * (1.05 - 0.75 * h + 1.05 * h * h * h);
+				double h = (double) i / n, g = k * Math.TAU / fitas + h * 3.1 + t * 0.32, r = raio * (1.05 - 0.75 * h + 1.05 * h * h * h);
 				v[i] = c.add(Math.cos(g) * r, alto * h, Math.sin(g) * r);
 				w[i] = raio * 0.36 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + h * 0.88)), 0.7);
 			}
@@ -372,6 +379,12 @@ final class Naiara {
 			if (t >= SOBE) coluna(p, t - SOBE, false);
 		}
 
+		/** A água puxada se junta numa esfera, que treme e some para dentro da coluna. */
+		private void bola(Pincel p, float t) {
+			double f = Math.clamp((t - 4) / (SOBE - 5), 0, 1), r = 1.7 * Math.pow(f, 0.6) * (1 - 0.75 * Math.pow(Math.clamp((t - SOBE + 2) / 3, 0, 1), 2));
+			if (t > 4 && t < SOBE + 1) Agua.esfera(p, c.add(0, 0.5 + 1.5 * f, 0), r, t * 2, 0.8 + 1.6 * f, 1, false);
+		}
+
 		private void coluna(Pincel p, float s, boolean cheio) {
 			double alto = 10 * Pincel.suave(s / 7) * (1 - Math.pow(Math.clamp((s - 17) / 8, 0, 1), 2) * 0.93);
 			pilar(p, c, 1.5 + 0.35 * Math.sin(s * 0.3), alto, s, some(s, 21, 27), cheio, AGUA);
@@ -387,6 +400,7 @@ final class Naiara {
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			if (t < SOBE + 4) redemoinho(p, t, true);
+			bola(p, t);
 			if (t >= SOBE) coluna(p, t - SOBE, true);
 		}
 	}
@@ -630,6 +644,11 @@ final class Naiara {
 			this.dono = dono;
 			this.de = de.add(0, 1, 0);
 			this.ate = ate.add(0, 1, 0);
+			Vec3 vai = ate.subtract(de);
+			if (vai.lengthSqr() < 0.1) return;
+			// O espaço quebra onde ela estava e se remonta onde ela aparece
+			Visual.somar(new Vidro(this.de, vai, 1.15, 30, Vidro.QUEBRA, Vidro.LUNAR, 26));
+			Visual.somar(new Vidro(this.ate, vai, 1.25, 30, Vidro.REMONTA, Vidro.LUNAR, 18));
 		}
 
 		private void forma(Pincel p, float t, boolean cheio) {
@@ -676,6 +695,18 @@ final class Naiara {
 	static final class Corrente extends Efeito {
 		final int dono;
 
+		private final Agua.Tanque lago = new Agua.Tanque(38, 13);
+
+		@Override
+		void tick(ClientLevel n) {
+			Entity e = entidade(dono);
+			if (e == null) return;
+			lago.passo();
+			double anda = new Vec3(e.getX() - e.xo, 0, e.getZ() - e.zo).length();
+			if (idade % 5 == 0) lago.bater(0, 0, 0.9, -0.1 - Math.min(0.25, anda));
+			if (idade % 9 == 4) lago.bater(Math.cos(idade * 1.3) * 3.6, Math.sin(idade * 1.3) * 3.6, 0.8, -0.16);
+		}
+
 		Corrente(int dono, int dura) {
 			super(dura + 8);
 			this.dono = dono;
@@ -701,7 +732,14 @@ final class Naiara {
 				}
 				FogoCel.fitaCor(p, v, w, t, k, a * (alto && fp ? 0.35f : 1), cheio, AGUA);
 			}
-			if (cheio) return;
+			if (cheio) {
+				// Três orbes de água acompanham a correnteza
+				for (int k = 0; k < 3; k++) {
+					double g = -t * 0.075 + k * Math.TAU / 3;
+					Agua.esfera(p, pes.add(Math.cos(g) * 1.75 * a, 1.35 + 0.22 * Math.sin(t * 0.12 + k * 2), Math.sin(g) * 1.75 * a), (fp ? 0.2 : 0.3) * a, t + k * 40, 2, a, false);
+				}
+				return;
+			}
 			anelChao(p, pes, 6 * Pincel.suave(t / 10), 0.5, 0x7FC8FF, a * 0.6f);
 			for (int k = 0; k < 14; k++) {
 				double g = k * Math.TAU / 14 + t * 0.05 * (1 + k % 3 * 0.3), q = 2.8 + 2.8 * acaso(k, 4);
@@ -713,7 +751,7 @@ final class Naiara {
 		@Override
 		void sombra(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
-			if (e != null) p.disco(e.getPosition(pt).add(0, 0.04, 0), X, Z, 6 * Pincel.suave(t / 10), 0x0A2068, 0.42f * some(t, vida - 10, vida), 0);
+			if (e != null) lago.desenhar(p, e.getPosition(pt).add(0, 0.07, 0), 6 * Pincel.suave(t / 10), e.getPosition(pt).add(4, 9, 5), 0x0C2A7C, 0x6CC0FF, 0xF4FAFF, 0.62f * some(t, vida - 10, vida), pt);
 		}
 
 		@Override
@@ -800,7 +838,14 @@ final class Naiara {
 			raio = 2 + Math.min(30, dano) * 0.09;
 		}
 
+		private final java.util.List<float[]> golpe = new java.util.ArrayList<>();
+
 		private void forma(Pincel p, float t, boolean cheio) {
+			if (!cheio) {
+				if (golpe.isEmpty()) golpe.add(new float[] {(float) (c.x + Math.cos(c.x * 9)), (float) c.y + 1.5f, (float) (c.z + Math.sin(c.x * 9)), 0});
+				golpe.get(0)[3] = t;
+				Agua.bolha(p, c.add(0, 0.95, 0), 1.05, 1.15, 0x8FB4FF, some(t, 7, 17), golpe, 0);
+			}
 			coroa(p, c, 0.45 + raio * 0.4 * Pincel.suave(t / 9), 0.8 * Math.sin(Math.PI * Math.min(1, 0.2 + t / 13)), t, some(t, 6, 13), cheio, 10);
 			if (!cheio) for (int k = 0; k < 3; k++) if (t > k * 2.5f) anelChao(p, c, raio * Pincel.suave((t - k * 2.5f) / 11), 0.28, k == 0 ? 0xF0F6FF : 0x7FB4FF, some(t - k * 2.5f, 2, 12));
 		}
@@ -861,15 +906,16 @@ final class Naiara {
 			double r = 3.4, cobre = Math.clamp(t / (FEIXE - 3), 0, 1);
 			cobre = cobre * cobre * (3 - 2 * cobre);
 			if (cheio) {
-				p.disco(sol, b[0], b[1], r, 0xFFF4D0, a, a);
-				p.disco(sol.add(k.scale(0.05)).add(b[0].scale(r * 2.05 * (1 - cobre))).add(b[1].scale(r * 0.5 * (1 - cobre))), b[0], b[1], r * 0.985, 0x050308, a, a);
+				Astros.solVivo(p, sol, r, a, t * 0.004);
+				p.disco(sol.add(k.scale(r * 1.03)).add(b[0].scale(r * 2.05 * (1 - cobre))).add(b[1].scale(r * 0.5 * (1 - cobre))), b[0], b[1], r * 0.985, 0x050308, a, a);
 				// O anel de diamante: o último ponto de luz que escapa
 				float d = Pincel.suave((t - FEIXE + 6) / 5) * some(t, FEIXE + 1, FEIXE + 14);
-				centelha(p, Pincel.ponto(sol, b[0], b[1], r, 2.4).add(k.scale(0.1)), 4.5 * d, 0xFFFFFF, d);
+				centelha(p, Pincel.ponto(sol, b[0], b[1], r, 2.4).add(k.scale(r * 1.05)), 4.5 * d, 0xFFFFFF, d);
 				return;
 			}
 			p.brilho(sol, r * (2.4 + 0.8 * cobre), 0xFF9030, a * 0.75f);
 			p.anel(sol, b[0], b[1], r * 0.96, r * 1.25, 0xFFF0C0, a, 0, 0, Math.TAU);
+			Astros.proeminencias(p, sol, r, t * 3, a);
 			// Coroa: pétalas de luz de comprimentos fixos, que respiram devagar
 			for (int i = 0; i < 40; i++) {
 				double g = i * Math.TAU / 40 + t * 0.004, l = r * (0.5 + 1.6 * acaso(i, 4) * (0.8 + 0.2 * Math.sin(t * 0.12 + i))) * (0.35 + 0.65 * cobre);

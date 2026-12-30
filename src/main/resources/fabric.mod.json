@@ -3,7 +3,7 @@
   "id": "magiasfrieren",
   "version": "${version}",
   "name": "Magias da Jornada",
-  "description": "Magia de Frieren e energia amaldiçoada de Jujutsu Kaisen: cajados, voo, técnicas inatas e expansões de domínio. Mod de fã, não oficial.",
+  "description": "Magia de Frieren e energia amaldiçoada de Jujutsu Kaisen: cajados, voo, técnicas inatas e expansões de domínio. Mod de fã, não oficial.\n\nEfeitos adaptados de projetos abertos: shatter-gui (lilaktt), 00GameDevs VFX Library (00vchannel), hitfeel (villager-dusk), godot-4-free-vfx (kai777123), DynamicWaterDemo e GodotWaterfallShader (CaptainProton42), BBSVFX (xavineditor), PlanetaryWater (kulesz), energy-shield (AbstractBorderStudio), cosmos (Eluvade) e godot-4-stylized-sky (GDQuest). Licenças em LICENCAS-TERCEIROS.txt, dentro do jar.",
   "authors": [
     "baiduus"
   ],

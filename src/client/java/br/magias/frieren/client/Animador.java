@@ -79,6 +79,28 @@ public final class Animador {
 		}
 	}
 
+	/** Pausa no acerto: por poucos ticks o corpo fica preso na pose do contato. */
+	private static final class Trava extends AbstractModifier {
+		int falta;
+		int descanso;
+		float preso;
+
+		@Override
+		public void tick(AnimationData dados) {
+			if (falta <= 0) super.tick(dados);
+		}
+
+		@Override
+		public void setupAnim(AnimationData dados) {
+			float agora = dados.getPartialTick();
+			if (falta > 0) dados.setPartialTick(preso);
+			else preso = agora;
+			super.setupAnim(dados);
+			// Os mesmos dados passam pelas outras camadas, que não param
+			dados.setPartialTick(agora);
+		}
+	}
+
 	/** Voando, a magia mexe só braços e tronco: o resto do corpo continua no voo. */
 	private static final class SoBracosNoAr extends AbstractModifier {
 		private final Player p;
@@ -101,6 +123,7 @@ public final class Animador {
 
 	private static final Map<Integer, Pose> POSES = new HashMap<>();
 	private static final Map<PlayerAnimationController, Peso> PESOS = new WeakHashMap<>();
+	private static final Map<PlayerAnimationController, Trava> TRAVAS = new WeakHashMap<>();
 
 	private Animador() {
 	}
@@ -111,7 +134,12 @@ public final class Animador {
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ESCUDO, 1500, avatar -> comPeso(criar(avatar, true), 0.2f, 0.16f));
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(MAGIA, 2000, avatar -> {
 			PlayerAnimationController c = comPeso(criar(avatar, true), 0.5f, 0.17f);
-			if (c != null) c.addModifierLast(new SoBracosNoAr((Player) avatar));
+			if (c != null) {
+				c.addModifierLast(new SoBracosNoAr((Player) avatar));
+				Trava trava = new Trava();
+				c.addModifierLast(trava);
+				TRAVAS.put(c, trava);
+			}
 			return c;
 		});
 	}
@@ -178,6 +206,20 @@ public final class Animador {
 		if (nome.startsWith("soco")) Visual.somar(new EfeitosJujutsu.Rasgo(p.getId(), nome));
 	}
 
+	/** Só prende quem está perto do que acertou: criaturas invocadas batem em nome do dono, de longe. */
+	static void prender(int entidade, net.minecraft.world.phys.Vec3 onde, int ticks) {
+		var n = Minecraft.getInstance().level;
+		if (n == null || !(n.getEntity(entidade) instanceof Player p) || p.position().distanceTo(onde) > 7) return;
+		PlayerAnimationController c = camada(p, MAGIA);
+		Trava trava = c == null ? null : TRAVAS.get(c);
+		Peso peso = c == null ? null : PESOS.get(c);
+		if (trava == null || peso == null || peso.alvo <= 0 || trava.descanso > 0) return;
+		trava.falta = ticks;
+		// Uma rajada de socos não pode virar uma sequência de paradas
+		trava.descanso = ticks + 5;
+		if (peso.resta >= 0) peso.resta += ticks;
+	}
+
 	static void pular(int entidade, boolean ar) {
 		var n = Minecraft.getInstance().level;
 		if (n != null && n.getEntity(entidade) instanceof Player p && PlayerAnimationAccess.getPlayerAnimationLayer(p, CORPO) instanceof PoseCorpo c) c.pular(ar);
@@ -207,6 +249,11 @@ public final class Animador {
 
 			pesar(p, ESCUDO);
 			pesar(p, MAGIA);
+			Trava trava = TRAVAS.get(camada(p, MAGIA));
+			if (trava != null) {
+				trava.falta--;
+				trava.descanso--;
+			}
 		}
 		POSES.keySet().removeIf(id -> mc.level.getEntity(id) == null);
 	}

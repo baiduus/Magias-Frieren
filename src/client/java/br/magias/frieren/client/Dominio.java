@@ -42,6 +42,8 @@ final class Dominio extends Efeito {
 	final Vec3 f;
 	final Vec3 l;
 	final Som som;
+	/** O mar do Plenilúnio, que guarda as ondas de tudo o que toca nele. */
+	final Agua.Tanque mar;
 	int fim = -1;
 
 	Dominio(int dono, Magia tipo, Vec3 c, double raio, float yaw) {
@@ -53,6 +55,7 @@ final class Dominio extends Efeito {
 		double y = Math.toRadians(yaw);
 		f = new Vec3(-Math.sin(y), 0, Math.cos(y));
 		l = new Vec3(-f.z, 0, f.x);
+		mar = tipo == Magia.PLENILUNIO ? new Agua.Tanque(66, raio * 2) : null;
 		som = Som.tocar(tipo == Magia.VAZIO ? "dominio.vazio" : tipo == Magia.SANTUARIO ? "dominio.santuario" : tipo == Magia.PLENILUNIO ? "dominio.plenilunio" : "dominio.jardim", c, 72);
 		Cinematica.comecar(dono, tipo == Magia.VAZIO ? Cinematica.VAZIO : tipo == Magia.SANTUARIO ? Cinematica.SANTUARIO : tipo == Magia.PLENILUNIO ? Cinematica.PLENILUNIO : Cinematica.JARDIM, tipo.preparo);
 	}
@@ -118,6 +121,7 @@ final class Dominio extends Efeito {
 					if (t % 2 == 0) EfeitosJujutsu.detritos(n, b, 7, 12);
 				}
 				if (t == CORTES) {
+					Visual.somar(new Choque.Racha(c.add(0, 3.5, 0), p.position().add(0, 1.5, 0).subtract(c.add(0, 3.5, 0)).add(0.01, 0, 0.01), 7, 14, 0xFF3A30, 46));
 					Tremor.bater(c, 1, raio * 3);
 					Tremor.impacto(c);
 					Tremor.clarear(c, 0xFF3020, 0.8f, raio * 3);
@@ -262,7 +266,7 @@ final class Dominio extends Efeito {
 					informacao(p, t, r, claro);
 				}
 			}
-			case PLENILUNIO -> Plenilunio.sombra(this, p, t, v);
+			case PLENILUNIO -> Plenilunio.sombra(this, p, t, pt, v);
 			case JARDIM -> {
 				if (t < ABRE_J) {
 					chao(p, (1.2 + 2.2 * fase(t, ESTALO, ABRE_J)) * fase(t, ESTALO, ESTALO + 5) * v, 0x030309, 0.96f, 0.4f);
@@ -287,8 +291,7 @@ final class Dominio extends Efeito {
 				Vec3 o = c.subtract(f.scale(42)).add(l.scale(14)).add(0, 23, 0);
 				p.brilho(o, 15, 0xC00C16, 0.45f * lua);
 				Vec3[] cara = Pincel.base(o.subtract(c).normalize());
-				p.disco(o, cara[0], cara[1], 5.4, 0xE8281C, lua, lua);
-				p.disco(o.add(0, 0.6, 0), cara[0], cara[1], 3.6, 0xFF6A50, 0.7f * lua, 0);
+				Astros.luaRubra(p, o, 5.6, p.cam.subtract(o).normalize().add(cara[0].scale(0.7)).add(0, 0.5, 0).normalize(), lua, t * 0.002);
 				chao(p, raio * fase(t, SINO + 4, SOBE + 14), 0x1C0003, 0.86f * v, 0);
 				if (t > SOBE) templo(p, t, fase(t, SOBE, DE_PE) * v);
 			}
@@ -521,6 +524,11 @@ final class Dominio extends Efeito {
 				p.fita(b, b.add(0, 4 + 2 * Math.sin(i * 3), 0), 0.8, 0.1, 0xFF2A18, 0.5f * v * some(t, DE_PE - 20, DE_PE + 20), 0);
 			}
 		}
+		if (t > SOBE) {
+			float ceu = fase(t, SOBE, DE_PE) * v * (float) Math.clamp((44 - p.cam.distanceTo(c)) / 10, 0, 1);
+			Astros.estrelas(p, c, 46, t, ceu * 0.8f, 70, 0xFF8A70, 0xFFD0A0);
+			Astros.cadentes(p, c, 45, t, ceu, 6, 0xFF7040);
+		}
 		if (t > CORTES) {
 			float s = t - CORTES;
 			for (int k = 0; k < 3; k++) {
@@ -607,6 +615,7 @@ final class Dominio extends Efeito {
 		}
 		ceuVazio(p, t, r, a * (1 - veloz * 0.6f));
 		buraco(p, t, r, a);
+		Astros.cadentes(p, c, r * 0.93, t, a, 5, 0xBFD8FF);
 	}
 
 	private void ceuVazio(Pincel p, float t, double r, float a) {
@@ -623,15 +632,9 @@ final class Dominio extends Efeito {
 		}
 		// Galáxias em espiral ao longe
 		for (int k = 0; k < 3; k++) {
-			Vec3 o = esfera(r * 0.88, Math.atan2(f.z, f.x) + 1.5 + k * 1.55, 0.5 + 0.18 * Math.sin(k * 3));
+			Vec3 o = esfera(r * 0.88, Math.atan2(f.z, f.x) + 0.62 + k * 2.05, 0.62 - 0.14 * k);
 			Vec3 n = c.subtract(o).normalize().add(0, 0.8, 0.3 * k).normalize();
-			Vec3[] b = Pincel.base(n);
-			p.brilho(o, 1.1, k == 1 ? 0xFFC8F0 : 0xBFD8FF, 0.7f * a);
-			for (int i = 0; i < 54; i++) {
-				double h = i / 54.0;
-				Vec3 q = Pincel.ponto(o, b[0], b[1], 0.3 + h * 3.2, (i % 2) * Math.PI + h * 6.5 + t * 0.01);
-				p.brilho(q, 0.24 * (1.2 - h), k == 0 ? 0x6FA0FF : k == 1 ? 0xD080FF : 0x70D8E8, 0.5f * a * (float) (1 - h * 0.7));
-			}
+			Astros.galaxia(p, o, n, r * (k == 1 ? 0.34 : 0.2), a, -t * 0.006 + k);
 		}
 		for (int i = 0; i < 16; i++) p.brilho(esfera(r * 0.9, i * 0.52 + 0.4, 0.35 + 0.28 * Math.sin(i * 1.9)), 3.6, i % 3 == 0 ? 0x5A2FA0 : i % 3 == 1 ? 0x1F4FB0 : 0x2A8AA8, 0.15f * a);
 	}
@@ -669,9 +672,20 @@ final class Dominio extends Efeito {
 
 	@Override
 	void sombraDepois(Pincel p, float t, float pt) {
+		if (tipo == Magia.JARDIM && t > ABRE_J && fim < 0) {
+			Vec3 lua = c.add(f.scale(9)).add(0, 11.5, 0);
+			Naiara.lua(p, lua, 1.55, p.cam.subtract(lua).normalize().add(l.scale(1.2)).normalize(), 0.06, fase(t, ABRE_J + 10, ABRE_J + 40), t * 0.003, 32);
+		}
 		if (tipo == Magia.PLENILUNIO) {
 			Plenilunio.depois(this, p, t, pt, vivo(t));
 			return;
+		}
+		if (tipo == Magia.VAZIO && t >= ABRE_V && fim < 0) {
+			// Planeta e lua do outro lado do céu, apagados no clarão
+			float vivo = Pincel.suave((t - ABRE_V - 6) / 20) * (1 - fase(t, BRANCURA - 2, BRANCURA + 1) * some(t, VOLTA - 1, VOLTA + 3));
+			double q = raio * Pincel.suave((t - ABRE_V) / 9), g = Math.atan2(f.z, f.x);
+			Astros.saturno(p, esfera(q * 0.84, g - 1.15 + t * 0.0004, 0.42), q * 0.13, new Vec3(0.35, 1, 0.25), f.add(0, 0.5, 0).normalize(), vivo, t);
+			Naiara.lua(p, esfera(q * 0.86, g + 0.95, 0.72), q * 0.055, f.add(0, 0.4, 0).normalize(), 0.05, vivo, t * 0.003, 32);
 		}
 		// O miolo do buraco negro é preto de verdade, por cima da luz
 		if (tipo == Magia.SANTUARIO && t > CORTES && fim < 0) cortesLongos(p, t, Cortes.Camada.MIOLO);
@@ -706,7 +720,6 @@ final class Dominio extends Efeito {
 		// Lua fria no alto, recortando as costelas
 		Vec3 lua = c.add(f.scale(9)).add(0, 11.5, 0);
 		p.brilho(lua, 5.5, 0x3F5ED0, 0.35f * ab);
-		p.brilho(lua, 1.7, 0xDCE6FF, 0.9f * ab);
 		costelas(p, t, fase(t, ABRE_J + 6, ABRE_J + 46) * v, true);
 		Random g = new Random(17);
 		for (int i = 0; i < 26; i++) {

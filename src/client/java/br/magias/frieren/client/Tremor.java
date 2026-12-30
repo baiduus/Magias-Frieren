@@ -40,7 +40,7 @@ public final class Tremor {
 	static void impacto(Vec3 onde) {
 		var p = Minecraft.getInstance().player;
 		if (p != null && onde.distanceTo(p.getEyePosition()) < 14 && quadro <= 0) {
-			quadro = 1;
+			quadro = 1.05f;
 			raiz = p.getRandom().nextFloat() * 360;
 		}
 	}

@@ -61,11 +61,35 @@ final class Hud {
 		}
 		if (Tremor.clarao() > 0) g.fill(0, 0, w, h, Pincel.cor(Tremor.corClarao(), Tremor.clarao()));
 		if (Tremor.quadro() > 0.4f) {
-			int t = (int) (Math.max(w, h) * 1.5);
+			// Três desenhos seguidos, um por tick: preto riscado de branco, o negativo dele e as pontas em vermelho
+			int quadro = Tremor.quadro() > 0.9f ? 0 : Tremor.quadro() > 0.6f ? 1 : 2;
+			if (quadro < 2) g.fill(0, 0, w, h, quadro == 0 ? 0xFF05030A : 0xFFF8F4EE);
+			pontas(g, w, h, quadro == 0 ? 0xFFFFFFFF : quadro == 1 ? 0xFF05030A : 0xE0D8101C, quadro);
+			if (quadro == 1) {
+				int t = (int) (Math.max(w, h) * 1.5);
+				g.pose().pushMatrix();
+				g.pose().translate(w / 2f, h / 2f);
+				g.pose().rotate((float) Math.toRadians(Tremor.giroQuadro()));
+				g.blit(GuiPipeline.TEXTURED, IMPACTO, -t / 2, -t / 2, 0, 0, t, t, 256, 256, 256, 256);
+				g.pose().popMatrix();
+			}
+		}
+	}
+
+	/** Pontas que vêm da borda da tela e afinam até perto do centro. */
+	private static void pontas(GuiGraphicsExtractor g, int w, int h, int cor, int quadro) {
+		int longe = (int) Math.hypot(w, h) / 2 + 4;
+		for (int i = 0; i < 46; i++) {
+			double a = Naiara.acaso(i + quadro * 50, 121), dentro = 0.24 + 0.4 * Naiara.acaso(i + quadro * 50, 122) + (quadro == 2 ? 0.2 : 0);
+			float grossa = (float) (h * (0.012 + 0.05 * Math.pow(Naiara.acaso(i + quadro * 50, 123), 3)));
 			g.pose().pushMatrix();
 			g.pose().translate(w / 2f, h / 2f);
-			g.pose().rotate((float) Math.toRadians(Tremor.giroQuadro()));
-			g.blit(GuiPipeline.TEXTURED, IMPACTO, -t / 2, -t / 2, 0, 0, t, t, 256, 256, 256, 256);
+			g.pose().rotate((float) (Math.TAU * (i + a) / 46 + Math.toRadians(Tremor.giroQuadro())));
+			// Retângulos cada vez mais finos formam a ponta
+			for (int k = 0; k < 7; k++) {
+				int de = (int) (longe * (dentro + (1 - dentro) * k / 7)), ate = (int) (longe * (dentro + (1 - dentro) * (k + 1) / 7)), meia = Math.max(1, Math.round(grossa * (k + 1) / 7));
+				g.fill(de, -meia, ate, meia, cor);
+			}
 			g.pose().popMatrix();
 		}
 	}

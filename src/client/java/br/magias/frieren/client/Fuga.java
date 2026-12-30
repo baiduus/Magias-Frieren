@@ -404,7 +404,10 @@ final class Fuga {
 				Tremor.bater(c, 1, 90);
 				Tremor.clarear(c, 0xFFE0B0, 0.95f, 90);
 				EfeitosJujutsu.detritos(n, c, raio, 160);
+				Visual.somar(new Choque.Racha(c.add(0, 5, 0), new Vec3(0.3, 0.1, 1), 8, 7, 0xFFA040, 34));
 			}
+			// Quando a coluna se recolhe, o fogo que sobrou sobe, enrola e esfria até virar fumaça
+			if (idade == RECUO - 14) Visual.somar(new Nuvem(c, raio * 1.15, 130, Nuvem.FOGO, 0x9A8A80));
 			if (idade < RECUO) {
 				Tremor.bater(c, 0.12, 55);
 				for (int i = 0; i < 8; i++) {

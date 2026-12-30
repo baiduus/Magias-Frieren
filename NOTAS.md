@@ -109,7 +109,9 @@ Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
 - Gojo corre como o Itadori; o pulo e as imagens no ar continuam dele.
 - Ponta da flecha do Fuga: `FogoCel.ponta` (duas folhas de fogo cruzadas).
 
-## 0.11.0
+## 0.12.0
 - Corridas refeitas (`Corrida`): oito poses-chave por passada, ligadas por uma curva contínua; arrancada e freada mexem no peso do corpo.
 - Mãos com dedos retiradas.
 - Naiara: servidor em `Mares`, efeitos em `Naiara` e `Plenilunio`. Os tempos do domínio estão repetidos nos dois lados; mude juntos.
+- Efeitos adaptados de projetos abertos (`CREDITOS.md`): `Vidro` (cacos), `Choque` (faíscas, ondas e espaço rachado), `Agua` (ondas que reagem, esfera, coluna, bolha), `Nuvem` (fogo que vira fumaça) e `Astros` (sol, luas, planeta, galáxia e estrelas).
+- Pausa no acerto: `Animador.prender` segura a pose por 2 a 6 ticks de quem bateu.

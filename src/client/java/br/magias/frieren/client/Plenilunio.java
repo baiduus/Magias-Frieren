@@ -35,6 +35,20 @@ final class Plenilunio {
 			Tremor.bater(d.c, 1, d.raio * 3);
 			Tremor.clarear(d.c, 0xFFFFFF, 1, d.raio * 3);
 		}
+		if (t > ABRE && d.mar != null && d.fim < 0) {
+			d.mar.passo();
+			// Tudo o que anda sobre o mar deixa ondas; quem fica parado quase não mexe nele
+			for (Entity e : n.entitiesForRendering()) {
+				Vec3 q = e.position().subtract(d.c);
+				if (q.horizontalDistance() > d.raio * 0.95 || Math.abs(q.y) > 1.2) continue;
+				double anda = new Vec3(e.getX() - e.xo, e.getY() - e.yo, e.getZ() - e.zo).length();
+				if ((t + e.getId()) % 3 == 0 && anda > 0.03) d.mar.bater(q.x, q.z, 0.8, -Math.min(0.32, 0.08 + anda * 0.6));
+				else if ((t + e.getId()) % 24 == 0) d.mar.bater(q.x, q.z, 0.7, -0.07);
+			}
+			if (t % 7 == 0) d.mar.bater((r.nextDouble() - 0.5) * d.raio * 1.3, (r.nextDouble() - 0.5) * d.raio * 1.3, 0.7, -0.12);
+			if (t < TOQUE && (t - ABRE) % MARE == 15) d.mar.bater(0, 0, 2.4, 0.8);
+			if (t == TOQUE) d.mar.bater(d.f.x * 7.5, d.f.z * 7.5, 5, -1.7);
+		}
 		if (t > 20) for (int i = 0; i < 3; i++) {
 			double g = r.nextDouble() * Math.TAU, q = Math.sqrt(r.nextDouble()) * (t < ABRE ? 3 : d.raio * 0.9);
 			n.addParticle(ParticleTypes.END_ROD, d.c.x + Math.cos(g) * q, d.c.y + 0.1, d.c.z + Math.sin(g) * q, 0, 0.035, 0);
@@ -57,7 +71,7 @@ final class Plenilunio {
 		return pes.add(d.f.scale(0.62 * (1 - fase(t, 36, 60)))).add(0, 1.32 + 1.5 * fase(t, 36, 74), 0);
 	}
 
-	static void sombra(Dominio d, Pincel p, float t, float v) {
+	static void sombra(Dominio d, Pincel p, float t, float pt, float v) {
 		if (t < ABRE) {
 			d.chao(p, 6.5 * fase(t, 14, ABRE) * v, 0x060C30, 0.93f, 0);
 			return;
@@ -67,6 +81,7 @@ final class Plenilunio {
 		d.cupula(p, r, Pincel.misturar(0x02030E, 0xFFFFFF, claro), Pincel.misturar(0x1C2E78, 0xDCE8FF, claro), d.fim < 0 ? 0.98f : v, 1, racha);
 		if (d.fim >= 0) return;
 		d.chao(p, r, Pincel.misturar(0x08123E, 0xF2F6FF, claro), 0.96f, 0.96f);
+		d.mar.desenhar(p, d.c.add(0, 0.09, 0), r * 0.98, onde(d, t), Pincel.misturar(0x0A1848, 0xE8EEFF, claro), Pincel.misturar(0x5C86E8, 0xFFFFFF, claro), 0xF6F8FF, 0.94f, pt);
 		// O reflexo da lua, deitado no mar
 		Vec3 o = onde(d, t);
 		double longe = Math.min(r * 0.8, o.subtract(d.c).horizontalDistance());
@@ -120,6 +135,7 @@ final class Plenilunio {
 			else p.brilho(e, 0.1 + 0.1 * Naiara.acaso(i, 3), 0xDCE6FF, pisca);
 			if (i % 3 == 0) p.brilho(d.c.add(Math.cos(g) * q * Math.cos(el) * 0.95, 0.07, Math.sin(g) * q * Math.cos(el) * 0.95), 0.09, 0x9FB4FF, pisca * 0.7f);
 		}
+		Astros.cadentes(p, d.c, r * 0.94, t, v, 7, 0xDCE6FF);
 		// Halos em volta da lua
 		Vec3[] b = Pincel.base(p.cam.subtract(o).normalize());
 		p.brilho(o, tam * 2.7, 0x90A8FF, 0.7f * v);

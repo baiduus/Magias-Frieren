@@ -267,6 +267,7 @@ final class Cortes {
 			var r = n.getRandom();
 			if (idade < cortes) for (int i = 0; i < 3; i++) n.addParticle(new DustParticleOptions(i == 0 ? 0x1A0004 : 0x9A0A14, 1.2f), c.x, c.y, c.z, r.nextGaussian() * 0.35, r.nextGaussian() * 0.35, r.nextGaussian() * 0.35);
 			if (cortes > 6 && idade == cortes) {
+				Visual.somar(new Choque.Racha(c.add(frente.scale(0.5)), frente, tamanho * 1.1, 6, 0xFF4050, 24));
 				Som.corte(c, 1, 0.7f);
 				Tremor.clarear(c, 0x300006, 0.35f, 12);
 			}
@@ -561,7 +562,11 @@ final class Cortes {
 				double y = Cortes.chao(n, q.x, q.y + 1, q.z, 16);
 				solo[i] = Double.isNaN(y) ? null : new Vec3(q.x, y + 0.04, q.z);
 			}
-			if (idade == 3) Tremor.impacto(de);
+			if (idade == 3) {
+				Tremor.impacto(de);
+				Visual.somar(new Choque.Racha(de.add(dir.scale(11)), dir, 6.5, 15, 0xFF3044, 52));
+				Visual.somar(new Choque.Racha(de.add(dir.scale(34)), dir, 14, 11, 0xFF3044, 60));
+			}
 			if (idade < 18) {
 				double d = idade * PASSO + 4;
 				for (int i = -3; i <= 3; i++) EfeitosJujutsu.detritos(n, de.add(dir.scale(d)).add(lado.scale(i * (1 + d * 0.14))), 3, 16);

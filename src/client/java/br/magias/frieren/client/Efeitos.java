@@ -685,6 +685,7 @@ final class Efeitos {
 			super(18);
 			this.c = c;
 			this.dir = dir;
+			Visual.somar(new Vidro(c, dir.lengthSqr() < 1.0e-4 ? new Vec3(0, 0, 1) : dir, 1.5, 38, Vidro.QUEBRA, Vidro.ESCUDO, 30));
 		}
 
 		@Override

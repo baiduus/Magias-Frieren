@@ -178,6 +178,7 @@ final class Rubra {
 		@Override
 		void tick(ClientLevel n) {
 			if (idade == 0) EfeitosJujutsu.detritos(n, c, raio * 0.8, (int) (raio * 16));
+			if (idade == 2 && raio > 3.5) Visual.somar(new Nuvem(c.add(0, -raio * 0.2, 0), raio * 0.62, 58, Nuvem.RUBRO, 0x6A4A50));
 			if (idade == 3) EfeitosJujutsu.detritos(n, c, raio * 1.3, (int) (raio * 9));
 		}
 
@@ -214,6 +215,7 @@ final class Rubra {
 				double e = Pincel.suave((t - k * 2) / 13) * raio * (1.25 - k * 0.3);
 				if (t > k * 2) p.anel(c, cam[0], cam[1], e, e + raio * 0.09, k == 0 ? 0xFFE0D8 : 0xFF2A20, a, 0, 0, Math.TAU);
 			}
+			Choque.faiscas(p, c, new Vec3(0, 0.3, 0), 1, 40, t, 1, vida, 0.25 + raio * 0.09, 0xFF2A20, 0xFFD8D0, semente);
 			double chao = Pincel.suave(t / 14) * raio * 1.5;
 			p.anel(c.add(0, 0.1, 0), X, Z, chao, chao + 0.9, 0xFF4030, some(t, 2, 16) * 0.9f, 0, 0, Math.TAU);
 			p.brilho(c, raio * 1.3, 0xFF2018, a * 0.7f);

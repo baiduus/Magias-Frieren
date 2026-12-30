@@ -666,7 +666,8 @@ final class EfeitosJujutsu {
 			Vec3[] cam = Pincel.base(c.subtract(p.cam).normalize());
 			p.anel(c, cam[0], cam[1], e * 0.86, e, Pincel.misturar(cor, BRANCO, 0.5f), 0, a, 0, Math.TAU);
 			p.anel(c, cam[0], cam[1], e, e * 1.14, cor, a, 0, 0, Math.TAU);
-			p.anel(c.add(0, 0.1, 0), X, Z, e * 1.1, e * 1.1 + 0.8, cor, a * 0.8f, 0, 0, Math.TAU);
+			Choque.onda(p, c.add(0, 0.05, 0), raio * 1.5, raio * 0.2, t, vida, cor, 0.9f);
+			Choque.faiscas(p, c, new Vec3(0, 0.4, 0), 1, (int) Math.min(60, 14 + raio * 6), t, 0, vida, 0.2 + raio * 0.08, cor, 0xFFFFFF, semente);
 			Random r = new Random(semente);
 			for (int i = 0; i < 22; i++) {
 				Vec3 d = aleatorio(r);
@@ -734,18 +735,25 @@ final class EfeitosJujutsu {
 
 	/** Ondulação no ponto em que o Infinito segura alguma coisa. */
 	static final class Infinito extends Efeito {
-		final Vec3 c;
+		final Vec3 c, corpo;
 		final Vec3 n;
+		final double raio;
+		private final java.util.List<float[]> toque = new java.util.ArrayList<>();
 
 		Infinito(Vec3 c, Vec3 corpo) {
 			super(14);
 			this.c = c;
 			Vec3 d = c.subtract(corpo);
+			this.corpo = corpo;
+			this.raio = Math.clamp(d.length(), 1, 1.6);
+			toque.add(new float[] {(float) c.x, (float) c.y, (float) c.z, 0});
 			this.n = d.lengthSqr() < 1.0e-4 ? new Vec3(0, 0, 1) : d.normalize();
 		}
 
 		@Override
 		void luz(Pincel p, float t, float pt) {
+			toque.get(0)[3] = t;
+			Agua.bolha(p, corpo, raio, 1.1, 0x6FB8FF, some(t, 4, 13) * 0.85f, toque, 0);
 			Vec3[] b = Pincel.base(n);
 			for (int k = 0; k < 4; k++) {
 				float s = t - k * 1.8f;
@@ -837,10 +845,13 @@ final class EfeitosJujutsu {
 	static final class Soco extends Efeito {
 		final Vec3 c;
 		final Vec3 dir;
-		final int forca;
+		final int forca, semente;
+		final Vec3 pe;
 
 		Soco(Vec3 c, Vec3 dir, int forca) {
-			super(forca > 1 ? 13 : 9);
+			super(forca > 1 ? 16 : 11);
+			this.semente = Math.abs(Double.hashCode(c.x * 11 + c.z)) % 997;
+			this.pe = Naiara.noChao(c);
 			this.c = c;
 			this.dir = dir.lengthSqr() < 1.0e-4 || dir.length() > 2 ? new Vec3(0, 1, 0) : dir.normalize();
 			this.forca = forca;
@@ -863,6 +874,10 @@ final class EfeitosJujutsu {
 			p.anel(c, b[0], b[1], e * 0.55, e * 0.55 + 0.1, BRANCO, a, 0, 0, Math.TAU);
 			p.brilho(c, 0.9 * forca * (1 - q * 0.5), 0x4F9BFF, a * 0.9f);
 			p.brilho(c, 0.35 * forca, BRANCO, a);
+			// O instante do contato fica preso junto com o corpo; só depois a energia escapa
+			Choque.contato(p, c, forca > 1 ? 1.9 : 1.05, t, forca > 1 ? 3 : 1.5f, 0x7FC4FF, semente);
+			Choque.faiscas(p, c, dir, 0.85, forca > 1 ? 34 : 13, t, forca > 1 ? 2.5f : 1, vida, forca > 1 ? 0.62 : 0.42, 0x4FA8FF, 0xE0F2FF, semente);
+			if (forca > 1) Choque.onda(p, pe, 3.6, 0.55, t - 2.5f, 12, 0x5CB0FF, 0.8f);
 			if (forca > 1) Itadori.estrela(p, c, 1.9 * Pincel.suave(t / 3), 11, t, some(t, 2, 8) * 0.8f, 0x4F9BFF, 2);
 			Random r = new Random(Double.hashCode(c.x * 7 + c.z));
 			for (int i = 0; i < 8; i++) {
@@ -891,10 +906,15 @@ final class EfeitosJujutsu {
 		final Vec3 c;
 		final Vec3 dir;
 
+		final Vec3 pe;
+
 		Kokusen(Vec3 c, Vec3 dir) {
 			super(28);
 			this.c = c;
 			this.dir = dir.normalize();
+			this.pe = Naiara.noChao(c);
+			// O espaço atrás do alvo racha em placas
+			Visual.somar(new Choque.Racha(c.add(this.dir.scale(1.1)), this.dir, 2.5, 9, 0xFF2038, 30));
 			Tremor.bater(c, 1, 16);
 			Tremor.impacto(c);
 		}
@@ -924,6 +944,9 @@ final class EfeitosJujutsu {
 			Vec3[] b = Pincel.base(dir);
 			p.anel(c, b[0], b[1], e, e + 0.4, 0xFF2030, a * 0.9f, 0, 0, Math.TAU);
 			p.brilho(c, 0.8 * some(t, 0, 7), BRANCO, 1);
+			Choque.contato(p, c, 3.2, t, 5, 0xFF3048, 17);
+			Choque.faiscas(p, c, dir, 0.9, 58, t, 4, 24, 0.85, 0xFF1C30, 0xFFD0C8, 71);
+			Choque.onda(p, pe, 6.5, 1, t - 4, 16, 0xFF2030, 1);
 			Itadori.estrela(p, c, 3.4 * Pincel.suave(t / 4), 13, t, some(t, 5, 13) * 0.8f, 0xFF1028, 3);
 			chamas(p, t, false);
 			// O ar em volta do golpe racha em arcos
