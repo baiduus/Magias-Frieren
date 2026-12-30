@@ -1,0 +1,970 @@
+package br.magias.frieren.client;
+
+import java.util.ArrayList;
+import java.util.List;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+/** Efeitos da Naiara, personagem original do mod: luas com crateras de verdade, lâminas de prata e água que se enrola. */
+final class Naiara {
+	private static final Vec3 X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1), CIMA = new Vec3(0, 1, 0);
+	static final int[] AGUA = {0x0A1E66, 0x1F62D8, 0x86D8FF, 0xFFFFFF, 0x2A6CFF, 0x9FDCFF};
+	static final int[] PRATA = {0x343C7C, 0x98A8F0, 0xE8EEFF, 0xFFFFFF, 0x6078FF, 0xD0DAFF};
+	static final int[] COROA = {0x5A1E00, 0xF08018, 0xFFD678, 0xFFFFFF, 0xFF8420, 0xFFE0A0};
+	private static final double[][] CRATERAS = crateras();
+
+	private Naiara() {
+	}
+
+	private static double[][] crateras() {
+		double[][] o = new double[16][];
+		for (int i = 0; i < 16; i++) {
+			double y = 1 - 2 * (i + 0.5) / 16, r = Math.sqrt(1 - y * y), g = i * 2.39996;
+			o[i] = new double[] {Math.cos(g) * r, y, Math.sin(g) * r, 0.14 + 0.24 * acaso(i, 3)};
+		}
+		return o;
+	}
+
+	static double acaso(int i, int k) {
+		double v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453;
+		return v - Math.floor(v);
+	}
+
+	private static float some(float t, float a, float b) {
+		return 1 - Math.clamp((t - a) / (b - a), 0f, 1f);
+	}
+
+	static Entity entidade(int id) {
+		var n = Minecraft.getInstance().level;
+		return n == null ? null : n.getEntity(id);
+	}
+
+	static double chao(Vec3 q) {
+		var n = Minecraft.getInstance().level;
+		double y = n == null ? Double.NaN : Cortes.chao(n, q.x, q.y, q.z, 6);
+		return Double.isNaN(y) ? q.y : y;
+	}
+
+	private static int tom(double x, double y, double z, Vec3 luz, double minimo, double cg, double sg) {
+		double gx = x * cg + z * sg, gz = z * cg - x * sg;
+		// Mares escuros, crateras de fundo fechado e borda acesa
+		double k = 0.92 + 0.1 * Math.sin(gx * 4.1 + y * 2.3) * Math.sin(gz * 3.7 - y * 3.1);
+		for (double[] c : CRATERAS) {
+			double d = Math.acos(Math.clamp(gx * c[0] + y * c[1] + gz * c[2], -1, 1));
+			if (d < c[3]) k -= 0.26;
+			else if (d < c[3] * 1.35) k += 0.1;
+		}
+		double claro = Math.clamp((x * luz.x + y * luz.y + z * luz.z) * 1.7 + 0.35, minimo, 1) * Math.clamp(k, 0, 1.06);
+		return Pincel.misturar(0x0B1238, claro > 0.75 ? 0xFFFBEA : 0xDCE2FF, (float) Math.min(1, claro));
+	}
+
+	/** Uma lua inteira: esfera com relevo pintado, iluminada de um lado. Só as faces viradas para a câmera são desenhadas. */
+	static void lua(Pincel p, Vec3 c, double r, Vec3 luz, double minimo, float a, double giro, int n) {
+		if (a <= 0.02f || r <= 0.01) return;
+		int m = n * 2;
+		double cg = Math.cos(giro), sg = Math.sin(giro);
+		Vec3[][] v = new Vec3[n + 1][m + 1];
+		int[][] cor = new int[n + 1][m + 1];
+		for (int i = 0; i <= n; i++) {
+			double el = Math.PI * i / n, y = Math.cos(el), h = Math.sin(el);
+			for (int j = 0; j <= m; j++) {
+				double g = Math.TAU * j / m, x = Math.cos(g) * h, z = Math.sin(g) * h;
+				v[i][j] = new Vec3(c.x + x * r, c.y + y * r, c.z + z * r);
+				cor[i][j] = Pincel.cor(tom(x, y, z, luz, minimo, cg, sg), a);
+			}
+		}
+		for (int i = 0; i < n; i++) for (int j = 0; j < m; j++) {
+			Vec3 q = v[i][j].add(v[i + 1][j + 1]).scale(0.5);
+			if (q.subtract(c).dot(p.cam.subtract(q)) < -0.12 * r * r) continue;
+			p.quad(v[i][j], cor[i][j], v[i + 1][j], cor[i + 1][j], v[i + 1][j + 1], cor[i + 1][j + 1], v[i][j + 1], cor[i][j + 1]);
+		}
+	}
+
+	/** Foice de lua com volume. v aponta para o lado cheio do arco. */
+	static void foice(Pincel p, Vec3 c, Vec3 u, Vec3 v, double r, double grossa, float a, boolean cheio) {
+		if (a <= 0.02f) return;
+		int n = 22;
+		double abre = 2.25;
+		Vec3 w = u.cross(v).normalize();
+		if (w.dot(p.cam.subtract(c)) < 0) w = w.scale(-1);
+		Vec3[] fora = new Vec3[n + 1], meio = new Vec3[n + 1], dentro = new Vec3[n + 1];
+		for (int i = 0; i <= n; i++) {
+			double f = 2.0 * i / n - 1, g = f * abre, larg = grossa * Math.pow(Math.cos(f * Math.PI / 2), 0.75);
+			Vec3 radial = u.scale(Math.sin(g)).add(v.scale(Math.cos(g)));
+			fora[i] = c.add(radial.scale(r));
+			dentro[i] = c.add(radial.scale(r - larg));
+			meio[i] = c.add(radial.scale(r - larg * 0.4)).add(w.scale(larg * 0.24));
+		}
+		for (int i = 0; i < n; i++) {
+			if (cheio) {
+				int branco = Pincel.cor(0xFFFFFF, a), prata = Pincel.cor(0xC6D2FF, a), fundo = Pincel.cor(0x4656B8, a);
+				p.quad(fora[i], branco, fora[i + 1], branco, meio[i + 1], prata, meio[i], prata);
+				p.quad(meio[i], prata, meio[i + 1], prata, dentro[i + 1], fundo, dentro[i], fundo);
+			} else {
+				p.fita(fora[i], fora[i + 1], grossa * 0.55, grossa * 0.55, 0x7890FF, a * 0.75f, a * 0.75f);
+				p.fita(dentro[i], dentro[i + 1], grossa * 0.3, grossa * 0.3, 0x3A58FF, a * 0.5f, a * 0.5f);
+			}
+		}
+	}
+
+	/** Brilho de quatro pontas. */
+	static void centelha(Pincel p, Vec3 c, double r, int cor, float a) {
+		if (a <= 0.02f) return;
+		Vec3 n = p.cam.subtract(c);
+		if (n.lengthSqr() < 1.0e-6) return;
+		Vec3[] b = Pincel.base(n.normalize());
+		for (int i = 0; i < 4; i++) {
+			Vec3 d = i % 2 == 0 ? b[0] : b[1];
+			p.barra(c, c.add(d.scale((i < 2 ? 1 : -1) * r)), r * 0.09, 0, cor, a, a);
+		}
+		p.brilho(c, r * 0.45, cor, a * 0.7f);
+	}
+
+	/** Fitas de água que sobem em hélice e se abrem no topo. */
+	static void pilar(Pincel p, Vec3 c, double raio, double alto, float t, float a, boolean cheio, int[] tinta) {
+		if (a <= 0.02f || alto <= 0.05) return;
+		int fitas = 8, n = 11;
+		for (int k = 0; k < fitas; k++) {
+			Vec3[] v = new Vec3[n + 1];
+			double[] w = new double[n + 1];
+			for (int i = 0; i <= n; i++) {
+				double h = (double) i / n, g = k * Math.TAU / fitas + h * 2.6 + t * 0.32, r = raio * (1.05 - 0.75 * h + 1.05 * h * h * h);
+				v[i] = c.add(Math.cos(g) * r, alto * h, Math.sin(g) * r);
+				w[i] = raio * 0.36 * Math.pow(Math.sin(Math.PI * Math.min(1, 0.12 + h * 0.88)), 0.7);
+			}
+			FogoCel.fitaCor(p, v, w, t, k, a, cheio, tinta);
+		}
+		if (!cheio) {
+			p.fita(c, c.add(0, alto, 0), raio * 1.5, raio * 0.8, tinta[4], a * 0.5f, a * 0.3f);
+			p.brilho(c.add(0, alto, 0), raio * 1.4, tinta[5], a * 0.4f);
+		}
+		for (int k = 0; k < 9; k++) {
+			double g = k * Math.TAU / 9 + 0.3;
+			FogoCel.linguaCor(p, c.add(Math.cos(g) * raio * 0.9, alto * 0.94, Math.sin(g) * raio * 0.9), new Vec3(Math.cos(g), 0.35, Math.sin(g)).normalize(), raio * 1.1, raio * 0.13, t, k, a, cheio, tinta);
+		}
+	}
+
+	/** Coroa de respingos em volta de uma pancada na água. */
+	static void coroa(Pincel p, Vec3 c, double raio, double alto, float t, float a, boolean cheio, int quantos) {
+		for (int k = 0; k < quantos; k++) {
+			double g = k * Math.TAU / quantos + acaso(k, 1) * 0.3, s = 0.75 + 0.5 * acaso(k, 2);
+			Vec3 fora = new Vec3(Math.cos(g), 0, Math.sin(g));
+			FogoCel.linguaCor(p, c.add(fora.scale(raio)), fora.scale(0.75).add(0, 1, 0).normalize(), alto * s, alto * 0.11, t, k, a, cheio, AGUA);
+		}
+	}
+
+	private static void anelChao(Pincel p, Vec3 c, double r, double larg, int cor, float a) {
+		if (r > 0.02 && a > 0.01f) p.anel(c.add(0, 0.06, 0), X, Z, Math.max(0, r - larg), r, cor, 0, a, 0, Math.TAU);
+	}
+
+	// ------------------------------------------------------------------ Lâmina Crescente
+
+	static final class Crescente extends Efeito {
+		private static final int VOLTA = 24;
+		final Vec3 de, dir, lado, normal;
+		final double alcance;
+
+		Crescente(Vec3 de, Vec3 dir, double alcance) {
+			super(VOLTA + 10);
+			this.de = de;
+			this.dir = dir;
+			this.alcance = alcance;
+			Vec3 l = dir.cross(CIMA);
+			lado = l.lengthSqr() < 1.0e-4 ? X : l.normalize();
+			normal = lado.cross(dir).normalize().add(lado.scale(0.3)).normalize();
+		}
+
+		/** A mesma conta do servidor (Mares.caminho). */
+		private Vec3 caminho(double f) {
+			return de.add(dir.scale(alcance * Math.sin(Math.PI * f))).add(lado.scale(alcance * 0.24 * Math.sin(Math.TAU * f)));
+		}
+
+		private void forma(Pincel p, float t, boolean cheio) {
+			float a = Math.min(1, t * 0.6f) * some(t, VOLTA - 1, VOLTA + 1);
+			Vec3 c = caminho(Math.min(1, t / VOLTA));
+			Vec3[] b = Pincel.base(normal);
+			double g = -t * 1.15;
+			Vec3 u = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g))), v = b[1].scale(Math.cos(g)).subtract(b[0].scale(Math.sin(g)));
+			// Rastros das duas pontas: a foice gira e risca uma trança de prata
+			for (int s = 0; s < 2; s++) {
+				int n = 16;
+				Vec3[] q = new Vec3[n + 1];
+				double[] w = new double[n + 1];
+				for (int i = 0; i <= n; i++) {
+					double x = Math.max(0, Math.min(t, VOLTA) - i * 0.42), h = -x * 1.15 + s * Math.PI;
+					q[i] = caminho(x / VOLTA).add(b[0].scale(Math.cos(h) * 0.85)).add(b[1].scale(Math.sin(h) * 0.85));
+					w[i] = 0.14 * (1 - (double) i / n);
+				}
+				FogoCel.fitaCor(p, q, w, t, s, some(t, VOLTA, VOLTA + 9), cheio, PRATA);
+			}
+			foice(p, c, u, v, 1.15, 0.62, a, cheio);
+			if (!cheio) {
+				p.brilho(c, 2.1, 0x6078FF, a * 0.5f);
+				for (int i = 0; i < 10; i++) {
+					float s = t - (float) acaso(i, 5) * VOLTA;
+					if (s > 0 && s < 9) centelha(p, caminho((t - s) / VOLTA).add((acaso(i, 6) - 0.5) * 1.6, (acaso(i, 7) - 0.5) * 1.2 - s * 0.03, (acaso(i, 8) - 0.5) * 1.6), 0.34 * (1 - s / 9), 0xE8EEFF, 1 - s / 9);
+				}
+			}
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			forma(p, t, false);
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			forma(p, t, true);
+		}
+	}
+
+	// ------------------------------------------------------------------ Onda de Prata
+
+	static final class Onda extends Efeito {
+		/** Corte da onda, de trás para a frente: rampa, crista, lábio que cai e a parede côncava. */
+		private static final double[][] CORTE = {{-3.2, 0}, {-2.2, 0.55}, {-1.3, 1.4}, {-0.5, 2.3}, {0.3, 2.85}, {1.1, 2.9}, {1.65, 2.45}, {1.8, 1.95}, {1.15, 2.15}, {0.55, 1.7}, {0.4, 0.95}, {0.95, 0}};
+		private static final int[] CORES = {0x0E2A86, 0x1A4CB8, 0x2A74E0, 0x58A8F4, 0xB8E6FF, 0xFFFFFF, 0xFFFFFF, 0xE4F6FF, 0x6FC0FF, 0x2C78E2, 0x1746B0, 0x0A2478};
+		private static final int LADOS = 16;
+		final Vec3 de, f, l;
+		final double alcance;
+		final int dura;
+		final double[] alturas;
+
+		Onda(Vec3 de, Vec3 f, double alcance) {
+			super((int) (alcance / 0.85) + 14);
+			this.de = de;
+			this.f = f;
+			this.l = new Vec3(-f.z, 0, f.x);
+			this.alcance = alcance;
+			this.dura = (int) (alcance / 0.85);
+			alturas = new double[(int) alcance + 4];
+			double y = de.y;
+			for (int i = 0; i < alturas.length; i++) {
+				y = chao(new Vec3(de.x + f.x * i, y, de.z + f.z * i));
+				alturas[i] = y;
+			}
+			Tremor.bater(de, 0.3, 16);
+		}
+
+		private double piso(double x) {
+			double q = Math.clamp(x, 0, alturas.length - 1.001);
+			int i = (int) q;
+			return alturas[i] + (alturas[i + 1] - alturas[i]) * (q - i);
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			if (idade >= dura) return;
+			var r = n.getRandom();
+			double x = 1 + idade * 0.85, larg = 2.6 + 4 * Math.min(1, idade / 14.0);
+			for (int i = 0; i < 9; i++) {
+				Vec3 q = de.add(f.scale(x + 1.4)).add(l.scale((r.nextDouble() * 2 - 1) * larg));
+				n.addParticle(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH, q.x, piso(x) + r.nextDouble() * 2.6, q.z, f.x * 0.35, 0.15, f.z * 0.35);
+			}
+		}
+
+		private Vec3 ponto(double x, double larg, double alto, double m, int k, float t) {
+			double borda = 1 - Math.pow(Math.abs(m), 3), h = alto * (0.25 + 0.75 * borda) * (1 + 0.07 * Math.sin(m * 7 + t * 0.35));
+			double frente = x + CORTE[k][0] * (0.5 + 0.5 * borda) * alto - m * m * 1.5 + 0.18 * Math.sin(m * 5 - t * 0.3);
+			return new Vec3(de.x + f.x * frente + l.x * m * larg, piso(frente) + CORTE[k][1] * h + 0.03, de.z + f.z * frente + l.z * m * larg);
+		}
+
+		private void forma(Pincel p, float t, boolean cheio) {
+			double x = 1 + Math.min(t, dura) * 0.85, larg = 2.6 + 4 * Math.min(1, t / 14);
+			double alto = Pincel.suave(t / 7) * 1.05 * (1 - 0.9 * Math.pow(Math.clamp((t - dura) / 12, 0, 1), 0.7));
+			float a = some(t, dura + 2, vida);
+			int n = CORTE.length;
+			// Do lado mais longe da câmera para o mais perto, já que as camadas se cobrem na ordem do desenho
+			boolean detras = p.cam.subtract(de.add(f.scale(x))).dot(f) < 0;
+			for (int e = 0; e < n - 1; e++) {
+				int k = detras ? n - 2 - e : e;
+				for (int j = 0; j < LADOS; j++) {
+					double m0 = 2.0 * j / LADOS - 1, m1 = 2.0 * (j + 1) / LADOS - 1;
+					Vec3 q0 = ponto(x, larg, alto, m0, k, t), q1 = ponto(x, larg, alto, m1, k, t), q2 = ponto(x, larg, alto, m1, k + 1, t), q3 = ponto(x, larg, alto, m0, k + 1, t);
+					if (cheio) {
+						// Fios claros que sobem pela água
+						double corre = Math.sin(j * 1.9 + k * 0.9 - FogoCel.quadro(t) * 0.55);
+						int c0 = Pincel.cor(corre > 0.72 ? Pincel.misturar(CORES[k], 0xFFFFFF, 0.5f) : CORES[k], a * 0.93f), c1 = Pincel.cor(corre > 0.72 ? Pincel.misturar(CORES[k + 1], 0xFFFFFF, 0.5f) : CORES[k + 1], a * 0.93f);
+						p.quad(q0, c0, q1, c0, q2, c1, q3, c1);
+					} else if (k == 4 || k == 5) p.fita(q0, q1, 0.7, 0.7, 0x5C9CFF, a * 0.4f, a * 0.4f);
+				}
+			}
+			for (int j = 0; j < 26; j++) {
+				// Espuma: tufos presos ao lábio, que caem para a frente
+				double m = 2 * acaso(j, 1) - 1, cai = (acaso(j, 2) + t * 0.07) % 1;
+				Vec3 o = ponto(x, larg, alto, m, 5, t).add(f.scale(cai * 1.3)).add(0, -cai * cai * 1.5 * alto, 0);
+				double r = (0.13 + 0.2 * acaso(j, 3)) * (1 - cai * 0.6) * Math.min(1, alto);
+				if (cheio) {
+					Vec3[] b = Pincel.base(p.cam.subtract(o).normalize());
+					p.disco(o, b[0], b[1], r, j % 3 == 0 ? 0xD4ECFF : 0xFFFFFF, a, a);
+				} else p.brilho(o, r * 2.4, 0x9FCBFF, a * 0.35f);
+			}
+		}
+
+		@Override
+		void sombra(Pincel p, float t, float pt) {
+			// O chão fica molhado por onde ela passa
+			double x = Math.min(t, dura) * 0.85;
+			for (int i = 0; i < (int) x; i++) {
+				float a = some(t, i / 0.85f + 6, i / 0.85f + 26) * 0.4f * some(t, dura + 2, vida);
+				double w0 = 2.4 + 3.6 * Math.min(1, i / 12.0), w1 = 2.4 + 3.6 * Math.min(1, (i + 1) / 12.0);
+				Vec3 q0 = de.add(f.scale(i)), q1 = de.add(f.scale(i + 1));
+				q0 = new Vec3(q0.x, piso(i) + 0.03, q0.z);
+				q1 = new Vec3(q1.x, piso(i + 1) + 0.03, q1.z);
+				int c = Pincel.cor(0x123A90, a), z = Pincel.cor(0x123A90, 0);
+				p.quad(q0, c, q1, c, q1.add(l.scale(w1)), z, q0.add(l.scale(w0)), z);
+				p.quad(q0, c, q1, c, q1.add(l.scale(-w1)), z, q0.add(l.scale(-w0)), z);
+			}
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			forma(p, t, false);
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			forma(p, t, true);
+		}
+	}
+
+	// ------------------------------------------------------------------ Refluxo
+
+	static final class Refluxo extends Efeito {
+		private static final int SOBE = 18, CAI = 42;
+		final Vec3 c;
+		final double raio;
+
+		Refluxo(Vec3 c, double raio) {
+			super(60);
+			this.c = c;
+			this.raio = raio;
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			var r = n.getRandom();
+			if (idade < SOBE) for (int i = 0; i < 6; i++) {
+				double g = r.nextDouble() * Math.TAU, d = raio * (0.4 + 0.6 * r.nextDouble());
+				n.addParticle(ParticleTypes.BUBBLE_POP, c.x + Math.cos(g) * d, c.y + 0.2, c.z + Math.sin(g) * d, -Math.cos(g) * 0.3, 0.02, -Math.sin(g) * 0.3);
+			}
+			if (idade == SOBE || idade == CAI) {
+				Tremor.bater(c, idade == SOBE ? 0.55 : 0.4, 24);
+				EfeitosJujutsu.detritos(n, c, 2.5, 30);
+				for (int i = 0; i < 50; i++) n.addParticle(ParticleTypes.SPLASH, c.x + r.nextGaussian() * 2, c.y + 0.3, c.z + r.nextGaussian() * 2, r.nextGaussian() * 0.3, 0.6, r.nextGaussian() * 0.3);
+			}
+		}
+
+		@Override
+		void sombra(Pincel p, float t, float pt) {
+			float a = Pincel.suave(t / 5) * some(t, CAI, vida);
+			double r = t < SOBE ? raio * (1 - 0.55 * Math.pow(t / SOBE, 2)) : 3.6 + (t - SOBE) * 0.04;
+			p.disco(c.add(0, 0.04, 0), X, Z, r, 0x07144E, a * 0.88f, 0);
+		}
+
+		private void redemoinho(Pincel p, float t, boolean cheio) {
+			float a = Pincel.suave(t / 4) * some(t, SOBE - 1, SOBE + 4);
+			for (int k = 0; k < 6; k++) {
+				int n = 15;
+				Vec3[] v = new Vec3[n + 1];
+				double[] w = new double[n + 1];
+				for (int i = 0; i <= n; i++) {
+					double h = (double) i / n, r = raio * (1 - 0.92 * h) * (1 - 0.5 * Math.pow(Math.min(1, t / SOBE), 2)), g = k * Math.TAU / 6 + h * 3.4 + t * 0.2;
+					v[i] = c.add(Math.cos(g) * r, 0.12 + 0.55 * h * h * Math.min(1, t / 12), Math.sin(g) * r);
+					w[i] = 0.34 * Math.sin(Math.PI * Math.min(1, 0.1 + h * 0.85));
+				}
+				FogoCel.fitaCor(p, v, w, t, k, a, cheio, AGUA);
+			}
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			if (t < SOBE + 4) {
+				redemoinho(p, t, false);
+				for (int k = 0; k < 3; k++) {
+					double f = (t / SOBE + k / 3.0) % 1;
+					anelChao(p, c, raio * (1 - f), 0.5, 0x86B8FF, (float) f * 0.7f * some(t, SOBE - 2, SOBE + 1));
+				}
+			}
+			if (t >= SOBE) coluna(p, t - SOBE, false);
+		}
+
+		private void coluna(Pincel p, float s, boolean cheio) {
+			double alto = 10 * Pincel.suave(s / 7) * (1 - Math.pow(Math.clamp((s - 17) / 8, 0, 1), 2) * 0.93);
+			pilar(p, c, 1.5 + 0.35 * Math.sin(s * 0.3), alto, s, some(s, 21, 27), cheio, AGUA);
+			coroa(p, c, 1.6 + s * 0.12, 2.6 * Pincel.suave(s / 4) * some(s, 7, 14), s, some(s, 6, 14), cheio, 12);
+			float q = s - (CAI - SOBE);
+			if (q > 0) coroa(p, c, 1 + q * 0.28, 2.4 * Math.sin(Math.PI * Math.min(1, q / 13)), q, some(q, 7, 14), cheio, 16);
+			if (!cheio) {
+				anelChao(p, c, 1 + 8 * Pincel.suave(s / 12), 1.1, 0xBFE4FF, some(s, 0, 12));
+				if (q > 0) anelChao(p, c, 1 + 8 * Pincel.suave(q / 14), 0.9, 0x86B8FF, some(q, 0, 14));
+			}
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			if (t < SOBE + 4) redemoinho(p, t, true);
+			if (t >= SOBE) coluna(p, t - SOBE, true);
+		}
+	}
+
+	/** Coluna curta que levanta quem está no domínio. */
+	static final class Pilar extends Efeito {
+		final Vec3 c;
+
+		Pilar(Vec3 c) {
+			super(24);
+			this.c = c;
+		}
+
+		private void forma(Pincel p, float t, boolean cheio) {
+			pilar(p, c, 0.75, 5 * Pincel.suave(t / 6) * (1 - 0.8 * Math.pow(Math.clamp((t - 13) / 9, 0, 1), 2)), t, some(t, 16, 23), cheio, AGUA);
+			coroa(p, c, 0.8 + t * 0.09, 1.5 * some(t, 5, 13), t, some(t, 6, 13), cheio, 9);
+			if (!cheio) anelChao(p, c, 3.6 * Pincel.suave(t / 12), 0.6, 0xBFE4FF, some(t, 0, 13));
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			forma(p, t, false);
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			forma(p, t, true);
+		}
+	}
+
+	// ------------------------------------------------------------------ Espelho d'Água
+
+	static final class Espelho extends Efeito {
+		final int dono;
+
+		Espelho(int dono, int dura) {
+			super(dura);
+			this.dono = dono;
+		}
+
+		private void forma(Pincel p, float t, float pt, boolean cheio) {
+			Entity e = entidade(dono);
+			if (e == null) return;
+			boolean fp = EfeitosJujutsu.primeiraPessoa(e);
+			Vec3 n = e.getViewVector(pt), c = e.getEyePosition(pt).add(0, fp ? 0 : -0.25, 0).add(n.scale(fp ? 2.1 : 1.55));
+			Vec3[] b = Pincel.base(n);
+			float abre = Pincel.suave(t / 7) * some(t, vida - 6, vida), a = abre * (fp ? 0.45f : 1);
+			double r = (fp ? 1.75 : 1.4) * abre;
+			if (cheio) {
+				// Um pedaço de noite: céu profundo, a lua refletida e a água parada que ondula por cima
+				p.disco(c, b[0], b[1], r, 0x0C1C62, a * 0.5f, a * 0.8f);
+				if (!fp) lua(p, c.add(b[1].scale(r * 0.3)).add(b[0].scale(Math.sin(t * 0.05) * 0.1)), r * 0.27, p.cam.subtract(c).normalize().add(b[0].scale(0.7)).normalize(), 0.12, a, t * 0.02, 7);
+				for (int i = 0; i < 6; i++) {
+					double y = -r * (0.18 + i * 0.12), meia = Math.sqrt(Math.max(0, r * r - y * y)) * (0.25 + 0.4 * acaso(i, 2)), x = Math.sin(t * 0.09 + i * 1.7) * 0.1;
+					Vec3 q = c.add(b[1].scale(y)).add(b[0].scale(x));
+					p.barra(q.subtract(b[0].scale(meia)), q, 0, 0.022, 0xDCE8FF, a * 0.8f, a * 0.8f);
+					p.barra(q, q.add(b[0].scale(meia)), 0.022, 0, 0xDCE8FF, a * 0.8f, a * 0.8f);
+				}
+				p.anel(c, b[0], b[1], r * 0.965, r, 0xF4F7FF, a, a, 0, Math.TAU);
+				p.anel(c, b[0], b[1], r, r * 1.07, 0x5A6EDC, a, a * 0.7f, 0, Math.TAU);
+			} else {
+				for (int i = 0; i < 3; i++) {
+					double q = (t * 0.03 + i / 3.0) % 1;
+					p.anel(c, b[0], b[1], r * q * 0.95, r * q * 0.95 + 0.05, 0x9FC8FF, a * (float) (1 - q) * 0.7f, 0, 0, Math.TAU);
+				}
+				p.anel(c, b[0], b[1], r * 1.02, r * 1.4, 0x5C80FF, a * 0.55f, 0, 0, Math.TAU);
+				for (int i = 0; i < 8; i++) centelha(p, Pincel.ponto(c, b[0], b[1], r * 1.03, i * Math.TAU / 8 + t * 0.03), 0.13 + 0.07 * Math.sin(t * 0.2 + i * 2), 0xE8EEFF, a * 0.9f);
+			}
+			// Borda de água que gira em volta
+			int m = 20;
+			for (int k = 0; k < 2; k++) {
+				Vec3[] v = new Vec3[m + 1];
+				double[] w = new double[m + 1];
+				for (int i = 0; i <= m; i++) {
+					double h = (double) i / m, g = k * Math.PI + h * 2.7 + t * 0.12;
+					v[i] = Pincel.ponto(c, b[0], b[1], r * (1.1 + 0.03 * Math.sin(h * 9 + t * 0.3)), g);
+					w[i] = 0.075 * Math.sin(Math.PI * h);
+				}
+				FogoCel.fitaCor(p, v, w, t, k, a, cheio, AGUA);
+			}
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			forma(p, t, pt, false);
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			forma(p, t, pt, true);
+		}
+	}
+
+	/** O golpe bate no espelho e volta. */
+	static final class Devolve extends Efeito {
+		final Vec3 c, dir;
+
+		Devolve(Vec3 c, Vec3 dir) {
+			super(14);
+			this.c = c;
+			this.dir = dir.normalize();
+			Tremor.bater(c, 0.25, 10);
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			Vec3[] b = Pincel.base(dir);
+			for (int k = 0; k < 3; k++) {
+				float s = t - k * 2;
+				if (s > 0) p.anel(c, b[0], b[1], 1.5 * Pincel.suave(s / 9) - 0.12, 1.5 * Pincel.suave(s / 9), 0xCFE4FF, 0, some(s, 2, 10), 0, Math.TAU);
+			}
+			centelha(p, c, 1.5 * some(t, 1, 9), 0xFFFFFF, some(t, 2, 9));
+			for (int i = 0; i < 12; i++) {
+				Vec3 d = b[0].scale(acaso(i, 1) * 2 - 1).add(b[1].scale(acaso(i, 2) * 2 - 1)).add(dir.scale(0.7 + acaso(i, 3))).normalize();
+				double q = 0.3 + 2.8 * Pincel.suave(t / 11) * (0.5 + acaso(i, 4));
+				p.barra(c.add(d.scale(q)), c.add(d.scale(q + 0.5 * some(t, 2, 13))), 0.03, 0, i % 3 == 0 ? 0xFFFFFF : 0x86C4FF, some(t, 4, 13), some(t, 4, 13));
+			}
+		}
+	}
+
+	// ------------------------------------------------------------------ Oito Fases
+
+	static final class Fase extends Efeito {
+		final int dono, espera, viagem, i;
+		final Vec3 ate;
+		private Vec3 saiu;
+
+		Fase(int dono, Vec3 ate, int extra) {
+			super((extra & 255) + (extra >> 8 & 255) + 12);
+			this.dono = dono;
+			this.ate = ate;
+			espera = extra & 255;
+			viagem = extra >> 8 & 255;
+			i = extra >> 16;
+		}
+
+		private Vec3 berco(float t, float pt) {
+			Entity e = entidade(dono);
+			if (e == null) return saiu == null ? ate : saiu;
+			double y = Math.toRadians(e.getViewYRot(pt)), g = (i - 3.5) * 0.41;
+			Vec3 f = new Vec3(-Math.sin(y), 0, Math.cos(y)), l = new Vec3(-f.z, 0, f.x);
+			double r = 2.1 * Pincel.suave(t / 8);
+			return e.getPosition(pt).add(0, 1.15 + Math.cos(g) * r + 0.05 * Math.sin(t * 0.2 + i), 0).add(l.scale(Math.sin(g) * r)).subtract(f.scale(0.55));
+		}
+
+		private Vec3 curva(double q) {
+			Vec3 vai = ate.subtract(saiu), l = vai.cross(CIMA);
+			l = l.lengthSqr() < 1.0e-4 ? X : l.normalize();
+			double arco = Math.sin(Math.PI * q) * Math.min(3.4, vai.length() * 0.3);
+			return saiu.lerp(ate, q * q * (1.6 - 0.6 * q)).add(l.scale((i - 3.5) * 0.36 * arco)).add(0, arco * (i % 2 == 0 ? 0.7 : 0.25), 0);
+		}
+
+		private void forma(Pincel p, float t, float pt, boolean cheio) {
+			double r = i == 4 ? 0.38 : 0.27;
+			float s = t - espera;
+			if (s <= 0) saiu = berco(t, pt);
+			Vec3 c = s <= 0 ? saiu : curva(Math.min(1, s / viagem));
+			if (s < viagem) {
+				float a = Pincel.suave((t - i * 0.7f) / 4);
+				Vec3 k = p.cam.subtract(c).normalize(), l = k.cross(CIMA).normalize();
+				double fase = i * Math.TAU / 8;
+				if (cheio) lua(p, c, r * a, k.scale(-Math.cos(fase)).add(l.scale(-Math.sin(fase))), i == 0 ? 0.2 : 0.07, a, t * 0.1 + i, 7);
+				else {
+					p.brilho(c, r * (i == 4 ? 4.6 : 3.2), i == 4 ? 0xFFE9A8 : 0x7890FF, a * 0.65f);
+					Vec3[] b = Pincel.base(k);
+					p.anel(c, b[0], b[1], r * a, r * 1.25 * a, 0xCFDAFF, a * 0.8f, 0, 0, Math.TAU);
+				}
+				if (s > 0) {
+					int n = 9;
+					Vec3[] v = new Vec3[n + 1];
+					double[] w = new double[n + 1];
+					for (int j = 0; j <= n; j++) {
+						v[j] = curva(Math.max(0, (s - j * 0.55) / viagem));
+						w[j] = r * 0.75 * (1 - (double) j / n);
+					}
+					FogoCel.fitaCor(p, v, w, t, i, 1, cheio, PRATA);
+				}
+				return;
+			}
+			float q = s - viagem, a = some(q, 2, 11);
+			if (cheio) {
+				// A lua se parte em gomos
+				for (int j = 0; j < 7; j++) {
+					Vec3 d = new Vec3(acaso(j, i + 1) - 0.5, acaso(j, i + 2) - 0.3, acaso(j, i + 3) - 0.5).normalize(), o = ate.add(d.scale(0.2 + 1.7 * Pincel.suave(q / 9)));
+					Vec3[] b = Pincel.base(d);
+					foice(p, o, b[0], b[1], r * 0.8, r * 0.5, a, true);
+				}
+				return;
+			}
+			double e = (i == 4 ? 3.2 : 2.3) * Pincel.suave(q / 8);
+			Vec3[] b = Pincel.base(p.cam.subtract(ate).normalize());
+			p.anel(ate, b[0], b[1], e * 0.8, e, 0xDCE6FF, 0, a, 0, Math.TAU);
+			p.brilho(ate, e, i == 4 ? 0xFFE9A8 : 0x7890FF, a * 0.6f);
+			centelha(p, ate, 2.4 * some(q, 0, 8), 0xFFFFFF, some(q, 1, 8));
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			forma(p, t, pt, false);
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			forma(p, t, pt, true);
+		}
+	}
+
+	// ------------------------------------------------------------------ Salto Lunar
+
+	/** O arco do salto: um rastro largo de prata e uma lua cheia que aparece atrás dela no ponto mais alto. */
+	static final class Salto extends Efeito {
+		final int dono;
+		final Vec3 de, dir;
+		private final List<Vec3> pontos = new ArrayList<>();
+
+		Salto(int dono, Vec3 de, Vec3 dir) {
+			super(34);
+			this.dono = dono;
+			this.de = de;
+			this.dir = dir;
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			Entity e = entidade(dono);
+			if (e == null || idade > 20) return;
+			pontos.add(e.position().add(0, 0.9, 0));
+			if (idade == 0) EfeitosJujutsu.detritos(n, de, 1.2, 14);
+		}
+
+		private void forma(Pincel p, float t, float pt, boolean cheio) {
+			int n = pontos.size();
+			if (n > 2) {
+				Vec3[] v = new Vec3[n];
+				double[] w = new double[n];
+				for (int j = 0; j < n; j++) {
+					v[j] = pontos.get(j);
+					w[j] = 0.42 * Math.sin(Math.PI * Math.min(1, 0.05 + 0.9 * j / (n - 1.0)));
+				}
+				FogoCel.fitaCor(p, v, w, t, 3, some(t, 17, 32), cheio, PRATA);
+			}
+			coroa(p, de, 0.6 + t * 0.1, 1.5 * some(t, 4, 12), t, some(t, 5, 12), cheio, 10);
+			float a = Pincel.suave((t - 5) / 6) * some(t, 17, 27);
+			Vec3 o = de.add(dir.scale(n > 11 ? pontos.get(11).subtract(de).dot(dir) + 5 : 9)).add(0, 7.5, 0);
+			if (cheio) lua(p, o, 3 * a, dir.scale(-1).add(0, 0.3, 0).normalize(), 0.3, a * 0.95f, 0.6, 12);
+			else {
+				p.brilho(o, 7.5, 0x90A4FF, a * 0.5f);
+				double r = 3.4 * Pincel.suave(t / 9);
+				anelChao(p, de, r, 0.7, 0xCFDAFF, some(t, 1, 11));
+			}
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			forma(p, t, pt, false);
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			forma(p, t, pt, true);
+		}
+	}
+
+	static final class Pouso extends Efeito {
+		final Vec3 c;
+		final double raio;
+
+		Pouso(Vec3 c, double raio) {
+			super(30);
+			this.c = c;
+			this.raio = raio;
+			Tremor.bater(c, 0.6, 22);
+			Tremor.clarear(c, 0xC8D4FF, 0.35f, 16);
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			if (idade == 0) EfeitosJujutsu.detritos(n, c, raio * 0.5, 50);
+		}
+
+		private void forma(Pincel p, float t, boolean cheio) {
+			coroa(p, c, 0.7 + raio * 0.62 * Pincel.suave(t / 10), 3 * Math.sin(Math.PI * Math.min(1, 0.15 + t / 17)), t, some(t, 9, 17), cheio, 18);
+			// Foices que se cravam em volta, como pétalas
+			for (int k = 0; k < 8; k++) {
+				double g = k * Math.TAU / 8;
+				Vec3 fora = new Vec3(Math.cos(g), 0, Math.sin(g)), o = c.add(fora.scale(raio * 0.72 * Pincel.suave(t / 6)));
+				foice(p, o.add(0, 0.1 + 0.5 * Pincel.suave(t / 6) - 0.05 * t, 0), CIMA, fora, 0.95, 0.42, some(t, 11, 22), cheio);
+			}
+			if (!cheio) {
+				for (int k = 0; k < 3; k++) if (t > k * 3) anelChao(p, c, raio * 1.35 * Pincel.suave((t - k * 3) / 13), 1.0 - k * 0.2, k == 0 ? 0xF0F4FF : 0x86A4FF, some(t - k * 3, 2, 14));
+				p.brilho(c.add(0, 0.6, 0), raio * 0.9, 0x90A4FF, some(t, 0, 10) * 0.8f);
+			}
+		}
+
+		@Override
+		void sombra(Pincel p, float t, float pt) {
+			p.disco(c.add(0, 0.04, 0), X, Z, raio * 0.95 * Pincel.suave(t / 7), 0x0A1650, 0.7f * some(t, 14, 29), 0);
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			forma(p, t, false);
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			forma(p, t, true);
+		}
+	}
+
+	// ------------------------------------------------------------------ Eclipse
+
+	static final class Eclipse extends Efeito {
+		private static final int FEIXE = 20, FIM = 54;
+		final Vec3 c, sol;
+		final double raio;
+
+		Eclipse(Vec3 c, double raio) {
+			super(84);
+			this.c = c;
+			this.raio = raio;
+			sol = c.add(0, 17, 0);
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			Tremor.vinheta(0x050208, 0.5f * Math.min(1, idade / 14f) * some(idade, FIM, vida));
+			if (idade == FEIXE) {
+				Tremor.bater(c, 0.8, 50);
+				Tremor.clarear(c, 0xFFE2B0, 0.7f, 50);
+				EfeitosJujutsu.detritos(n, c, raio, 60);
+			}
+			if (idade > FEIXE && idade < FIM) {
+				Tremor.bater(c, 0.09, 30);
+				if (idade % 3 == 0) EfeitosJujutsu.detritos(n, c, raio * 0.8, 10);
+				var r = n.getRandom();
+				for (int i = 0; i < 5; i++) {
+					double g = r.nextDouble() * Math.TAU;
+					n.addParticle(ParticleTypes.END_ROD, c.x + Math.cos(g) * raio, c.y + r.nextDouble() * 2, c.z + Math.sin(g) * raio, 0, 0.25, 0);
+				}
+			}
+			if (idade == FIM) {
+				Tremor.bater(c, 0.9, 50);
+				Tremor.clarear(c, 0xFFB45A, 0.6f, 40);
+				EfeitosJujutsu.detritos(n, c, raio * 1.6, 90);
+			}
+		}
+
+		private void astro(Pincel p, float t, boolean cheio) {
+			float a = Pincel.suave(t / 8) * some(t, FIM + 4, vida - 6);
+			Vec3 k = p.cam.subtract(sol).normalize();
+			Vec3[] b = Pincel.base(k);
+			double r = 3.4, cobre = Math.clamp(t / (FEIXE - 3), 0, 1);
+			cobre = cobre * cobre * (3 - 2 * cobre);
+			if (cheio) {
+				p.disco(sol, b[0], b[1], r, 0xFFF4D0, a, a);
+				p.disco(sol.add(k.scale(0.05)).add(b[0].scale(r * 2.05 * (1 - cobre))).add(b[1].scale(r * 0.5 * (1 - cobre))), b[0], b[1], r * 0.985, 0x050308, a, a);
+				// O anel de diamante: o último ponto de luz que escapa
+				float d = Pincel.suave((t - FEIXE + 6) / 5) * some(t, FEIXE + 1, FEIXE + 14);
+				centelha(p, Pincel.ponto(sol, b[0], b[1], r, 2.4).add(k.scale(0.1)), 4.5 * d, 0xFFFFFF, d);
+				return;
+			}
+			p.brilho(sol, r * (2.4 + 0.8 * cobre), 0xFF9030, a * 0.75f);
+			p.anel(sol, b[0], b[1], r * 0.96, r * 1.25, 0xFFF0C0, a, 0, 0, Math.TAU);
+			// Coroa: pétalas de luz de comprimentos fixos, que respiram devagar
+			for (int i = 0; i < 40; i++) {
+				double g = i * Math.TAU / 40 + t * 0.004, l = r * (0.5 + 1.6 * acaso(i, 4) * (0.8 + 0.2 * Math.sin(t * 0.12 + i))) * (0.35 + 0.65 * cobre);
+				p.fita(Pincel.ponto(sol, b[0], b[1], r * 0.97, g), Pincel.ponto(sol, b[0], b[1], r + l, g + 0.05 * Math.sin(i)), 0.34, 0.01, i % 3 == 0 ? 0xFFF0C8 : 0xFF9A3A, a * 0.75f, 0);
+			}
+		}
+
+		private void feixe(Pincel p, float t, boolean cheio) {
+			float s = t - FEIXE;
+			if (s < 0) return;
+			float a = some(t, FIM, FIM + 9);
+			double larg = raio * Pincel.suave(s / 4) * (t > FIM ? some(t, FIM, FIM + 10) : 1), alto = sol.y - c.y;
+			Vec3 topo = c.add(0, alto - 2.6, 0), base = c.add(0, alto * (1 - Math.min(1, s / 3)), 0);
+			if (cheio) {
+				p.barra(topo, base, 0.7, larg * 0.62, 0x080308, a * 0.93f, a * 0.93f);
+				Vec3 l = p.cam.subtract(c).cross(CIMA).normalize();
+				for (int e = -1; e <= 1; e += 2) {
+					p.barra(topo.add(l.scale(e * 0.7)), base.add(l.scale(e * larg * 0.62)), 0.07, 0.16, 0xFFF6DC, a, a);
+					p.barra(topo.add(l.scale(e * 0.85)), base.add(l.scale(e * larg * 0.74)), 0.05, 0.1, 0xFFA040, a, a);
+				}
+			} else {
+				p.fita(topo, base, 2.6, larg * 1.7, 0xFF8020, a * 0.7f, a * 0.8f);
+				p.fita(topo, base, 1.3, larg, 0xFFD080, a * 0.6f, a * 0.6f);
+				p.brilho(base, larg * 1.5, 0xFFB050, a * 0.8f);
+				for (int k = 0; k < 4; k++) {
+					double f = (s * 0.08 + k / 4.0) % 1;
+					anelChao(p, c, larg * (0.6 + 1.9 * f), 0.8, k % 2 == 0 ? 0xFFE0A0 : 0xFF8A30, a * (float) (1 - f));
+				}
+			}
+			for (int k = 0; k < 4; k++) {
+				int n = 14;
+				Vec3[] v = new Vec3[n + 1];
+				double[] w = new double[n + 1];
+				for (int i = 0; i <= n; i++) {
+					double h = (double) i / n, g = k * Math.TAU / 4 + h * 5 - t * 0.3, r = 0.9 + (larg * 0.95 - 0.9) * h;
+					Vec3 o = topo.lerp(base, h);
+					v[i] = o.add(Math.cos(g) * r, 0, Math.sin(g) * r);
+					w[i] = 0.12 + 0.2 * h;
+				}
+				FogoCel.fitaCor(p, v, w, t, k, a, cheio, COROA);
+			}
+			for (int k = 0; k < 12; k++) {
+				double g = k * Math.TAU / 12 + 0.2;
+				Vec3 fora = new Vec3(Math.cos(g), 0, Math.sin(g));
+				FogoCel.linguaCor(p, c.add(fora.scale(larg * 0.75)), fora.add(0, 0.75, 0).normalize(), larg * 0.8, larg * 0.09, t, k, a, cheio, COROA);
+			}
+		}
+
+		@Override
+		void sombra(Pincel p, float t, float pt) {
+			p.disco(c.add(0, 0.05, 0), X, Z, raio * 2.4 * Pincel.suave(t / 16), 0x060208, 0.8f * some(t, FIM + 6, vida), 0);
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			astro(p, t, false);
+			feixe(p, t, false);
+			float s = t - FIM;
+			if (s > 0) {
+				double r = raio * 3.2 * Pincel.suave(s / 14);
+				anelChao(p, c, r, raio * 0.6, 0xFFD890, some(s, 1, 16));
+				p.brilho(c.add(0, 1, 0), raio * 3 * some(s, 0, 12), 0xFFA040, some(s, 0, 12));
+			}
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			feixe(p, t, true);
+			astro(p, t, true);
+		}
+	}
+
+	// ------------------------------------------------------------------ Queda da Lua
+
+	static final class LuaCai extends Efeito {
+		final Vec3 c, vem;
+		final double lua, raio;
+		final int desce;
+
+		LuaCai(Vec3 c, double lua, double raio, int desce) {
+			super(desce + 66);
+			this.c = c;
+			this.lua = lua;
+			this.raio = raio;
+			this.desce = desce;
+			vem = new Vec3(-26, 74, 14);
+		}
+
+		private Vec3 centro(float t) {
+			double f = Math.pow(Math.min(1, t / desce), 1.9);
+			return c.add(vem.scale(1 - f)).add(0, lua * 0.35, 0);
+		}
+
+		@Override
+		void tick(ClientLevel n) {
+			Tremor.vinheta(0x02040E, 0.45f * Math.min(1, idade / 12f) * some(idade, desce, desce + 20));
+			if (idade < desce) {
+				Tremor.bater(c, 0.05 + 0.1 * idade / desce, 60);
+				return;
+			}
+			if (idade == desce) {
+				Tremor.bater(c, 1, 110);
+				Tremor.clarear(c, 0xEAF0FF, 1, 90);
+				EfeitosJujutsu.detritos(n, c, raio * 0.6, 160);
+			}
+			if (idade < desce + 26) {
+				var r = n.getRandom();
+				double d = raio * 1.5 * Pincel.suave((idade - desce) / 22f);
+				for (int i = 0; i < 16; i++) {
+					double g = r.nextDouble() * Math.TAU;
+					n.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x + Math.cos(g) * d, c.y + 0.6 + r.nextDouble() * 1.5, c.z + Math.sin(g) * d, Math.cos(g) * 0.12, 0.06, Math.sin(g) * 0.12);
+				}
+			}
+		}
+
+		@Override
+		void sombra(Pincel p, float t, float pt) {
+			float f = Math.min(1, t / desce);
+			p.disco(c.add(0, 0.06, 0), X, Z, lua * (2.6 - 1.4 * f), 0x02040E, 0.9f * f * some(t, desce + 30, vida), 0);
+		}
+
+		private void corpo(Pincel p, float t, boolean cheio) {
+			Vec3 o = centro(t), foge = vem.normalize();
+			float a = Pincel.suave(t / 5);
+			if (t < desce + 5) {
+				double r = lua * (0.7 + 0.3 * Math.min(1, t / desce));
+				Vec3[] b = Pincel.base(foge);
+				for (int k = 0; k < 16; k++) {
+					double g = k * Math.TAU / 16 + t * 0.03;
+					Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+					FogoCel.linguaCor(p, o.add(fora.scale(r * 0.98)), foge.add(fora.scale(0.12)).normalize(), r * (1.7 + acaso(k, 3)) * some(t, desce - 1, desce + 4), r * 0.15, t, k, a, cheio, PRATA);
+				}
+				if (cheio) lua(p, o, r, foge.scale(-0.4).add(p.cam.subtract(o).normalize()).normalize(), 0.18, a, t * 0.035, 16);
+				else {
+					p.brilho(o, r * 2.5, 0x8098FF, a * 0.6f);
+					// Arco aceso onde ela rasga o ar
+					Vec3 frente = o.subtract(foge.scale(r * 0.25));
+					for (int k = 0; k < 3; k++) p.anel(frente, b[0], b[1], r * (1.02 + k * 0.05), r * (1.16 + k * 0.12), 0xDCE6FF, a * 0.5f, 0, 0, Math.TAU);
+				}
+				return;
+			}
+			// Os pedaços sobem, giram e caem
+			float s = t - desce - 5, q = some(t, vida - 16, vida);
+			for (int i = 0; i < 46; i++) {
+				double g = i * 2.39996, el = Math.acos(1 - 1.15 * (i + 0.5) / 46);
+				Vec3 d = new Vec3(Math.cos(g) * Math.sin(el), Math.cos(el) + 0.25, Math.sin(g) * Math.sin(el)).normalize();
+				double v = 0.45 + 0.55 * acaso(i, 2), tam = lua * (0.12 + 0.2 * acaso(i, 3));
+				Vec3 m = o.add(d.scale(lua * 0.8 + s * v)).add(0, s * 0.18 - s * s * 0.021, 0);
+				if (m.y < c.y - 1) continue;
+				double gira = s * 0.16 * (acaso(i, 4) - 0.5) * 2 + i;
+				Vec3[] b = Pincel.base(d);
+				Vec3 u = b[0].scale(Math.cos(gira)).add(d.scale(Math.sin(gira))), w = b[1];
+				if (!cheio) {
+					if (i % 3 == 0) p.brilho(m, tam * 2, 0x8098FF, q * 0.35f);
+					continue;
+				}
+				int claro = Pincel.cor(i % 4 == 0 ? 0xC4CCEA : 0xF6F4E8, q), escuro = Pincel.cor(0x5A648E, q);
+				Vec3 z = u.cross(w).scale(tam * 0.4);
+				Vec3 v0 = m.add(u.scale(tam)), v1 = m.add(w.scale(tam * 0.7)), v2 = m.subtract(u.scale(tam * 0.8)), v3 = m.subtract(w.scale(tam * 0.6));
+				p.quad(v0, claro, v1, claro, v2, claro, v3, claro);
+				p.quad(v0, escuro, v0.add(z), escuro, v1.add(z), escuro, v1, escuro);
+				p.quad(v1, escuro, v1.add(z), escuro, v2.add(z), escuro, v2, escuro);
+			}
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			corpo(p, t, false);
+			float f = Math.min(1, t / desce);
+			if (t < desce) for (int k = 0; k < 3; k++) anelChao(p, c, raio * (1 - 0.3 * k) * (1.2 - 0.2 * f), 0.35, 0xBFCCFF, f * 0.8f);
+			float s = t - desce;
+			if (s < 0) return;
+			for (int k = 0; k < 3; k++) if (s > k * 4) {
+				double r = raio * (1.7 - k * 0.25) * Pincel.suave((s - k * 4) / 22);
+				anelChao(p, c, r, raio * 0.3, k == 0 ? 0xFFFFFF : 0x90A8FF, some(s - k * 4, 3, 24));
+				// A onda também tem altura
+				float a = some(s - k * 4, 2, 18);
+				for (int i = 0; i < 40 && k == 0; i++) {
+					double g0 = i * Math.TAU / 40, g1 = (i + 1) * Math.TAU / 40, h = 4.5 * a;
+					Vec3 q0 = c.add(Math.cos(g0) * r, 0, Math.sin(g0) * r), q1 = c.add(Math.cos(g1) * r, 0, Math.sin(g1) * r);
+					int cor = Pincel.cor(0xB8C8FF, a * 0.6f), z = Pincel.cor(0xB8C8FF, 0);
+					p.quad(q0, cor, q1, cor, q1.add(0, h, 0), z, q0.add(0, h, 0), z);
+				}
+			}
+			p.fita(c, c.add(0, 60, 0), lua * 1.3 * some(s, 0, 15), lua * 0.5 * some(s, 0, 15), 0xC8D6FF, some(s, 0, 15), 0);
+			p.brilho(c.add(0, 2, 0), raio * 1.6 * some(s, 0, 16), 0xDCE6FF, some(s, 0, 16));
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			corpo(p, t, true);
+			float s = t - desce;
+			if (s >= 0) coroa(p, c, lua + raio * 0.5 * Pincel.suave(s / 16), 7 * Math.sin(Math.PI * Math.min(1, 0.12 + s / 24)), s, some(s, 14, 24), true, 26);
+		}
+	}
+}

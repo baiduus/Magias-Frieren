@@ -54,7 +54,7 @@ final class Jujutsu {
 	}
 
 	static double raio(Magia tipo) {
-		return tipo == Magia.SANTUARIO ? 24 : 16;
+		return tipo == Magia.SANTUARIO ? 24 : tipo == Magia.PLENILUNIO ? 20 : 16;
 	}
 
 	static boolean dominioAberto(ServerPlayer p) {
@@ -98,16 +98,16 @@ final class Jujutsu {
 			case PERFURANTE -> sangue(p, poder);
 			case ALMA -> alma(p, poder);
 			case SEQUENCIA -> sequencia(p, poder);
-			default -> { }
+			default -> Mares.soltar(p, m, poder);
 		}
 	}
 
-	private static Vec3 frente(ServerPlayer p) {
+	static Vec3 frente(ServerPlayer p) {
 		double y = Math.toRadians(p.getYRot());
 		return new Vec3(-Math.sin(y), 0, Math.cos(y));
 	}
 
-	private static void lancar(net.minecraft.world.entity.Entity e, Vec3 v) {
+	static void lancar(net.minecraft.world.entity.Entity e, Vec3 v) {
 		e.setDeltaMovement(v);
 		e.syncVelocity = true;
 	}
@@ -741,7 +741,7 @@ final class Jujutsu {
 	}
 
 	/** Abre uma cratera de borda irregular e joga parte da casca para o alto, como blocos de verdade que caem em volta. */
-	private static void cratera(ServerPlayer p, ServerLevel nivel, Vec3 c, double raio) {
+	static void cratera(ServerPlayer p, ServerLevel nivel, Vec3 c, double raio) {
 		int r = (int) Math.ceil(raio);
 		double g1 = p.getRandom().nextDouble() * 6, g2 = p.getRandom().nextDouble() * 6;
 		BlockPos meio = BlockPos.containing(c);
@@ -766,7 +766,7 @@ final class Jujutsu {
 	}
 
 	/** Altura do primeiro bloco sólido abaixo de um ponto, ou NaN. */
-	private static double solo(ServerLevel nivel, Vec3 q, int abaixo) {
+	static double solo(ServerLevel nivel, Vec3 q, int abaixo) {
 		for (int k = 0; k <= abaixo; k++) {
 			BlockPos b = BlockPos.containing(q.x, q.y - k, q.z);
 			if (nivel.isLoaded(b) && !nivel.getBlockState(b).getCollisionShape(nivel, b).isEmpty()) return b.getY() + 1;
@@ -1311,6 +1311,7 @@ final class Jujutsu {
 						}
 						if (d.idade % 20 == 0) Conjurador.ferir(p, e, 3 * d.poder);
 					}
+					case PLENILUNIO -> Mares.dominio(p, e, d.idade - abertura, d.poder);
 					case SANTUARIO -> {
 						// Acerto garantido: cortes sem parar em tudo que está dentro
 						if ((d.idade + e.getId()) % 6 == 0) {

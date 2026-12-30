@@ -50,10 +50,21 @@ public enum Magia {
 	ATRACAO(1, "punho_do_azul", 24, 60, 2, "punho_do_azul", 0x2F8CFF),
 	ORBITAL(1, "vermelho_orbital", 42, 130, 4, "vermelho_orbital", 0xFF5040),
 	PRESSAO(1, "pressao_do_infinito", 38, 140, 6, "pressao_do_infinito", 0xCFE8FF),
-	RELANCE(1, "dominio_relampago", 80, 700, 10, "dominio_relampago", 0x8FA8FF);
+	RELANCE(1, "dominio_relampago", 80, 700, 10, "dominio_relampago", 0x8FA8FF),
+
+	// Naiara, personagem original do mod: lua e maré
+	CRESCENTE(6, "lamina_crescente", 16, 34, 4, "lamina_crescente", 0xDDE6FF),
+	ONDA(6, "onda_de_prata", 26, 70, 8, "onda_de_prata", 0x6FB8FF),
+	REFLUXO(6, "refluxo", 30, 100, 8, "refluxo", 0x4F7CE8),
+	ESPELHO(6, "espelho_dagua", 28, 170, 5, "espelho_dagua", 0xA8E8F0),
+	FASES(6, "oito_fases", 36, 120, 4, "oito_fases", 0xFFF0C0),
+	SALTO(6, "salto_lunar", 18, 50, 2, "salto_lunar", 0xC8D4FF),
+	ECLIPSE(6, "eclipse", 60, 360, 24, "eclipse", 0xFFB45A),
+	QUEDA(6, "queda_da_lua", 95, 700, 38, "queda_da_lua", 0xF4F0DC),
+	PLENILUNIO(6, "mar_de_plenilunio", 100, 1200, 80, "dominio_plenilunio", 0xBFD0FF);
 
 	public static final Magia[] TODAS = values();
-	public static final int MAGO = 0, ILIMITADO = 1, SANTUARIO_ESTILO = 2, SOMBRAS = 3, CORPO = 4, ITADORI = 5;
+	public static final int MAGO = 0, ILIMITADO = 1, SANTUARIO_ESTILO = 2, SOMBRAS = 3, CORPO = 4, ITADORI = 5, NAIARA = 6;
 
 	public final int estilo;
 	public final String id;
@@ -90,7 +101,7 @@ public enum Magia {
 	}
 
 	public boolean dominio() {
-		return this == VAZIO || this == SANTUARIO || this == JARDIM;
+		return this == VAZIO || this == SANTUARIO || this == JARDIM || this == PLENILUNIO;
 	}
 
 	public Component nome() {
@@ -106,6 +117,7 @@ public enum Magia {
 		return switch (this) {
 			case VAZIO -> 360;
 			case SANTUARIO -> 437;
+			case PLENILUNIO -> 350;
 			default -> 261;
 		};
 	}

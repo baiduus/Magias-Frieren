@@ -46,6 +46,7 @@ public final class Conjurador {
 	}
 
 	static final class Sessao {
+		long espelhoAte;
 		int apanhou = -1000, ultimoSalto, saltosNoAr;
 		final long[] recargas = new long[Magia.TODAS.length];
 		final List<Tarefa> tarefas = new ArrayList<>();
@@ -502,6 +503,7 @@ public final class Conjurador {
 		sessao(p).apanhou = sessao(p).relogio;
 		if (Anexos.tem(p, Anexos.CENA) && !fonte.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		if (!atravessaInfinito && Anexos.tem(p, Anexos.INFINITO) && !Jujutsu.defenderInfinito(p, fonte, dano)) return false;
+		if (!atravessaInfinito && !Mares.defender(p, fonte, dano)) return false;
 		if (!Anexos.tem(p, Anexos.ESCUDO)) return true;
 		boolean jujutsu = feiticeiro(p);
 		Vec3 origem = fonte.getSourcePosition();

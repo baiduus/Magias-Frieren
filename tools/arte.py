@@ -232,7 +232,41 @@ def d_pres(d, c, l):
 def d_rel(d, c, l):
     d.ellipse([34, 34, 222, 222], fill=(6, 7, 24, 255), outline=l, width=8); d.polygon([(146, 40), (88, 138), (122, 138), (104, 216), (174, 112), (136, 112)], fill=B_)
     for x, y in ((72, 86), (190, 88), (184, 176), (66, 166)): d.ellipse([x - 5, y - 5, x + 5, y + 5], fill=l)
-for a in [('teletransporte', '7fc4ff', d_tele), ('punho_do_azul', '2f8cff', d_pazul), ('vermelho_orbital', 'ff5040', d_orb), ('pressao_do_infinito', 'cfe8ff', d_pres), ('dominio_relampago', '8fa8ff', d_rel), ('rajada_divergente', '4f9bff', d_raj), ('chute_manji', '7fd0ff', d_chute), ('sangue_perfurante', 'e0182c', d_sangue), ('golpe_na_alma', '8ff0e0', d_alma), ('kokusen_em_sequencia', 'ff2030', d_seq), ('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
+def lua_c(d, x, y, r, f, corte, fundo):
+    """Lua crescente: disco claro menos um disco deslocado."""
+    im = Image.new('L', (256, 256)); q = ImageDraw.Draw(im); q.ellipse([x - r, y - r, x + r, y + r], fill=255); q.ellipse([x - r + corte, y - r * 1.02, x + r + corte, y + r * 1.02], fill=0)
+    d.bitmap((0, 0), im, fill=f)
+def ondas(d, y, l, n=3, w=10):
+    for k in range(n): d.line([(24 + i * 4, y + k * 24 + math.sin(i * .36 + k * 1.3) * 9) for i in range(53)], fill=l, width=w, joint='curve')
+def d_cres(d, c, l): lua_c(d, 118, 128, 92, B_, 44, None); d.arc([44, 34, 232, 222], 300, 60, fill=l, width=9)
+def d_onda(d, c, l):
+    d.polygon([(22, 208), (52, 120), (104, 62), (168, 46), (216, 78), (222, 116), (198, 98), (164, 100), (148, 132), (164, 170), (232, 208)], fill=l)
+    d.line([(52, 128), (106, 70), (168, 54), (214, 84)], fill=B_, width=13, joint='curve'); ondas(d, 196, B_, 1, 9)
+def d_refl(d, c, l):
+    for k in range(3): r = 96 - k * 28; d.arc([128 - r, 150 - r * .42, 128 + r, 150 + r * .42], 20 + k * 70, 300 + k * 70, fill=l, width=11)
+    d.polygon([(128, 24), (166, 78), (142, 74), (146, 152), (110, 152), (114, 74), (90, 78)], fill=B_)
+def d_esp(d, c, l):
+    d.ellipse([54, 30, 202, 226], fill=mix(c, (16, 30, 90), .55) + (255,), outline=l, width=12); lua_c(d, 122, 108, 40, B_, 20, None)
+    for k in range(3): d.line([(84 + k * 8, 164 + k * 16), (172 - k * 8, 164 + k * 16)], fill=l, width=7)
+def d_fases(d, c, l):
+    for k in range(8):
+        x, y = pol(128, 128, 84, k * math.tau / 8 - math.pi / 2); d.ellipse([x - 24, y - 24, x + 24, y + 24], fill=(16, 20, 54, 255), outline=l, width=4)
+        if k == 4: d.ellipse([x - 22, y - 22, x + 22, y + 22], fill=B_)
+        elif k: lua_c(d, x, y, 21, B_, (9 * k if k < 4 else -9 * (8 - k)), None)
+def d_salto(d, c, l):
+    d.arc([26, 62, 230, 292], 188, 352, fill=l, width=13); lua_c(d, 128, 84, 46, B_, 22, None); ondas(d, 214, l, 1, 11)
+def d_ecl(d, c, l):
+    for k in range(16): a = k * math.tau / 16; d.line([pol(128, 104, 66, a), pol(128, 104, 96 if k % 2 else 82, a)], fill=l, width=9)
+    d.ellipse([62, 38, 194, 170], fill=B_); d.ellipse([72, 48, 184, 160], fill=(6, 5, 14, 255)); d.polygon([(110, 168), (146, 168), (160, 238), (96, 238)], fill=l)
+def d_queda(d, c, l):
+    for x in (70, 128, 186): d.line([(x, 14), (x, 62)], fill=l, width=11)
+    d.ellipse([54, 52, 202, 200], fill=B_)
+    for x, y, r in ((104, 100, 17), (150, 122, 23), (110, 154, 13), (158, 84, 9)): d.ellipse([x - r, y - r, x + r, y + r], fill=mix(c, (60, 70, 120), .45) + (255,))
+    ondas(d, 218, l, 1, 12)
+def d_plen(d, c, l):
+    d.ellipse([66, 26, 190, 150], fill=B_); d.ellipse([92, 56, 122, 86], fill=mix(c, (60, 70, 120), .4) + (255,)); d.ellipse([132, 88, 172, 128], fill=mix(c, (60, 70, 120), .4) + (255,))
+    ondas(d, 172, l, 3, 9); d.line([(108, 196), (148, 196)], fill=B_, width=9); d.line([(116, 220), (140, 220)], fill=B_, width=9)
+for a in [('lamina_crescente', 'aebeff', d_cres), ('onda_de_prata', '6fb8ff', d_onda), ('refluxo', '4f7ce8', d_refl), ('espelho_dagua', '7fd0e0', d_esp), ('oito_fases', '8f9ae0', d_fases), ('salto_lunar', 'a8b8ff', d_salto), ('eclipse', 'ffb45a', d_ecl), ('queda_da_lua', 'b8bcd8', d_queda), ('mar_de_plenilunio', '7f98f0', d_plen), ('teletransporte', '7fc4ff', d_tele), ('punho_do_azul', '2f8cff', d_pazul), ('vermelho_orbital', 'ff5040', d_orb), ('pressao_do_infinito', 'cfe8ff', d_pres), ('dominio_relampago', '8fa8ff', d_rel), ('rajada_divergente', '4f9bff', d_raj), ('chute_manji', '7fd0ff', d_chute), ('sangue_perfurante', 'e0182c', d_sangue), ('golpe_na_alma', '8ff0e0', d_alma), ('kokusen_em_sequencia', 'ff2030', d_seq), ('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
           ('fuga', 'ff8a2a', d_fuga), ('santuario_malevolente', 'd0202a', d_sant), ('lobos_de_sombra', '8fa0c8', d_lobo), ('ave_do_trovao', 'e8d26a', d_ave), ('mergulho_sombrio', '5a6aa8', d_merg),
           ('colosso_de_sombra', 'c8d0e8', d_colo), ('jardim_das_sombras', '4a5aa0', d_jard), ('punho_divergente', '6fb4ff', d_punho), ('investida', '9ad0ff', d_inv)]: icone(*a)
 
@@ -245,7 +279,7 @@ def pergaminho(nome, cor):
     im.resize((16, 16), Image.LANCZOS).save(f'{R}/textures/item/{nome}.png')
     json.dump(dict(parent='minecraft:item/generated', textures=dict(layer0=f'magiasfrieren:item/{nome}')), open(f'{R}/models/item/{nome}.json', 'w'))
     json.dump(dict(model=dict(type='minecraft:model', model=f'magiasfrieren:item/{nome}')), open(f'{R}/items/{nome}.json', 'w'))
-for a in (('pergaminho_ilimitado', '2f7fe8'), ('pergaminho_santuario', 'c02028'), ('pergaminho_sombras', '26305e'), ('pergaminho_itadori', 'e8508a')): pergaminho(*a)
+for a in (('pergaminho_ilimitado', '2f7fe8'), ('pergaminho_santuario', 'c02028'), ('pergaminho_sombras', '26305e'), ('pergaminho_itadori', 'e8508a'), ('pergaminho_naiara', '8fa4ff')): pergaminho(*a)
 
 rnd = random.Random(5); im = Image.new('RGBA', (1024, 1024)); d = ImageDraw.Draw(im)
 for i in range(150):

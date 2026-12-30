@@ -41,6 +41,11 @@ public final class Cinematica {
 			new Plano(38, 40, 1.15, 1.62, 1.6, 0), new Plano(70, 14, 1.3, 1.6, 1.6, 0), new Plano(104, 0, 2.2, 1.35, 1.45, 0),
 			new Plano(104, 0, 1.25, 1.5, 1.55, 0), new Plano(146, -5, 0.95, 1.5, 1.55, 0),
 			new Plano(146, 180, 3, 1.6, 1.8, 3), new Plano(160, 172, 7.5, 2.2, 3.4, 6)};
+	/** Mar de Plenilúnio: a lua entre as mãos, de baixo quando ela sobe, e por trás quando o mar se abre. */
+	static final Plano[] PLENILUNIO = {
+			new Plano(0, -26, 2.8, 1.35, 1.35, 0), new Plano(36, -8, 1.7, 1.5, 1.4, 0),
+			new Plano(36, 16, 2.6, 0.5, 2.0, 0), new Plano(79, 2, 3.4, 0.35, 2.7, 0),
+			new Plano(79, 176, 3.4, 1.7, 3.4, 8), new Plano(112, 168, 9.5, 3.0, 5.4, 10), new Plano(135, 166, 10, 3.2, 5.6, 10)};
 	static final Plano[] JARDIM = {
 			new Plano(0, 24, 3, 1.1, 1.2, 0), new Plano(9, 12, 2.2, 1.0, 1.2, 0), new Plano(44, -8, 1.5, 1.15, 1.25, 0),
 			new Plano(44, -30, 1.2, 0.7, 1.35, 0), new Plano(60, -20, 1.5, 0.45, 1.35, 0),

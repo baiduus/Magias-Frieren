@@ -5,7 +5,7 @@ import java.util.Random;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 
-/** Marcas que cada feiticeiro deixa ao correr e ao pular. 1 Gojo, 2 Sukuna, 3 Megumi, 5 Itadori. */
+/** Marcas que cada feiticeiro deixa ao correr e ao pular. 1 Gojo, 2 Sukuna, 3 Megumi, 5 Itadori, 6 Naiara. */
 final class Movimento {
 	private static final Vec3 X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1), CIMA = new Vec3(0, 1, 0);
 	private static final int PRETO = 0x05030A;
@@ -14,7 +14,7 @@ final class Movimento {
 	}
 
 	private static int cor(int estilo) {
-		return estilo == 2 ? 0xE01830 : estilo == 3 ? 0x5A78D8 : estilo == 5 ? 0x4F9BFF : 0x8FD0FF;
+		return estilo == 2 ? 0xE01830 : estilo == 3 ? 0x5A78D8 : estilo == 5 ? 0x4F9BFF : estilo == 6 ? 0xB8C8FF : 0x8FD0FF;
 	}
 
 	/** Um passo da corrida. */
@@ -100,6 +100,7 @@ final class Movimento {
 			}
 			p.brilho(o, 0.9, cor, a * 0.6f);
 			if (estilo == 5) chama(p, t, false);
+			if (estilo == 6) agua(p, t, false);
 			if (estilo == 2) talhos(p, t, false);
 			if (estilo == 3 && noAr) p.fita(c.add(0, 0.9, 0), c.add(dir.scale(4.5 * Pincel.suave(t / 6))).add(0, 0.9, 0), 0.5, 0.15, cor, a * 0.1f, a * 0.45f);
 			if (estilo == 1 && noAr) {
@@ -110,6 +111,14 @@ final class Movimento {
 				}
 				p.disco(o, X, Z, 0.7, cor, a * 0.3f, a * 0.1f);
 			}
+		}
+
+		/** O pé toca o ar como quem pisa num lago: respingo e uma foice de lua que gira embaixo. */
+		private void agua(Pincel p, float t, boolean cheio) {
+			Naiara.coroa(p, c.add(0, 0.05, 0), 0.35 + t * 0.06, 0.9 * some(t, 3, 11), t, some(t, 4, 11), cheio, 9);
+			if (!noAr) return;
+			double g = t * 0.4;
+			Naiara.foice(p, c, X.scale(Math.cos(g)).add(Z.scale(Math.sin(g))), Z.scale(Math.cos(g)).subtract(X.scale(Math.sin(g))), 0.9, 0.42, some(t, 5, 13), cheio);
 		}
 
 		private void chama(Pincel p, float t, boolean cheio) {
@@ -141,6 +150,7 @@ final class Movimento {
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			if (estilo == 5) chama(p, t, true);
+			if (estilo == 6) agua(p, t, true);
 			if (estilo == 2) talhos(p, t, true);
 		}
 	}

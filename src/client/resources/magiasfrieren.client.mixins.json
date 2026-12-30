@@ -1,1 +1,1 @@
-{ "required": true, "package": "br.magias.frieren.client.mixin", "compatibilityLevel": "JAVA_25", "client": ["CameraMixin", "TecladoMixin", "OlharMixin", "InteragirMixin", "CliqueMixin", "VisaoMixin", "MaosMixin"], "injectors": { "defaultRequire": 1 } }
+{ "required": true, "package": "br.magias.frieren.client.mixin", "compatibilityLevel": "JAVA_25", "client": ["CameraMixin", "TecladoMixin", "OlharMixin", "InteragirMixin", "CliqueMixin", "VisaoMixin"], "injectors": { "defaultRequire": 1 } }

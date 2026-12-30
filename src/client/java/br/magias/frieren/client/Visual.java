@@ -113,6 +113,16 @@ final class Visual {
 			case Rede.Efeito.ORBITAL -> ATIVOS.add(new Gojo.Orbital(e.entidade(), e.ate(), e.extra()));
 			case Rede.Efeito.PRESSAO -> ATIVOS.add(new Gojo.Pressao(e.entidade(), e.ate().x));
 			case Rede.Efeito.RELANCE -> ATIVOS.add(new Gojo.Relance(e.de(), e.ate().x));
+			case Rede.Efeito.CRESCENTE -> ATIVOS.add(new Naiara.Crescente(e.de(), e.ate(), e.extra() / 100.0));
+			case Rede.Efeito.ONDA_PRATA -> ATIVOS.add(new Naiara.Onda(e.de(), e.ate(), e.extra() / 100.0));
+			case Rede.Efeito.REFLUXO -> ATIVOS.add(new Naiara.Refluxo(e.de(), e.ate().x));
+			case Rede.Efeito.ESPELHO -> ATIVOS.add(new Naiara.Espelho(e.entidade(), e.extra()));
+			case Rede.Efeito.ESPELHO_BATE -> ATIVOS.add(new Naiara.Devolve(e.de(), e.ate()));
+			case Rede.Efeito.FASES -> ATIVOS.add(new Naiara.Fase(e.entidade(), e.ate(), e.extra()));
+			case Rede.Efeito.SALTO_LUNAR -> ATIVOS.add(e.extra() == 0 ? new Naiara.Salto(e.entidade(), e.de(), e.ate()) : new Naiara.Pouso(e.de(), e.ate().x));
+			case Rede.Efeito.ECLIPSE -> ATIVOS.add(new Naiara.Eclipse(e.de(), e.ate().x));
+			case Rede.Efeito.LUA_CAI -> ATIVOS.add(new Naiara.LuaCai(e.de(), e.ate().x, e.ate().y, e.extra()));
+			case Rede.Efeito.PILAR_AGUA -> ATIVOS.add(new Naiara.Pilar(e.de()));
 			case Rede.Efeito.RAJADA -> ATIVOS.add(new Itadori.Rajada(e.entidade()));
 			case Rede.Efeito.CHUTE -> ATIVOS.add(new Itadori.Chute(e.de(), e.ate().x, e.extra()));
 			case Rede.Efeito.SANGUE -> ATIVOS.add(new Itadori.Sangue(e.entidade()));

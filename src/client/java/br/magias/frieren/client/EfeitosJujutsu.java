@@ -27,7 +27,7 @@ final class EfeitosJujutsu {
 		return n == null ? null : n.getEntity(id);
 	}
 
-	private static boolean primeiraPessoa(Entity e) {
+	static boolean primeiraPessoa(Entity e) {
 		Minecraft mc = Minecraft.getInstance();
 		return e == mc.getCameraEntity() && mc.options.getCameraType().isFirstPerson();
 	}

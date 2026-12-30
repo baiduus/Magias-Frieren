@@ -22,6 +22,7 @@ public final class Itens {
 	public static final PergaminhoItem PERGAMINHO_SANTUARIO = pergaminho("pergaminho_santuario", Magia.SANTUARIO_ESTILO);
 	public static final PergaminhoItem PERGAMINHO_SOMBRAS = pergaminho("pergaminho_sombras", Magia.SOMBRAS);
 	public static final PergaminhoItem PERGAMINHO_ITADORI = pergaminho("pergaminho_itadori", Magia.ITADORI);
+	public static final PergaminhoItem PERGAMINHO_NAIARA = pergaminho("pergaminho_naiara", Magia.NAIARA);
 
 	private Itens() {
 	}
@@ -42,7 +43,7 @@ public final class Itens {
 	static void iniciar() {
 		// Cada tema tem a sua aba: o que for de magia entra numa, o que for de jujutsu entra na outra
 		aba("magias", CAJADO_VIAJANTE, CAJADO_APRENDIZ, CAJADO_VIAJANTE, CAJADO_ESTELAR);
-		aba("jujutsu", PERGAMINHO_ILIMITADO, PERGAMINHO_ILIMITADO, PERGAMINHO_SANTUARIO, PERGAMINHO_SOMBRAS, PERGAMINHO_ITADORI);
+		aba("jujutsu", PERGAMINHO_ILIMITADO, PERGAMINHO_ILIMITADO, PERGAMINHO_SANTUARIO, PERGAMINHO_SOMBRAS, PERGAMINHO_ITADORI, PERGAMINHO_NAIARA);
 	}
 
 	private static void aba(String nome, Item icone, Item... itens) {

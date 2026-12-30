@@ -71,6 +71,27 @@ magia.magiasfrieren.golpe_na_alma|Golpe na Alma|Soul Strike
 magia.magiasfrieren.golpe_na_alma.desc|Acerta a alma: pesa conforme a vida do alvo e o enfraquece|Hits the soul: scales with target health and weakens it
 magia.magiasfrieren.kokusen_em_sequencia|Kokusen em Sequência|Consecutive Black Flash
 magia.magiasfrieren.kokusen_em_sequencia.desc|Quatro Black Flashes seguidos; se o alvo cai, passa ao próximo|Four Black Flashes in a row; moves on if the target falls
+item.magiasfrieren.pergaminho_naiara|Pergaminho: Naiara|Scroll: Naiara
+item.magiasfrieren.pergaminho.corpo.6|Corpo: salto alto e flutuante, dois impulsos no ar|Body: high floating jump, two air boosts
+mensagem.magiasfrieren.estilo.6|Técnica despertada: Maré da Lua|Technique awakened: Moon Tide
+magia.magiasfrieren.lamina_crescente|Lâmina Crescente|Crescent Blade
+magia.magiasfrieren.lamina_crescente.desc|Uma lua fina que vai, faz a curva e corta de novo na volta|A thin moon that flies out, curves and cuts again on return
+magia.magiasfrieren.onda_de_prata|Onda de Prata|Silver Wave
+magia.magiasfrieren.onda_de_prata.desc|Parede de água que cresce e carrega todos à frente|Growing wall of water that carries everyone ahead
+magia.magiasfrieren.refluxo|Refluxo|Undertow
+magia.magiasfrieren.refluxo.desc|A maré recua, arrasta todos e volta de uma vez para cima|The tide drags everyone in, then bursts upward
+magia.magiasfrieren.espelho_dagua|Espelho d'Água|Water Mirror
+magia.magiasfrieren.espelho_dagua.desc|Por 5 segundos, devolve golpes e projéteis que vêm de frente|For 5 seconds, returns frontal hits and projectiles
+magia.magiasfrieren.oito_fases|Oito Fases|Eight Phases
+magia.magiasfrieren.oito_fases.desc|Oito luas perseguem os alvos; a cheia bate mais forte|Eight moons chase targets; the full one hits hardest
+magia.magiasfrieren.salto_lunar|Salto Lunar|Lunar Leap
+magia.magiasfrieren.salto_lunar.desc|Passa por cima de tudo e cai com o peso da lua|Leaps over everything and lands with the moon's weight
+magia.magiasfrieren.eclipse|Eclipse|Eclipse
+magia.magiasfrieren.eclipse.desc|Um sol negro se fecha e derrama a coroa num feixe|A black sun closes and pours its corona as a beam
+magia.magiasfrieren.queda_da_lua|Queda da Lua|Moonfall
+magia.magiasfrieren.queda_da_lua.desc|Uma lua inteira desce sobre a sua mira|A whole moon comes down on your aim
+magia.magiasfrieren.mar_de_plenilunio|Mar de Plenilúnio|Full Moon Sea
+magia.magiasfrieren.mar_de_plenilunio.desc|Domínio: mar espelhado, a maré sobe e a lua desce|Domain: a mirror sea, the tide rises and the moon descends
 mensagem.magiasfrieren.sem_poder|Técnica removida. Use um pergaminho para despertar outra.|Technique removed. Use a scroll to awaken another.
 mensagem.magiasfrieren.ja_sem_poder|Você não tem nenhuma técnica despertada|You have no awakened technique
 magia.magiasfrieren.azul.1|Azul Guiado|Guided Blue
@@ -141,4 +162,5 @@ rec('cajado_estelar', [' GN', ' CG', 'B  '], dict(G='gold_block', N='nether_star
 rec('pergaminho_ilimitado', ['PLP', 'EDE', 'PLP'], dict(P='paper', L='lapis_block', E='ender_eye', D='diamond'))
 rec('pergaminho_santuario', ['PMP', 'RDR', 'PMP'], dict(P='paper', M='magma_block', R='blaze_rod', D='diamond'))
 rec('pergaminho_itadori', ['PRP', 'IDI', 'PRP'], dict(P='paper', R='redstone_block', I='iron_block', D='diamond'))
+rec('pergaminho_naiara', ['PQP', 'HDH', 'PQP'], dict(P='paper', Q='quartz_block', H='heart_of_the_sea', D='diamond'))
 rec('pergaminho_sombras', ['PIP', 'ODO', 'PIP'], dict(P='paper', I='ink_sac', O='obsidian', D='diamond'))

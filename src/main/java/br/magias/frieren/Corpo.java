@@ -21,6 +21,9 @@ public record Corpo(double corrida, double pulo, double queda, double gravidade,
 	/** Itadori: o mais rápido e o que pula mais alto, com a maior força física. */
 	private static final Corpo ITADORI = new Corpo(0.65, 0.22, 18, 0, 0.6, 0.5, 1, 0.65, 0.62, 16, 50, 5, 18, 5, 10, 0.5, 0.6, 1.8, 1);
 
+	/** Naiara: salto alto e flutuante, com dois impulsos no ar; aguenta pouco e se recupera depressa. */
+	private static final Corpo NAIARA = new Corpo(0.42, 0.2, 18, -0.35, 0.5, 0.36, 2, 0.8, 0.62, 8, 26, 2, 7, 3, 8, 0.1, 0.5, 1.5, 1.5f);
+
 	/** O corpo de um estilo, ou null para quem não tem técnica. */
 	public static Corpo de(int estilo) {
 		return switch (estilo) {
@@ -28,6 +31,7 @@ public record Corpo(double corrida, double pulo, double queda, double gravidade,
 			case Magia.SANTUARIO_ESTILO -> SANTUARIO;
 			case Magia.SOMBRAS -> SOMBRAS;
 			case Magia.ITADORI -> ITADORI;
+			case Magia.NAIARA -> NAIARA;
 			default -> null;
 		};
 	}
@@ -90,6 +94,7 @@ public record Corpo(double corrida, double pulo, double queda, double gravidade,
 		var som = switch (e) {
 			case Magia.ILIMITADO -> net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME;
 			case Magia.SOMBRAS -> net.minecraft.sounds.SoundEvents.SCULK_BLOCK_SPREAD;
+			case Magia.NAIARA -> net.minecraft.sounds.SoundEvents.PLAYER_SPLASH;
 			default -> net.minecraft.sounds.SoundEvents.BREEZE_WHIRL;
 		};
 		Conjurador.som(p, p.position(), som, 0.7f, noAr ? 1.4f : 1);

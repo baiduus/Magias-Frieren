@@ -53,8 +53,8 @@ final class Dominio extends Efeito {
 		double y = Math.toRadians(yaw);
 		f = new Vec3(-Math.sin(y), 0, Math.cos(y));
 		l = new Vec3(-f.z, 0, f.x);
-		som = Som.tocar(tipo == Magia.VAZIO ? "dominio.vazio" : tipo == Magia.SANTUARIO ? "dominio.santuario" : "dominio.jardim", c, 72);
-		Cinematica.comecar(dono, tipo == Magia.VAZIO ? Cinematica.VAZIO : tipo == Magia.SANTUARIO ? Cinematica.SANTUARIO : Cinematica.JARDIM, tipo.preparo);
+		som = Som.tocar(tipo == Magia.VAZIO ? "dominio.vazio" : tipo == Magia.SANTUARIO ? "dominio.santuario" : tipo == Magia.PLENILUNIO ? "dominio.plenilunio" : "dominio.jardim", c, 72);
+		Cinematica.comecar(dono, tipo == Magia.VAZIO ? Cinematica.VAZIO : tipo == Magia.SANTUARIO ? Cinematica.SANTUARIO : tipo == Magia.PLENILUNIO ? Cinematica.PLENILUNIO : Cinematica.JARDIM, tipo.preparo);
 	}
 
 	void acabar() {
@@ -87,10 +87,10 @@ final class Dominio extends Efeito {
 	Legenda legenda(float t) {
 		if (fim >= 0) return null;
 		int a = tipo == Magia.VAZIO ? 9 : tipo == Magia.SANTUARIO ? 12 : 12;
-		int b = tipo == Magia.VAZIO ? NOME_V : tipo == Magia.SANTUARIO ? NOME_S : ABRE_J;
+		int b = tipo == Magia.VAZIO ? NOME_V : tipo == Magia.SANTUARIO ? NOME_S : tipo == Magia.PLENILUNIO ? Plenilunio.ABRE + 2 : ABRE_J;
 		if (t > a && t < a + 36) return new Legenda("\u9818\u57DF\u5C55\u958B", Component.translatable("tela.magiasfrieren.expansao"), tipo.cor, fase(t, a, a + 5) * some(t, a + 26, a + 36), (t - a) / 36);
 		if (t > b && t < b + 40) {
-			String k = tipo == Magia.VAZIO ? "\u7121\u91CF\u7A7A\u51E6" : tipo == Magia.SANTUARIO ? "\u4F0F\u9B54\u5FA1\u53A8\u5B50" : "\u5D4C\u5408\u6697\u7FF3\u5EAD";
+			String k = tipo == Magia.VAZIO ? "\u7121\u91CF\u7A7A\u51E6" : tipo == Magia.SANTUARIO ? "\u4F0F\u9B54\u5FA1\u53A8\u5B50" : tipo == Magia.PLENILUNIO ? "\u6E80\u6708\u93E1\u6D77" : "\u5D4C\u5408\u6697\u7FF3\u5EAD";
 			return new Legenda(k, tipo.nome(), tipo.cor, fase(t, b, b + 4) * some(t, b + 28, b + 40), (t - b) / 40);
 		}
 		return null;
@@ -154,6 +154,7 @@ final class Dominio extends Efeito {
 				}
 				if (t > ABRE_V) for (int i = 0; i < 3; i++) n.addParticle(ParticleTypes.END_ROD, c.x + r.nextGaussian() * 6, c.y + 1 + r.nextDouble() * 6, c.z + r.nextGaussian() * 6, 0, 0.01, 0);
 			}
+			case PLENILUNIO -> Plenilunio.tick(this, n, t);
 			default -> {
 				if (aqui) Tremor.vinheta(0x02030A, 0.3f + 0.3f * fase(t, 20, ABRE_J));
 				if (t == ESTALO) {
@@ -182,7 +183,7 @@ final class Dominio extends Efeito {
 	}
 
 	/** Casca do domínio. "Ate" desenha só até uma altura (0 a 1); "racha" espalha os cacos. */
-	private void cupula(Pincel p, double r, int topo, int base, float alfa, float ate, float racha) {
+	void cupula(Pincel p, double r, int topo, int base, float alfa, float ate, float racha) {
 		double el0 = -0.12, vao = (Math.PI / 2 + 0.12) / ANEIS;
 		for (int i = 0; i < ANEIS && i < ate * ANEIS; i++) {
 			double f0 = el0 + i * vao, f1 = el0 + Math.min(i + 1, ate * ANEIS) * vao;
@@ -213,7 +214,7 @@ final class Dominio extends Efeito {
 		return m.add(d.x * Math.cos(g) - d.y * Math.sin(g), d.x * Math.sin(g) + d.y * Math.cos(g), d.z);
 	}
 
-	private void chao(Pincel p, double r, int rgb, float alfa, float borda) {
+	void chao(Pincel p, double r, int rgb, float alfa, float borda) {
 		if (r <= 0.05) return;
 		Vec3 q = c.add(0, 0.04, 0);
 		p.anel(q, X, Z, 0, r * 0.8, rgb, alfa, alfa, 0, Math.TAU);
@@ -261,6 +262,7 @@ final class Dominio extends Efeito {
 					informacao(p, t, r, claro);
 				}
 			}
+			case PLENILUNIO -> Plenilunio.sombra(this, p, t, v);
 			case JARDIM -> {
 				if (t < ABRE_J) {
 					chao(p, (1.2 + 2.2 * fase(t, ESTALO, ABRE_J)) * fase(t, ESTALO, ESTALO + 5) * v, 0x030309, 0.96f, 0.4f);
@@ -474,6 +476,7 @@ final class Dominio extends Efeito {
 		switch (tipo) {
 			case VAZIO -> luzVazio(p, t, pt, v);
 			case JARDIM -> luzJardim(p, t, pt, v);
+			case PLENILUNIO -> Plenilunio.luz(this, p, t, pt, v);
 			default -> luzSantuario(p, t, pt, v);
 		}
 	}
@@ -666,6 +669,10 @@ final class Dominio extends Efeito {
 
 	@Override
 	void sombraDepois(Pincel p, float t, float pt) {
+		if (tipo == Magia.PLENILUNIO) {
+			Plenilunio.depois(this, p, t, pt, vivo(t));
+			return;
+		}
 		// O miolo do buraco negro é preto de verdade, por cima da luz
 		if (tipo == Magia.SANTUARIO && t > CORTES && fim < 0) cortesLongos(p, t, Cortes.Camada.MIOLO);
 		if (tipo != Magia.VAZIO || t < ABRE_V || fim >= 0) return;
