@@ -294,8 +294,8 @@ public class TesteVisual implements FabricClientGameTest {
 	private void corpos() {
 		cmd("time set 1000");
 		cmd("fill -6 -60 -5 6 -50 35 air");
-		double[] comum = corrida(0, "comum"), gojo = corrida(Magia.ILIMITADO, "gojo"), sukuna = corrida(Magia.SANTUARIO_ESTILO, "sukuna"), megumi = corrida(Magia.SOMBRAS, "megumi"), itadori = corrida(Magia.ITADORI, "itadori");
-		for (double[] q : new double[][] {gojo, sukuna, megumi, itadori}) {
+		double[] comum = corrida(0, "comum"), gojo = corrida(Magia.ILIMITADO, "gojo"), sukuna = corrida(Magia.SANTUARIO_ESTILO, "sukuna"), megumi = corrida(Magia.SOMBRAS, "megumi"), itadori = corrida(Magia.ITADORI, "itadori"), naiara = corrida(Magia.NAIARA, "naiara");
+		for (double[] q : new double[][] {gojo, sukuna, megumi, itadori, naiara}) {
 			exigir(q[0] > comum[0] * 1.15 && q[1] > comum[1] * 1.15 && q[2] > comum[2] * 1.6 && q[3] > comum[3], "todo feiticeiro deveria correr, pular e aguentar mais");
 		}
 		exigir(itadori[0] > megumi[0] && megumi[0] > gojo[0] && itadori[1] > sukuna[1] && sukuna[2] > megumi[2] * 0.7 && sukuna[3] > gojo[3], "os corpos deveriam ser diferentes entre si");
@@ -384,6 +384,55 @@ public class TesteVisual implements FabricClientGameTest {
 		}
 		lado(0, 0);
 		cmd("time set 12900");
+	}
+
+	private float vidaDe(String tipo) {
+		return s.getServer().computeOnServer(sv -> {
+			for (var e : sv.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.LivingEntity v && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals(tipo)) return v.getHealth();
+			return -1f;
+		});
+	}
+
+	private void naiara() {
+		estilo(Magia.NAIARA);
+		c.waitTicks(8);
+		tecnica(Magia.CRESCENTE, 30, 6, 9, 14, 20, 26);
+		tecnica(Magia.ONDA, 40, 10, 14, 20, 28);
+		tecnica(Magia.REFLUXO, 40, 12, 20, 28, 40, 54);
+		tecnica(Magia.ESPELHO, 110, 8, 16, 40);
+		tecnica(Magia.FASES, 40, 10, 18, 26, 34);
+		tecnica(Magia.SALTO, 40, 6, 12, 18, 22, 28);
+		tecnica(Magia.ECLIPSE, 60, 30, 42, 50, 70, 80);
+		tecnica(Magia.QUEDA, 90, 50, 62, 70, 74, 78, 88, 104);
+		cmd("fill -30 -60 -30 30 -56 45 air");
+		cmd("fill -30 -55 -30 30 -50 45 air");
+		cmd("fill -30 -63 -30 30 -62 45 dirt");
+		cmd("fill -30 -61 -30 30 -61 45 grass_block");
+		filmar(Magia.CRESCENTE, 80, 9, 40, 5, 9, 14, 20);
+		filmar(Magia.ONDA, 80, 10, 50, 11, 16, 24);
+		filmar(Magia.REFLUXO, 80, 11, 60, 12, 20, 29, 52);
+		filmar(Magia.ESPELHO, 60, 4, 110, 10, 24);
+		filmar(Magia.FASES, 65, 6, 60, 12, 20, 28);
+		filmar(Magia.SALTO, 85, 13, 50, 4, 9, 14, 19, 23);
+		filmar(Magia.ECLIPSE, 75, 22, 80, 34, 48, 66);
+		tecnica(Magia.PLENILUNIO, 60, 20, 50, 76, 84, 98, 130, 200, 300, 318, 326, 340);
+		solto("naiara");
+		// O espelho devolve o golpe a quem bateu
+		cmd("time set 12900");
+		preparar(0, 4);
+		cmd("summon husk 0 -60 2 {PersistenceRequired:1b}");
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.ESPELHO.ordinal())));
+		c.waitTicks(4);
+		c.getInput().pressKey(InputConstants.KEY_X);
+		c.waitTicks(8);
+		float cheia = vidaDe("husk");
+		cmd("damage @p 5 minecraft:mob_attack by @e[type=husk,limit=1]");
+		c.waitTicks(4);
+		float depois = vidaDe("husk");
+		exigir(depois < cheia, "o espelho deveria devolver o golpe: " + cheia + " -> " + depois);
+		c.waitTicks(100);
+		cmd("kill @e[type=!player]");
+		estilo(Magia.SANTUARIO_ESTILO);
 	}
 
 	private void itadori() {
@@ -926,6 +975,7 @@ public class TesteVisual implements FabricClientGameTest {
 		nivelDestroi();
 		gojoNovo();
 		itadori();
+		naiara();
 		almas();
 		corpos();
 

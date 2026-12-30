@@ -153,7 +153,7 @@ final class Plenilunio {
 		}
 		if (d.fim >= 0) return;
 		Vec3 o = onde(d, t), k = p.cam.subtract(o).normalize();
-		Naiara.lua(p, o, tamanho(t), k.add(d.l.scale(0.35)).add(0, 0.25, 0).normalize(), 0.2, v * some(t, TOQUE + 1, TOQUE + 8), t * 0.006, 18);
+		Naiara.lua(p, o, tamanho(t), k.add(d.l.scale(0.35)).add(0, 0.25, 0).normalize(), 0.2, v * some(t, TOQUE + 1, TOQUE + 8), t * 0.006, 28);
 		mare(d, p, t, v, true);
 		float s = t - TOQUE;
 		if (s > 0) Naiara.coroa(p, d.c.add(d.f.scale(7.5)), 3 + s * 0.4, 9 * Math.sin(Math.PI * Math.min(1, 0.1 + s / 26)), s, some(s, 16, 28) * v, true, 24);

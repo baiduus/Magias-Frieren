@@ -175,7 +175,7 @@ final class Naiara {
 			this.alcance = alcance;
 			Vec3 l = dir.cross(CIMA);
 			lado = l.lengthSqr() < 1.0e-4 ? X : l.normalize();
-			normal = lado.cross(dir).normalize().add(lado.scale(0.3)).normalize();
+			normal = lado.cross(dir).normalize().add(lado.scale(1.1)).normalize();
 		}
 
 		/** A mesma conta do servidor (Mares.caminho). */
@@ -196,12 +196,12 @@ final class Naiara {
 				double[] w = new double[n + 1];
 				for (int i = 0; i <= n; i++) {
 					double x = Math.max(0, Math.min(t, VOLTA) - i * 0.42), h = -x * 1.15 + s * Math.PI;
-					q[i] = caminho(x / VOLTA).add(b[0].scale(Math.cos(h) * 0.85)).add(b[1].scale(Math.sin(h) * 0.85));
+					q[i] = caminho(x / VOLTA).add(b[0].scale(Math.cos(h) * 1.1)).add(b[1].scale(Math.sin(h) * 1.1));
 					w[i] = 0.14 * (1 - (double) i / n);
 				}
 				FogoCel.fitaCor(p, q, w, t, s, some(t, VOLTA, VOLTA + 9), cheio, PRATA);
 			}
-			foice(p, c, u, v, 1.15, 0.62, a, cheio);
+			foice(p, c, u, v, 1.45, 0.78, a, cheio);
 			if (!cheio) {
 				p.brilho(c, 2.1, 0x6078FF, a * 0.5f);
 				for (int i = 0; i < 10; i++) {
@@ -228,7 +228,7 @@ final class Naiara {
 		/** Corte da onda, de trás para a frente: rampa, crista, lábio que cai e a parede côncava. */
 		private static final double[][] CORTE = {{-3.2, 0}, {-2.2, 0.55}, {-1.3, 1.4}, {-0.5, 2.3}, {0.3, 2.85}, {1.1, 2.9}, {1.65, 2.45}, {1.8, 1.95}, {1.15, 2.15}, {0.55, 1.7}, {0.4, 0.95}, {0.95, 0}};
 		private static final int[] CORES = {0x0E2A86, 0x1A4CB8, 0x2A74E0, 0x58A8F4, 0xB8E6FF, 0xFFFFFF, 0xFFFFFF, 0xE4F6FF, 0x6FC0FF, 0x2C78E2, 0x1746B0, 0x0A2478};
-		private static final int LADOS = 16;
+		private static final int LADOS = 30;
 		final Vec3 de, f, l;
 		final double alcance;
 		final int dura;
@@ -273,6 +273,11 @@ final class Naiara {
 			return new Vec3(de.x + f.x * frente + l.x * m * larg, piso(frente) + CORTE[k][1] * h + 0.03, de.z + f.z * frente + l.z * m * larg);
 		}
 
+		private static int tinta(double m, int k, float t, float a) {
+			double fio = Math.pow(Math.max(0, Math.sin(m * 19 + Math.sin(k * 0.8 - t * 0.35) * 0.9)), 7) * 0.65;
+			return Pincel.cor(Pincel.misturar(CORES[k], 0xE8F6FF, (float) fio), a * 0.94f);
+		}
+
 		private void forma(Pincel p, float t, boolean cheio) {
 			double x = 1 + Math.min(t, dura) * 0.85, larg = 2.6 + 4 * Math.min(1, t / 14);
 			double alto = Pincel.suave(t / 7) * 1.05 * (1 - 0.9 * Math.pow(Math.clamp((t - dura) / 12, 0, 1), 0.7));
@@ -287,9 +292,7 @@ final class Naiara {
 					Vec3 q0 = ponto(x, larg, alto, m0, k, t), q1 = ponto(x, larg, alto, m1, k, t), q2 = ponto(x, larg, alto, m1, k + 1, t), q3 = ponto(x, larg, alto, m0, k + 1, t);
 					if (cheio) {
 						// Fios claros que sobem pela água
-						double corre = Math.sin(j * 1.9 + k * 0.9 - FogoCel.quadro(t) * 0.55);
-						int c0 = Pincel.cor(corre > 0.72 ? Pincel.misturar(CORES[k], 0xFFFFFF, 0.5f) : CORES[k], a * 0.93f), c1 = Pincel.cor(corre > 0.72 ? Pincel.misturar(CORES[k + 1], 0xFFFFFF, 0.5f) : CORES[k + 1], a * 0.93f);
-						p.quad(q0, c0, q1, c0, q2, c1, q3, c1);
+						p.quad(q0, tinta(m0, k, t, a), q1, tinta(m1, k, t, a), q2, tinta(m1, k + 1, t, a), q3, tinta(m0, k + 1, t, a));
 					} else if (k == 4 || k == 5) p.fita(q0, q1, 0.7, 0.7, 0x5C9CFF, a * 0.4f, a * 0.4f);
 				}
 			}
@@ -563,7 +566,7 @@ final class Naiara {
 		private void forma(Pincel p, float t, float pt, boolean cheio) {
 			double r = i == 4 ? 0.38 : 0.27;
 			float s = t - espera;
-			if (s <= 0) saiu = berco(t, pt);
+			if (s <= 0 || saiu == null) saiu = berco(Math.min(t, espera), pt);
 			Vec3 c = s <= 0 ? saiu : curva(Math.min(1, s / viagem));
 			if (s < viagem) {
 				float a = Pincel.suave((t - i * 0.7f) / 4);
@@ -904,7 +907,7 @@ final class Naiara {
 					Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
 					FogoCel.linguaCor(p, o.add(fora.scale(r * 0.98)), foge.add(fora.scale(0.12)).normalize(), r * (1.7 + acaso(k, 3)) * some(t, desce - 1, desce + 4), r * 0.15, t, k, a, cheio, PRATA);
 				}
-				if (cheio) lua(p, o, r, foge.scale(-0.4).add(p.cam.subtract(o).normalize()).normalize(), 0.18, a, t * 0.035, 16);
+				if (cheio) lua(p, o, r, foge.scale(-0.4).add(p.cam.subtract(o).normalize()).normalize(), 0.18, a, t * 0.035, 24);
 				else {
 					p.brilho(o, r * 2.5, 0x8098FF, a * 0.6f);
 					// Arco aceso onde ela rasga o ar
