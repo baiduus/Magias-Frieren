@@ -30,6 +30,7 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 - **Santuário:** Desmantelar, Clivar, Fuga e o domínio Santuário Malevolente
 - **Dez Sombras:** Lobos, Ave do Trovão, Mergulho, Colosso e o domínio Jardim das Sombras
 - **Itadori:** Rajada Divergente, Chute Manji, Sangue Perfurante, Golpe na Alma e Kokusen em Sequência
+- **Naiara** (personagem original do mod, lua e maré): Lâmina Crescente, Onda de Prata, Refluxo, Espelho d'Água, Oito Fases, Salto Lunar, Eclipse, Queda da Lua e o domínio Mar de Plenilúnio
 - **Todos:** Punho Divergente e Investida
 
 O botão direito funciona com a mira em blocos e criaturas. Só não solta a técnica quando o clique abre alguma coisa, como um baú, uma porta ou uma troca com aldeão.
@@ -55,22 +56,23 @@ O botão direito funciona com a mira em blocos e criaturas. Só não solta a té
 | Vazio Ilimitado | 7,4 s | 18 s |
 | Santuário Malevolente | 11,8 s | 22 s |
 | Jardim das Sombras | 3 s | 13 s |
+| Mar de Plenilúnio | 4 s | 17,5 s |
 | Fuga | dispara em 10 s | coluna por mais 15 s |
 
 ## Corpo de cada personagem
 
 Vale enquanto a técnica estiver despertada, também com o cajado na mão. Andando, o bônus de velocidade é metade. Corra e pule para o salto longo; aperte **Espaço** de novo no ar para o passo no ar.
 
-| | Itadori | Sukuna | Gojo | Megumi |
-|---|---|---|---|---|
-| Correndo | +65% | +45% | +35% | +50% |
-| Pulo | o mais alto | bote mais longo | flutua ao cair | baixo e veloz |
-| No ar | 1 impulso para cima | 1 bote para a frente | 2 passos | 1 investida pela sombra |
-| Vida extra (nível 1 a 50) | 8 a 25 corações | 10 a 30 | 4 a 12 | 3 a 10 |
-| Força extra | 5 a 18 | 4 a 13 | 1 a 5 | 2 a 7 |
-| Armadura extra | 5 a 10 | 6 a 12 | 4 a 8 | 3 a 7 |
-| Cura por segundo | 0,6 a 1,8 | 1 a 3 | 0,4 a 1,2 | 0,3 a 0,8 |
-| Energia volta | normal | +20% | +60% | +40% |
+| | Itadori | Sukuna | Gojo | Megumi | Naiara |
+|---|---|---|---|---|---|
+| Correndo | +65% | +45% | +35% | +50% | +42% |
+| Pulo | o mais alto | bote mais longo | flutua ao cair | baixo e veloz | alto e flutuante |
+| No ar | 1 impulso para cima | 1 bote para a frente | 2 passos | 1 investida pela sombra | 2 impulsos |
+| Vida extra (nível 1 a 50) | 8 a 25 corações | 10 a 30 | 4 a 12 | 3 a 10 | 4 a 13 |
+| Força extra | 5 a 18 | 4 a 13 | 1 a 5 | 2 a 7 | 2 a 7 |
+| Armadura extra | 5 a 10 | 6 a 12 | 4 a 8 | 3 a 7 | 3 a 8 |
+| Cura por segundo | 0,6 a 1,8 | 1 a 3 | 0,4 a 1,2 | 0,3 a 0,8 | 0,5 a 1,5 |
+| Energia volta | normal | +20% | +60% | +40% | +50% |
 
 A cura começa 3 segundos depois do último golpe recebido. A do Sukuna não para.
 
@@ -99,6 +101,10 @@ Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
 
 ## 0.10.0
 - Cortes do Sukuna: só linhas retas e lisas (`Cortes.perfil`, `fio`, `lamina`). Sem curva, sem ruído por quadro e sem tremor de câmera (só um leve no Corte do Mundo).
-- Mãos com dedos: `Dedos` monta a mão, `MaosPoses` (gerado por tools/animacoes.py, tabela `DEDOS`/`G`) diz a pose de cada animação, `Maos` e `MaosMixin` desenham com a pele do jogador. Animação nova precisa de uma linha em `G`; o gerador avisa em "sem mão".
 - Gojo corre como o Itadori; o pulo e as imagens no ar continuam dele.
 - Ponta da flecha do Fuga: `FogoCel.ponta` (duas folhas de fogo cruzadas).
+
+## 0.11.0
+- Corridas refeitas (`Corrida`): oito poses-chave por passada, ligadas por uma curva contínua; arrancada e freada mexem no peso do corpo.
+- Mãos com dedos retiradas.
+- Naiara: servidor em `Mares`, efeitos em `Naiara` e `Plenilunio`. Os tempos do domínio e o caminho da Lâmina Crescente estão repetidos nos dois lados; mude juntos.

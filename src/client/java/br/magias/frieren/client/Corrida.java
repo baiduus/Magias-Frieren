@@ -94,7 +94,7 @@ final class Corrida {
 		for (int d = 0; d < 2; d++) {
 			int i = d == 0 ? PD : PE;
 			float g = f + d * 0.5f, m = d == 0 ? 1 : -1;
-			float chaoCoxa = -(coxa(g) * q + (1 - q) * 4) - lean * 0.92f, chaoJoelho = joelho(g) * q + 6 * (1 - q), arCoxa, arJoelho;
+			float chaoCoxa = -((coxa(g) + v(9, 12, 12, 5)) * q + (1 - q) * 4) - lean * 0.92f, chaoJoelho = joelho(g) * q + 6 * (1 - q), arCoxa, arJoelho;
 			if (d == 0) {
 				arCoxa = estilo == 1 ? -44 + up * 8 : v(-80, -66, -52, -58) - lean * 0.3f + up * 10;
 				arJoelho = estilo == 1 ? 66 : v(96, 98, 86, 92) - Math.max(0, -up) * 34;
