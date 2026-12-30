@@ -75,7 +75,7 @@ public final class Rede {
 				SEGURAR = 29, SEGURAR_FIM = 30, AZUL_MOVE = 31, AZUL_FIM = 32, VERMELHO_ONDA = 33, GRADE = 34, TEIA = 35, MUNDO = 36, CORTE_ACERTO = 37, ROXO_CEU = 38,
 				RAJADA = 39, CHUTE = 40, SANGUE = 41, ALMA = 42, PULO = 43,
 				TELEPORTE = 44, ORBITAL = 45, PRESSAO = 46, RELANCE = 47, ATRACAO = 48,
-				CRESCENTE = 49, ONDA_PRATA = 50, REFLUXO = 51, ESPELHO = 52, ESPELHO_BATE = 53, FASES = 54, SALTO_LUNAR = 55, ECLIPSE = 56, LUA_CAI = 57, PILAR_AGUA = 58, ESPELHO_QUEBRA = 59;
+				FASE = 49, ONDA_PRATA = 50, REFLUXO = 51, ESPELHO = 52, ESPELHO_BATE = 53, CORRENTE = 54, PLENA = 55, ECLIPSE = 56, LUA_CAI = 57, PILAR_AGUA = 58, ESPELHO_QUEBRA = 59, DISSIPA = 60;
 		public static final Type<Efeito> TYPE = new Type<>(MagiasFrieren.id("efeito"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Efeito> CODEC = codec((b, e) -> {
 			b.writeVarInt(e.tipo);

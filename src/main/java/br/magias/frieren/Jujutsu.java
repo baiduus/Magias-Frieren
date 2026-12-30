@@ -115,7 +115,7 @@ final class Jujutsu {
 	// ------------------------------------------------------------------ Ilimitado
 
 	/** Gasto por tick enquanto a técnica está sendo segurada. Devolve false quando a energia acaba. */
-	private static boolean gastar(ServerPlayer p, float valor) {
+	static boolean gastar(ServerPlayer p, float valor) {
 		if (p.isCreative()) return true;
 		DadosMago d = Anexos.dados(p);
 		if (d.energia() < valor) return false;
@@ -856,7 +856,7 @@ final class Jujutsu {
 		});
 	}
 
-	private static LivingEntity perto(ServerPlayer p, double alcance) {
+	static LivingEntity perto(ServerPlayer p, double alcance) {
 		Vec3 olho = p.getEyePosition();
 		return Conjurador.noCaminho(p, olho, Conjurador.bloqueio(p, olho, olho.add(p.getLookAngle().scale(alcance))), 0.6).stream()
 				.min(Comparator.comparingDouble(p::distanceToSqr)).orElse(null);
@@ -957,7 +957,7 @@ final class Jujutsu {
 	}
 
 	/** Recua pelo caminho até achar um lugar onde o corpo cabe. */
-	private static Vec3 ondeCabe(ServerPlayer p, Vec3 de, Vec3 destino) {
+	static Vec3 ondeCabe(ServerPlayer p, Vec3 de, Vec3 destino) {
 		for (int i = 0; i <= 12; i++) {
 			Vec3 q = destino.lerp(de, i / 12.0);
 			for (double sobe = 0; sobe <= 1.01; sobe += 0.5) {

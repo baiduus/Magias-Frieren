@@ -72,20 +72,21 @@ magia.magiasfrieren.golpe_na_alma.desc|Acerta a alma: pesa conforme a vida do al
 magia.magiasfrieren.kokusen_em_sequencia|Kokusen em Sequência|Consecutive Black Flash
 magia.magiasfrieren.kokusen_em_sequencia.desc|Quatro Black Flashes seguidos; se o alvo cai, passa ao próximo|Four Black Flashes in a row; moves on if the target falls
 item.magiasfrieren.pergaminho_naiara|Pergaminho: Naiara|Scroll: Naiara
-item.magiasfrieren.pergaminho.corpo.6|Corpo: salto alto e flutuante, dois impulsos no ar|Body: high floating jump, two air boosts
+item.magiasfrieren.pergaminho.corpo.6|Corpo: flutua, sente o perigo e espalha os golpes|Body: floats, senses danger and spreads out blows
 mensagem.magiasfrieren.estilo.6|Técnica despertada: Maré da Lua|Technique awakened: Moon Tide
-magia.magiasfrieren.lamina_crescente|Lâmina Crescente|Crescent Blade
-magia.magiasfrieren.lamina_crescente.desc|Uma lua fina que vai, faz a curva e corta de novo na volta|A thin moon that flies out, curves and cuts again on return
+magia.magiasfrieren.passo_de_fase|Passo de Fase|Phase Step
+magia.magiasfrieren.passo_de_fase.desc|Some e reaparece perto; mirando em alguém, sai pelo flanco dele|Vanishes and reappears nearby; aimed at someone, comes out at their flank
+magia.magiasfrieren.corrente_guiada|Corrente Guiada|Guided Current
+magia.magiasfrieren.corrente_guiada.desc|Por 7 segundos, desvia quem se aproxima e traz o alvo da mira|For 7 seconds, sweeps away attackers and draws in your target
+magia.magiasfrieren.lua_plena|Lua Plena|Zenith Moon
+magia.magiasfrieren.lua_plena.desc|12 segundos com +50% de força e recarga menor. Se a energia acabar, você enfraquece|12 seconds of +50% power and faster cooldowns. Run out of energy and you weaken
+mensagem.magiasfrieren.ciclo|Ciclo da Lua: +%s%%|Moon Cycle: +%s%%
 magia.magiasfrieren.onda_de_prata|Onda de Prata|Silver Wave
 magia.magiasfrieren.onda_de_prata.desc|Parede de água que cresce e carrega todos à frente|Growing wall of water that carries everyone ahead
 magia.magiasfrieren.refluxo|Refluxo|Undertow
 magia.magiasfrieren.refluxo.desc|A maré recua, arrasta todos e volta de uma vez para cima|The tide drags everyone in, then bursts upward
 magia.magiasfrieren.espelho_dagua|Espelho d'Água|Water Mirror
 magia.magiasfrieren.espelho_dagua.desc|Devolve golpes por 5 segundos. Use de novo para estilhaçar: quanto mais segurou, mais forte|Returns hits for 5 seconds. Use again to shatter it: the more it held, the harder it hits
-magia.magiasfrieren.oito_fases|Oito Fases|Eight Phases
-magia.magiasfrieren.oito_fases.desc|Oito luas perseguem os alvos; a cheia bate mais forte|Eight moons chase targets; the full one hits hardest
-magia.magiasfrieren.salto_lunar|Salto Lunar|Lunar Leap
-magia.magiasfrieren.salto_lunar.desc|Passa por cima de tudo e cai com o peso da lua|Leaps over everything and lands with the moon's weight
 magia.magiasfrieren.eclipse|Eclipse|Eclipse
 magia.magiasfrieren.eclipse.desc|Um sol negro se fecha e derrama a coroa num feixe|A black sun closes and pours its corona as a beam
 magia.magiasfrieren.queda_da_lua|Queda da Lua|Moonfall

@@ -396,24 +396,25 @@ public class TesteVisual implements FabricClientGameTest {
 	private void naiara() {
 		estilo(Magia.NAIARA);
 		c.waitTicks(8);
-		tecnica(Magia.CRESCENTE, 30, 6, 9, 14, 20, 26);
+		tecnica(Magia.FASE, 30, 4, 7, 12);
+		exigir(onde("player")[2] > 7, "o Passo de Fase deveria levar até o alvo: " + onde("player")[2]);
 		tecnica(Magia.ONDA, 40, 10, 14, 20, 28);
 		tecnica(Magia.REFLUXO, 40, 12, 20, 28, 40, 54);
 		tecnica(Magia.ESPELHO, 110, 8, 16, 40);
-		tecnica(Magia.FASES, 40, 10, 18, 26, 34);
-		tecnica(Magia.SALTO, 40, 6, 12, 18, 22, 28);
+		tecnica(Magia.CORRENTE, 150, 14, 30, 60);
+		tecnica(Magia.PLENA, 40, 12, 24, 60, 140, 220);
 		tecnica(Magia.ECLIPSE, 60, 30, 42, 50, 70, 80);
 		tecnica(Magia.QUEDA, 90, 50, 62, 70, 74, 78, 88, 104);
 		cmd("fill -30 -60 -30 30 -56 45 air");
 		cmd("fill -30 -55 -30 30 -50 45 air");
 		cmd("fill -30 -63 -30 30 -62 45 dirt");
 		cmd("fill -30 -61 -30 30 -61 45 grass_block");
-		filmar(Magia.CRESCENTE, 80, 9, 40, 5, 9, 14, 20);
+		filmar(Magia.FASE, 90, 9, 40, 3, 5, 8, 12);
 		filmar(Magia.ONDA, 80, 10, 50, 11, 16, 24);
 		filmar(Magia.REFLUXO, 80, 11, 60, 12, 20, 29, 52);
 		filmar(Magia.ESPELHO, 60, 4, 110, 10, 24);
-		filmar(Magia.FASES, 65, 6, 60, 12, 20, 28);
-		filmar(Magia.SALTO, 85, 13, 50, 4, 9, 14, 19, 23);
+		filmar(Magia.CORRENTE, 65, 9, 150, 12, 30);
+		filmar(Magia.PLENA, 30, 5, 240, 8, 14, 30);
 		filmar(Magia.ECLIPSE, 75, 22, 80, 34, 48, 66);
 		tecnica(Magia.PLENILUNIO, 60, 20, 50, 76, 84, 98, 130, 200, 300, 318, 326, 340);
 		solto("naiara");
@@ -430,6 +431,14 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(4);
 		float depois = vidaDe("husk");
 		exigir(depois < cheia, "o espelho deveria devolver o golpe: " + cheia + " -> " + depois);
+		// Dissipação: um golpe pelas costas, fora do espelho, dói menos do que deveria
+		float eraVida = s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getHealth());
+		cmd("execute positioned 0 -60 -2 run summon zombie ~ ~ ~ {NoAI:1b,PersistenceRequired:1b}");
+		cmd("damage @p 12 minecraft:mob_attack by @e[type=zombie,limit=1]");
+		c.waitTicks(3);
+		float perdeu = eraVida - s.getServer().computeOnServer(sv -> sv.getPlayerList().getPlayers().getFirst().getHealth());
+		System.out.println("[magias] dissipação: 12 viraram " + perdeu);
+		exigir(perdeu < 9 && perdeu > 0, "a dissipação deveria reduzir o golpe: " + perdeu);
 		// Usar de novo quebra o espelho e os cacos acertam quem está na frente
 		cmd("kill @e[type=!player]");
 		c.waitTicks(3);

@@ -30,7 +30,7 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 - **Santuário:** Desmantelar, Clivar, Fuga e o domínio Santuário Malevolente
 - **Dez Sombras:** Lobos, Ave do Trovão, Mergulho, Colosso e o domínio Jardim das Sombras
 - **Itadori:** Rajada Divergente, Chute Manji, Sangue Perfurante, Golpe na Alma e Kokusen em Sequência
-- **Naiara** (personagem original do mod, lua e maré): Lâmina Crescente, Onda de Prata, Refluxo, Espelho d'Água (use de novo para estilhaçar), Oito Fases, Salto Lunar, Eclipse, Queda da Lua e o domínio Mar de Plenilúnio
+- **Naiara** (personagem original do mod, lua e maré): Passo de Fase, Corrente Guiada, Lua Plena, Onda de Prata, Refluxo, Espelho d'Água (use de novo para estilhaçar), Eclipse, Queda da Lua e o domínio Mar de Plenilúnio
 - **Todos:** Punho Divergente e Investida
 
 O botão direito funciona com a mira em blocos e criaturas. Só não solta a técnica quando o clique abre alguma coisa, como um baú, uma porta ou uma troca com aldeão.
@@ -76,6 +76,11 @@ Vale enquanto a técnica estiver despertada, também com o cajado na mão. Andan
 
 A cura começa 3 segundos depois do último golpe recebido. A do Sukuna não para.
 
+**Passivas da Naiara** (sempre ligadas):
+- **Leitura da Maré:** uma foice marca os inimigos a até 24 blocos, com uma centelha em quem está de costas, e a rota dos projéteis que vêm na sua direção aparece desenhada.
+- **Dissipação:** um terço de cada golpe se espalha pelo chão, gastando um pouco de energia.
+- **Ciclo da Lua:** cada técnica diferente da anterior, em até 6 segundos, soma 8% de força, até 40%.
+
 ## Nível
 
 | Nível | Dano | Tamanho do estrago nos blocos | Alcance do Corte do Mundo |
@@ -107,4 +112,4 @@ Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
 ## 0.11.0
 - Corridas refeitas (`Corrida`): oito poses-chave por passada, ligadas por uma curva contínua; arrancada e freada mexem no peso do corpo.
 - Mãos com dedos retiradas.
-- Naiara: servidor em `Mares`, efeitos em `Naiara` e `Plenilunio`. Os tempos do domínio e o caminho da Lâmina Crescente estão repetidos nos dois lados; mude juntos.
+- Naiara: servidor em `Mares`, efeitos em `Naiara` e `Plenilunio`. Os tempos do domínio estão repetidos nos dois lados; mude juntos.

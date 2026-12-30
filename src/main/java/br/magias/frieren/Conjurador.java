@@ -49,6 +49,9 @@ public final class Conjurador {
 		long espelhoAte;
 		/** Dano que o espelho já segurou. */
 		float espelhoCarga;
+		long plenaAte, cicloAte;
+		int ciclo;
+		Magia cicloUltima;
 		int apanhou = -1000, ultimoSalto, saltosNoAr;
 		final long[] recargas = new long[Magia.TODAS.length];
 		final List<Tarefa> tarefas = new ArrayList<>();
@@ -188,14 +191,15 @@ public final class Conjurador {
 			Anexos.salvar(p, d.comReserva(jujutsu, d.reserva(jujutsu) - custo));
 		}
 
-		s.recargas[m.ordinal()] = s.relogio + m.recarga;
+		int recarga = Mares.recarga(p, m);
+		s.recargas[m.ordinal()] = s.relogio + recarga;
 		s.ocupadoAte = s.relogio + m.preparo + (m == Magia.CHAMAS ? 44 : 3);
 		if (m.cena()) {
 			// Quem voa abre o domínio no ar, parado no lugar: o voo só segura a posição durante a cena
 			s.cenaAte = s.relogio + m.preparo + 12;
 			Anexos.marcar(p, Anexos.CENA, true);
 		}
-		ServerPlayNetworking.send(p, new Rede.Recarga(m.ordinal(), m.recarga));
+		ServerPlayNetworking.send(p, new Rede.Recarga(m.ordinal(), recarga));
 		Rede.transmitir(p, new Rede.Animar(p.getId(), m.animacao));
 		if (jujutsu) {
 			if ((m.preparo > 3 || m == Magia.CHUTE) && !m.dominio()) Rede.efeito(p, Rede.Efeito.PREPARO, p.position(), p.position(), m.ordinal());
@@ -210,7 +214,7 @@ public final class Conjurador {
 			som(p, p.position(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.35f, 1.7f);
 		}
 
-		float poder = d.poder() * (jujutsu ? 1.15f : cajado.poder);
+		float poder = d.poder() * (jujutsu ? 1.15f * Mares.forca(p, m) : cajado.poder);
 		if (m.dominio()) {
 			Jujutsu.abrir(p, m, poder);
 			return;
@@ -510,7 +514,7 @@ public final class Conjurador {
 		if (Anexos.tem(p, Anexos.CENA) && !fonte.is(net.minecraft.tags.DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
 		if (!atravessaInfinito && Anexos.tem(p, Anexos.INFINITO) && !Jujutsu.defenderInfinito(p, fonte, dano)) return false;
 		if (!atravessaInfinito && !Mares.defender(p, fonte, dano)) return false;
-		if (!Anexos.tem(p, Anexos.ESCUDO)) return true;
+		if (!Anexos.tem(p, Anexos.ESCUDO)) return Mares.dissipar(p, fonte, dano);
 		boolean jujutsu = feiticeiro(p);
 		Vec3 origem = fonte.getSourcePosition();
 		if (origem == null) return true;

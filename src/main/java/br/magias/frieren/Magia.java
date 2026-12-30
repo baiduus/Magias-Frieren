@@ -53,12 +53,12 @@ public enum Magia {
 	RELANCE(1, "dominio_relampago", 80, 700, 10, "dominio_relampago", 0x8FA8FF),
 
 	// Naiara, personagem original do mod: lua e maré
-	CRESCENTE(6, "lamina_crescente", 16, 34, 4, "lamina_crescente", 0xDDE6FF),
+	FASE(6, "passo_de_fase", 12, 26, 1, "passo_de_fase", 0xDDE6FF),
 	ONDA(6, "onda_de_prata", 26, 70, 8, "onda_de_prata", 0x6FB8FF),
 	REFLUXO(6, "refluxo", 30, 100, 8, "refluxo", 0x4F7CE8),
 	ESPELHO(6, "espelho_dagua", 28, 170, 5, "espelho_dagua", 0xA8E8F0),
-	FASES(6, "oito_fases", 36, 120, 4, "oito_fases", 0xFFF0C0),
-	SALTO(6, "salto_lunar", 18, 50, 2, "salto_lunar", 0xC8D4FF),
+	CORRENTE(6, "corrente_guiada", 30, 220, 4, "corrente_guiada", 0x7FD8E8),
+	PLENA(6, "lua_plena", 20, 500, 8, "lua_plena", 0xFFF0C0),
 	ECLIPSE(6, "eclipse", 60, 360, 24, "eclipse", 0xFFB45A),
 	QUEDA(6, "queda_da_lua", 95, 700, 38, "queda_da_lua", 0xF4F0DC),
 	PLENILUNIO(6, "mar_de_plenilunio", 100, 1200, 80, "dominio_plenilunio", 0xBFD0FF);

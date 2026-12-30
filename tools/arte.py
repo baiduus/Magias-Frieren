@@ -255,6 +255,16 @@ def d_fases(d, c, l):
         elif k: lua_c(d, x, y, 21, B_, (9 * k if k < 4 else -9 * (8 - k)), None)
 def d_salto(d, c, l):
     d.arc([26, 62, 230, 292], 188, 352, fill=l, width=13); lua_c(d, 128, 84, 46, B_, 22, None); ondas(d, 214, l, 1, 11)
+def d_passo(d, c, l):
+    lua_c(d, 78, 150, 44, l, 20, None); d.ellipse([140, 46, 220, 126], fill=B_); d.line([(112, 126), (146, 104)], fill=l, width=9)
+    for x, y in ((52, 78), (196, 176), (128, 208)): d.ellipse([x - 7, y - 7, x + 7, y + 7], fill=l)
+def d_corr(d, c, l):
+    for k in range(3): r = 98 - k * 30; d.arc([128 - r, 128 - r, 128 + r, 128 + r], k * 110, k * 110 + 215, fill=B_ if k == 1 else l, width=15)
+    d.ellipse([112, 112, 144, 144], fill=B_)
+def d_plena(d, c, l):
+    for k in range(12): d.line([pol(128, 128, 82, k * math.tau / 12), pol(128, 128, 108, k * math.tau / 12)], fill=l, width=10)
+    d.ellipse([60, 60, 196, 196], fill=B_)
+    for x, y, r in ((104, 106, 15), (150, 128, 20), (112, 156, 11)): d.ellipse([x - r, y - r, x + r, y + r], fill=mix(c, (60, 60, 90), .45) + (255,))
 def d_ecl(d, c, l):
     for k in range(16): a = k * math.tau / 16; d.line([pol(128, 104, 66, a), pol(128, 104, 96 if k % 2 else 82, a)], fill=l, width=9)
     d.ellipse([62, 38, 194, 170], fill=B_); d.ellipse([72, 48, 184, 160], fill=(6, 5, 14, 255)); d.polygon([(110, 168), (146, 168), (160, 238), (96, 238)], fill=l)
@@ -266,7 +276,7 @@ def d_queda(d, c, l):
 def d_plen(d, c, l):
     d.ellipse([66, 26, 190, 150], fill=B_); d.ellipse([92, 56, 122, 86], fill=mix(c, (60, 70, 120), .4) + (255,)); d.ellipse([132, 88, 172, 128], fill=mix(c, (60, 70, 120), .4) + (255,))
     ondas(d, 172, l, 3, 9); d.line([(108, 196), (148, 196)], fill=B_, width=9); d.line([(116, 220), (140, 220)], fill=B_, width=9)
-for a in [('lamina_crescente', 'aebeff', d_cres), ('onda_de_prata', '6fb8ff', d_onda), ('refluxo', '4f7ce8', d_refl), ('espelho_dagua', '7fd0e0', d_esp), ('oito_fases', '8f9ae0', d_fases), ('salto_lunar', 'a8b8ff', d_salto), ('eclipse', 'ffb45a', d_ecl), ('queda_da_lua', 'b8bcd8', d_queda), ('mar_de_plenilunio', '7f98f0', d_plen), ('teletransporte', '7fc4ff', d_tele), ('punho_do_azul', '2f8cff', d_pazul), ('vermelho_orbital', 'ff5040', d_orb), ('pressao_do_infinito', 'cfe8ff', d_pres), ('dominio_relampago', '8fa8ff', d_rel), ('rajada_divergente', '4f9bff', d_raj), ('chute_manji', '7fd0ff', d_chute), ('sangue_perfurante', 'e0182c', d_sangue), ('golpe_na_alma', '8ff0e0', d_alma), ('kokusen_em_sequencia', 'ff2030', d_seq), ('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
+for a in [('passo_de_fase', 'aebeff', d_passo), ('onda_de_prata', '6fb8ff', d_onda), ('refluxo', '4f7ce8', d_refl), ('espelho_dagua', '7fd0e0', d_esp), ('corrente_guiada', '5fc8dc', d_corr), ('lua_plena', 'ffe08a', d_plena), ('eclipse', 'ffb45a', d_ecl), ('queda_da_lua', 'b8bcd8', d_queda), ('mar_de_plenilunio', '7f98f0', d_plen), ('teletransporte', '7fc4ff', d_tele), ('punho_do_azul', '2f8cff', d_pazul), ('vermelho_orbital', 'ff5040', d_orb), ('pressao_do_infinito', 'cfe8ff', d_pres), ('dominio_relampago', '8fa8ff', d_rel), ('rajada_divergente', '4f9bff', d_raj), ('chute_manji', '7fd0ff', d_chute), ('sangue_perfurante', 'e0182c', d_sangue), ('golpe_na_alma', '8ff0e0', d_alma), ('kokusen_em_sequencia', 'ff2030', d_seq), ('enxurrada', 'ff5060', d_enx), ('grade_de_cortes', 'e8303c', d_grade), ('teia_de_cortes', 'c81e2c', d_teia), ('corte_do_mundo', 'd8a0a8', d_mundo), ('azul', '3fa0ff', d_azul), ('vermelho', 'ff3a3a', d_verm), ('roxo', 'a24bff', d_roxo), ('vazio_ilimitado', '9fc8ff', d_vazio), ('desmantelar', 'ff6a5a', d_desm), ('clivar', 'ff4030', d_cliv),
           ('fuga', 'ff8a2a', d_fuga), ('santuario_malevolente', 'd0202a', d_sant), ('lobos_de_sombra', '8fa0c8', d_lobo), ('ave_do_trovao', 'e8d26a', d_ave), ('mergulho_sombrio', '5a6aa8', d_merg),
           ('colosso_de_sombra', 'c8d0e8', d_colo), ('jardim_das_sombras', '4a5aa0', d_jard), ('punho_divergente', '6fb4ff', d_punho), ('investida', '9ad0ff', d_inv)]: icone(*a)
 
