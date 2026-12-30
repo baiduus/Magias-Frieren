@@ -69,7 +69,7 @@ public final class Conjurador {
 		Magia carga;
 	}
 
-	private static final SoundEvent ESTILHACO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.amethyst_block.break"));
+	static final SoundEvent ESTILHACO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.amethyst_block.break"));
 	private static final SoundEvent VIDRO = SoundEvent.createVariableRangeEvent(Identifier.withDefaultNamespace("block.glass.break"));
 	/** Ligado enquanto uma magia causa dano, para não contar como soco. */
 	private static boolean causando;
