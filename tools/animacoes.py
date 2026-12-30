@@ -33,6 +33,10 @@ def membro(raiz, alvo, l1, l2, dobra, polo, antes):
     reto = lambda v: sub(v, vezes(u, dot(v, u)))
     # leva junto a direção anterior do cotovelo, para ele nunca saltar de um lado para o outro
     fora = norma(soma(reto(norma(polo)), vezes(reto(antes[4]), .6) if len(antes) > 4 else (0, 0, 0)))
+    if len(antes) > 4:                       # e vira aos poucos: sem isso ele dá um tranco quando o braço estica ou cruza o corpo
+        velho = norma(reto(antes[4])); giro = acos(dot(velho, fora)); teto = math.radians(18)
+        if giro > teto:
+            lado = norma(cruz(u, velho)); fora = norma(soma(vezes(velho, math.cos(teto)), vezes(lado, math.sin(teto) * (1 if dot(lado, fora) >= 0 else -1))))
     y = soma(vezes(u, math.cos(a)), vezes(fora, math.sin(a)))
     baixo = norma(sub(vezes(u, dist), vezes(y, l1)))
     z = norma(vezes(sub(baixo, vezes(y, dot(baixo, y))), 1 if dobra > 0 else -1)); x = cruz(y, z)
@@ -70,6 +74,50 @@ def cajado(braco, dobra, elev, azim, antes):
 CANAIS = dict(q=(0, 0, 0), t=(0, 0, 0), d=(-6, 12, 0), e=(6, 12, 0), pd=(-2, 24, 0), pe=(2, 24, 0), i=(30, 0, 0), b=(0, 0, 0), h=(0, 0, 0))
 MOLA = dict(q=(17, .78), t=(18, .72), d=(23, .66), e=(19, .62), pd=(24, .9), pe=(24, .9), i=(20, .7), b=(20, .8), h=(14, .85))
 
+# Quem sai primeiro quando o gesto tem tempo: o quadril puxa, o tronco segue e as mãos chegam por último (em ticks)
+ATRASO = dict(q=0, t=.7, h=1.2, d=1.5, e=2.1, pd=.3, pe=.9, i=1.8, b=0)
+macio = lambda x: x * x * x * (x * (6 * x - 15) + 10)       # sai e chega sem tranco
+
+def trajetos(fila, fim, rapidez):
+    """Transforma as poses em trajetos por canal: (início, duração, alvo). Golpe seco continua instantâneo; gesto com tempo vira um movimento cheio."""
+    saida = {c: [] for c in CANAIS}; ultimo = {}
+    for n, (tick, quadro) in enumerate(fila):
+        dt, dq = [[a - b for a, b in zip(quadro.get(c, ultimo.get(c, CANAIS[c])), ultimo.get(c, CANAIS[c]))] for c in 'tq']
+        golpe = n and (abs(dt[0]) >= 20 or abs(dt[1]) >= 60 or abs(dq[2]) >= 4)
+        junto = lambda q: math.dist(*(q.get(c, ultimo.get(c, CANAIS[c])) for c in 'de'))
+        golpe = golpe or n and tick - fila[n - 1][0] < 9 and junto(quadro) < 4 and junto({}) > 9     # palmas que batem têm hora certa
+        for c, v in quadro.items():
+            depois = next((t for t, q in fila[n + 1:] if c in q), fim)
+            folga = min(tick - fila[n - 1][0], depois - tick) if n else 0
+            dura = 0 if golpe or folga < 5 or c == 'b' else min(9 if rapidez > .8 else 16, folga * .75 / max(1, rapidez) ** 1.2)
+            saida[c].append((max(0, tick - dura * .35 + (ATRASO[c] if dura else 0)), dura, v))
+        ultimo.update(quadro)
+    return saida
+
+def arco(c, de, para, s):
+    """A mão não anda em linha reta: abre para fora e passa um pouco por baixo."""
+    v = [a + (b - a) * macio(s) for a, b in zip(de, para)]
+    if c in 'de' and s < 1:
+        longe = math.dist(de, para)
+        if longe > 3:
+            k = min(3.2, longe * .2) * math.sin(math.pi * macio(s)); v[0] += (-k if c == 'd' else k); v[1] += k * .45
+    return v
+
+def vida(tau, fim, ciclo, pos, vel, calma):
+    """Corpo parado não congela: respira, troca o peso de perna e as mãos flutuam. No movimento rápido isso some. O pé que anda sai do chão."""
+    def onda(periodo, fase):
+        w = 2 * math.pi * (max(1, round(fim / periodo)) / fim if ciclo else 1 / periodo); return math.sin(w * tau + fase)
+    p = {c: list(v) for c, v in pos.items()}; k = calma
+    p['q'][0] += .42 * k * onda(46, .4); p['q'][1] += .32 * k * onda(27, 0); p['q'][2] += .25 * k * onda(38, 1.9)
+    p['t'][0] += 1.5 * k * onda(27, -.7); p['t'][1] += 2.2 * k * onda(46, 0); p['t'][2] += 1.1 * k * onda(46, .9)
+    p['h'][0] += 1.6 * k * onda(27, -1.5); p['h'][1] += 1.8 * k * onda(54, .6); p['h'][2] += 1.3 * k * onda(46, 1.4)
+    juntas = max(0, min(1, (math.dist(pos['d'], pos['e']) - 3) / 5))      # num sinal, as duas mãos flutuam como uma só
+    for c, f in (('d', 0), ('e', 2.1 * juntas)):
+        p[c][0] += .45 * k * onda(46, .9 + f); p[c][1] += .6 * k * onda(27, -1.1 + f); p[c][2] += .4 * k * onda(35, .5 + f)
+    for c in ('pd', 'pe'):
+        if pos[c][1] > 23: p[c][1] -= min(2.2, .045 * max(0, math.hypot(vel[c][0], vel[c][2]) - 6))
+    return p
+
 NOME = ''
 def animar(nome, quadros, fim, volta=None, rapidez=1.0, zera=None):
     global NOME; NOME = nome
@@ -77,15 +125,22 @@ def animar(nome, quadros, fim, volta=None, rapidez=1.0, zera=None):
     alvo = {c: v for c, v in CANAIS.items()}
     inicio = {**CANAIS, **(quadros[0][1] if volta is not None else {})}
     pos = {c: list(inicio[c]) for c in CANAIS}; vel = {c: [0, 0, 0] for c in CANAIS}
-    fila = sorted(quadros, key=lambda x: x[0]); moves = []; mem = {}
+    fila = sorted(quadros, key=lambda x: x[0]); moves = []; mem = {}; calma = 0 if volta is None else 1
+    anda = trajetos(fila, fim, rapidez)
     voltas = 3 if volta is not None else 1   # nos ciclos, simula antes até estabilizar
     for rodada in range(voltas):
-        idx = 0
+        idx = {c: 0 for c in CANAIS}; agora = {}
         for tick in range(fim + 1):
-            while idx < len(fila) and fila[idx][0] <= tick: alvo.update(fila[idx][1]); idx += 1
             for passo in range(8):
+                tau = tick + passo / 8
+                for c, lista in anda.items():
+                    while idx[c] < len(lista) and lista[idx[c]][0] <= tau + 1e-9: agora[c] = (*lista[idx[c]], alvo[c]); idx[c] += 1
+                    if c in agora:
+                        ini, dura, para, de = agora[c]; alvo[c] = para if dura <= 0 or tau >= ini + dura else arco(c, de, para, (tau - ini) / dura)
+                rapido = max(math.hypot(*vel['d']), math.hypot(*vel['e']), math.hypot(*vel['q']) * 2)
+                calma += ((1 / (1 + (rapido / 40) ** 2)) - calma) * .05
                 if rodada == voltas - 1 and passo % 2 == 0 and (passo == 0 or tick < fim):
-                    m = pose(tick + passo / 8, pos, mem)
+                    m = pose(tau, vida(tau, fim, volta is not None, pos, vel, calma), mem)
                     # quadros quebrados só onde o movimento é rápido
                     if passo == 0 or any(abs(m[a][b] - moves[-1][a][b]) > (.12 if b == 'bend' else 7) for a in m if isinstance(m[a], dict) and a in moves[-1] for b in m[a]): moves.append(m)
                 for c in CANAIS:

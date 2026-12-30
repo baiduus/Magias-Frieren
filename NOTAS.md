@@ -116,3 +116,4 @@ Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
 - Efeitos adaptados de projetos abertos (`CREDITOS.md`): `Vidro` (cacos), `Choque` (faíscas e ondas), `Agua` (ondas que reagem, esfera, coluna, bolha), `Nuvem` (fogo que vira fumaça) e `Astros` (sol, luas, planeta, galáxia e estrelas).
 - Pausa no acerto: `Animador.prender` segura a pose por 2 a 6 ticks de quem bateu.
 - Nenhum efeito solta partículas ou pedaços de bloco: tudo é desenhado com `Pincel`.
+- Animações (`tools/animacoes.py`): `trajetos` separa golpe seco de gesto com tempo; `arco` curva o caminho das mãos; `vida` faz o corpo respirar nas poses paradas e tira do chão o pé que anda.
