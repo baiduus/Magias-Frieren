@@ -170,7 +170,7 @@ final class Mares {
 		Vec3 dir = p.getLookAngle(), de = p.getEyePosition().add(0, -0.25, 0).add(dir.scale(1.55));
 		Rede.efeito(p, Rede.Efeito.ESPELHO_QUEBRA, de, dir, (int) carga);
 		Conjurador.som(p, de, SoundEvents.SHIELD_BREAK.value(), 1.6f, 1.3f);
-		Conjurador.som(p, de, SoundEvents.AMETHYST_BLOCK_BREAK, 2f, 0.7f);
+		Conjurador.som(p, de, Conjurador.ESTILHACO, 2f, 0.7f);
 		Set<LivingEntity> ja = new HashSet<>();
 		Conjurador.agendar(p, CACOS, t -> {
 			double longe = 1 + t * 1.35;
