@@ -15,18 +15,61 @@ final class Naiara {
 	static final int[] AGUA = {0x0A1E66, 0x1F62D8, 0x86D8FF, 0xFFFFFF, 0x2A6CFF, 0x9FDCFF};
 	static final int[] PRATA = {0x343C7C, 0x98A8F0, 0xE8EEFF, 0xFFFFFF, 0x6078FF, 0xD0DAFF};
 	static final int[] COROA = {0x5A1E00, 0xF08018, 0xFFD678, 0xFFFFFF, 0xFF8420, 0xFFE0A0};
-	private static final double[][] CRATERAS = crateras();
+	private static final int GRADE = 96, CRATERAS = 150;
+	/** Para cada ponto da grade da esfera: a normal já com o relevo e o quanto aquele chão reflete. */
+	private static final double[][] RELEVO = relevo();
 
 	private Naiara() {
 	}
 
-	private static double[][] crateras() {
-		double[][] o = new double[16][];
-		for (int i = 0; i < 16; i++) {
-			double y = 1 - 2 * (i + 0.5) / 16, r = Math.sqrt(1 - y * y), g = i * 2.39996;
-			o[i] = new double[] {Math.cos(g) * r, y, Math.sin(g) * r, 0.14 + 0.24 * acaso(i, 3)};
+	/** Terreno próprio: planícies escuras de lava, morros de ruído e crateras de vários tamanhos com fundo, borda e raios. */
+	private static double[][] relevo() {
+		int n = GRADE, m = GRADE * 2;
+		double[][] cr = new double[CRATERAS][];
+		for (int i = 0; i < CRATERAS; i++) {
+			double y = 1 - 2 * acaso(i, 21), r = Math.sqrt(1 - y * y), g = acaso(i, 22) * Math.TAU;
+			cr[i] = new double[] {Math.cos(g) * r, y, Math.sin(g) * r, 0.035 + 0.26 * Math.pow(acaso(i, 23), 5), acaso(i, 24)};
+		}
+		double[][] h = new double[n + 1][m + 1], alb = new double[n + 1][m + 1], o = new double[n + 1][(m + 1) * 4];
+		for (int i = 0; i <= n; i++) for (int j = 0; j <= m; j++) {
+			double el = Math.PI * i / n, g = Math.TAU * j / m, x = Math.cos(g) * Math.sin(el), y = Math.cos(el), z = Math.sin(g) * Math.sin(el);
+			double mar = Math.sin(x * 2.6 + 1.3 * Math.sin(y * 3.1 + 0.7)) + Math.sin(z * 2.9 - 1.1 * Math.sin(x * 2.3)) + 0.7 * Math.sin(y * 4.3 + z * 2.2);
+			double plano = Math.clamp((mar - 0.35) * 1.5, 0, 1), alto = 0;
+			for (int k = 0; k < 4; k++) {
+				double f = 6 * Math.pow(2, k);
+				alto += Math.sin(x * f + 1.7 * k + Math.sin(z * f * 0.7)) * Math.sin(y * f * 1.1 - k + Math.sin(x * f * 0.6)) * Math.sin(z * f * 0.9 + 2.1 * k) * 0.02 / (k + 1);
+			}
+			double claro = 0.95 - 0.36 * plano + alto * 2.2;
+			alto *= 1 - 0.6 * plano;
+			for (double[] c : cr) {
+				double dx = x - c[0], dy = y - c[1], dz = z - c[2], q = Math.sqrt(dx * dx + dy * dy + dz * dz) / c[3];
+				if (q > 3.2) continue;
+				if (q < 1) alto += c[3] * 0.3 * (q * q - 0.82);
+				else alto += c[3] * 0.054 * Math.exp(-(q - 1) * 4.5);
+				if (q < 0.82) claro -= 0.07;
+				else if (q < 1.15) claro += 0.1;
+				// As mais novas espirram poeira clara em volta
+				else if (c[4] > 0.8) claro += 0.16 * (3.2 - q) / 2.2 * Math.max(0, Math.sin(Math.atan2(dz + dx, dy) * 9 + c[4] * 40));
+			}
+			h[i][j] = 1 + alto;
+			alb[i][j] = Math.clamp(claro, 0.34, 1.12);
+		}
+		for (int i = 0; i <= n; i++) for (int j = 0; j <= m; j++) {
+			int i0 = Math.max(0, i - 1), i1 = Math.min(n, i + 1), j0 = (j + m - 1) % m, j1 = (j + 1) % m;
+			Vec3 p = casca(i, j, 1), u = casca(i1, j, h[i1][j]).subtract(casca(i0, j, h[i0][j])), v = casca(i, j1, h[i][j1]).subtract(casca(i, j0, h[i][j0])), w = v.cross(u);
+			w = i == 0 || i == n || w.lengthSqr() < 1.0e-12 ? p : w.normalize();
+			if (w.dot(p) < 0) w = w.scale(-1);
+			o[i][j * 4] = w.x;
+			o[i][j * 4 + 1] = w.y;
+			o[i][j * 4 + 2] = w.z;
+			o[i][j * 4 + 3] = alb[i][j];
 		}
 		return o;
+	}
+
+	private static Vec3 casca(int i, int j, double r) {
+		double el = Math.PI * i / GRADE, g = Math.PI * j / GRADE;
+		return new Vec3(Math.cos(g) * Math.sin(el) * r, Math.cos(el) * r, Math.sin(g) * Math.sin(el) * r);
 	}
 
 	static double acaso(int i, int k) {
@@ -49,32 +92,29 @@ final class Naiara {
 		return Double.isNaN(y) ? q.y : y;
 	}
 
-	private static int tom(double x, double y, double z, Vec3 luz, double minimo, double cg, double sg) {
-		double gx = x * cg + z * sg, gz = z * cg - x * sg;
-		// Mares escuros, crateras de fundo fechado e borda acesa
-		double k = 0.92 + 0.1 * Math.sin(gx * 4.1 + y * 2.3) * Math.sin(gz * 3.7 - y * 3.1);
-		for (double[] c : CRATERAS) {
-			double d = Math.acos(Math.clamp(gx * c[0] + y * c[1] + gz * c[2], -1, 1));
-			if (d < c[3]) k -= 0.26;
-			else if (d < c[3] * 1.35) k += 0.1;
-		}
-		double claro = Math.clamp((x * luz.x + y * luz.y + z * luz.z) * 1.7 + 0.35, minimo, 1) * Math.clamp(k, 0, 1.06);
-		return Pincel.misturar(0x0B1238, claro > 0.75 ? 0xFFFBEA : 0xDCE2FF, (float) Math.min(1, claro));
+	private static int tom(int i, int j, double lx, double ly, double lz, double minimo) {
+		double[] o = RELEVO[i];
+		double d = o[j * 4] * lx + o[j * 4 + 1] * ly + o[j * 4 + 2] * lz;
+		double claro = Math.clamp(d * 1.25 + 0.08, minimo, 1) * o[j * 4 + 3];
+		return Pincel.misturar(0x070A1C, 0xF6F2E8, (float) Math.clamp(claro, 0, 1));
 	}
 
 	/** Uma lua inteira: esfera com relevo pintado, iluminada de um lado. Só as faces viradas para a câmera são desenhadas. */
 	static void lua(Pincel p, Vec3 c, double r, Vec3 luz, double minimo, float a, double giro, int n) {
 		if (a <= 0.02f || r <= 0.01) return;
+		// Divisões da malha que cabem certinho na grade do relevo
+		int passo = Math.max(1, GRADE / n);
+		n = GRADE / passo;
 		int m = n * 2;
-		double cg = Math.cos(giro), sg = Math.sin(giro);
+		double cg = Math.cos(giro), sg = Math.sin(giro), lx = luz.x * cg + luz.z * sg, lz = luz.z * cg - luz.x * sg;
 		Vec3[][] v = new Vec3[n + 1][m + 1];
 		int[][] cor = new int[n + 1][m + 1];
 		for (int i = 0; i <= n; i++) {
 			double el = Math.PI * i / n, y = Math.cos(el), h = Math.sin(el);
 			for (int j = 0; j <= m; j++) {
-				double g = Math.TAU * j / m, x = Math.cos(g) * h, z = Math.sin(g) * h;
+				double g = Math.TAU * j / m + giro, x = Math.cos(g) * h, z = Math.sin(g) * h;
 				v[i][j] = new Vec3(c.x + x * r, c.y + y * r, c.z + z * r);
-				cor[i][j] = Pincel.cor(tom(x, y, z, luz, minimo, cg, sg), a);
+				cor[i][j] = Pincel.cor(tom(i * passo, j * passo, lx, luz.y, lz, minimo), a);
 			}
 		}
 		for (int i = 0; i < n; i++) for (int j = 0; j < m; j++) {
@@ -462,7 +502,7 @@ final class Naiara {
 			if (cheio) {
 				// Um pedaço de noite: céu profundo, a lua refletida e a água parada que ondula por cima
 				p.disco(c, b[0], b[1], r, 0x0C1C62, a * 0.5f, a * 0.8f);
-				if (!fp) lua(p, c.add(b[1].scale(r * 0.3)).add(b[0].scale(Math.sin(t * 0.05) * 0.1)), r * 0.27, p.cam.subtract(c).normalize().add(b[0].scale(0.7)).normalize(), 0.12, a, t * 0.02, 7);
+				if (!fp) lua(p, c.add(b[1].scale(r * 0.3)).add(b[0].scale(Math.sin(t * 0.05) * 0.1)), r * 0.27, p.cam.subtract(c).normalize().add(b[0].scale(0.7)).normalize(), 0.12, a, t * 0.02, 24);
 				for (int i = 0; i < 6; i++) {
 					double y = -r * (0.18 + i * 0.12), meia = Math.sqrt(Math.max(0, r * r - y * y)) * (0.25 + 0.4 * acaso(i, 2)), x = Math.sin(t * 0.09 + i * 1.7) * 0.1;
 					Vec3 q = c.add(b[1].scale(y)).add(b[0].scale(x));
@@ -572,7 +612,7 @@ final class Naiara {
 				float a = Pincel.suave((t - i * 0.7f) / 4);
 				Vec3 k = p.cam.subtract(c).normalize(), l = k.cross(CIMA).normalize();
 				double fase = i * Math.TAU / 8;
-				if (cheio) lua(p, c, r * a, k.scale(-Math.cos(fase)).add(l.scale(-Math.sin(fase))), i == 0 ? 0.2 : 0.07, a, t * 0.1 + i, 7);
+				if (cheio) lua(p, c, r * a, k.scale(-Math.cos(fase)).add(l.scale(-Math.sin(fase))), i == 0 ? 0.2 : 0.07, a, t * 0.1 + i, 16);
 				else {
 					p.brilho(c, r * (i == 4 ? 4.6 : 3.2), i == 4 ? 0xFFE9A8 : 0x7890FF, a * 0.65f);
 					Vec3[] b = Pincel.base(k);
@@ -655,7 +695,7 @@ final class Naiara {
 			coroa(p, de, 0.6 + t * 0.1, 1.5 * some(t, 4, 12), t, some(t, 5, 12), cheio, 10);
 			float a = Pincel.suave((t - 5) / 6) * some(t, 17, 27);
 			Vec3 o = de.add(dir.scale(n > 11 ? pontos.get(11).subtract(de).dot(dir) + 5 : 9)).add(0, 7.5, 0);
-			if (cheio) lua(p, o, 3 * a, dir.scale(-1).add(0, 0.3, 0).normalize(), 0.3, a * 0.95f, 0.6, 12);
+			if (cheio) lua(p, o, 3 * a, dir.scale(-1).add(0, 0.3, 0).normalize(), 0.3, a * 0.95f, 0.6, 48);
 			else {
 				p.brilho(o, 7.5, 0x90A4FF, a * 0.5f);
 				double r = 3.4 * Pincel.suave(t / 9);
@@ -907,7 +947,7 @@ final class Naiara {
 					Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
 					FogoCel.linguaCor(p, o.add(fora.scale(r * 0.98)), foge.add(fora.scale(0.12)).normalize(), r * (1.7 + acaso(k, 3)) * some(t, desce - 1, desce + 4), r * 0.15, t, k, a, cheio, PRATA);
 				}
-				if (cheio) lua(p, o, r, foge.scale(-0.4).add(p.cam.subtract(o).normalize()).normalize(), 0.18, a, t * 0.035, 24);
+				if (cheio) lua(p, o, r, foge.scale(-0.4).add(p.cam.subtract(o).normalize()).normalize(), 0.18, a, t * 0.035, 48);
 				else {
 					p.brilho(o, r * 2.5, 0x8098FF, a * 0.6f);
 					// Arco aceso onde ela rasga o ar

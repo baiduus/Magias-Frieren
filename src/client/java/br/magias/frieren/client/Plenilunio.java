@@ -148,12 +148,12 @@ final class Plenilunio {
 	static void depois(Dominio d, Pincel p, float t, float pt, float v) {
 		if (t < ABRE) {
 			Vec3 o = maos(d, t, pt);
-			Naiara.lua(p, o, 0.12 + 0.3 * fase(t, 10, 74), p.cam.subtract(o).normalize().add(d.l.scale(0.9)).normalize(), 0.12, fase(t, 8, 16) * v, t * 0.05, 9);
+			Naiara.lua(p, o, 0.12 + 0.3 * fase(t, 10, 74), p.cam.subtract(o).normalize().add(d.l.scale(0.9)).normalize(), 0.12, fase(t, 8, 16) * v, t * 0.05, 32);
 			return;
 		}
 		if (d.fim >= 0) return;
 		Vec3 o = onde(d, t), k = p.cam.subtract(o).normalize();
-		Naiara.lua(p, o, tamanho(t), k.add(d.l.scale(0.35)).add(0, 0.25, 0).normalize(), 0.2, v * some(t, TOQUE + 1, TOQUE + 8), t * 0.006, 28);
+		Naiara.lua(p, o, tamanho(t), k.add(d.l.scale(0.9)).add(0, 0.5, 0).normalize(), 0.2, v * some(t, TOQUE + 1, TOQUE + 8), t * 0.004, 96);
 		mare(d, p, t, v, true);
 		float s = t - TOQUE;
 		if (s > 0) Naiara.coroa(p, d.c.add(d.f.scale(7.5)), 3 + s * 0.4, 9 * Math.sin(Math.PI * Math.min(1, 0.1 + s / 26)), s, some(s, 16, 28) * v, true, 24);
