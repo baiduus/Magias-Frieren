@@ -30,7 +30,7 @@ Use um pergaminho com o botão direito para despertar a técnica. Depois, **sem 
 - **Santuário:** Desmantelar, Clivar, Fuga e o domínio Santuário Malevolente
 - **Dez Sombras:** Lobos, Ave do Trovão, Mergulho, Colosso e o domínio Jardim das Sombras
 - **Itadori:** Rajada Divergente, Chute Manji, Sangue Perfurante, Golpe na Alma e Kokusen em Sequência
-- **Naiara** (personagem original do mod, lua e maré): Lâmina Crescente, Onda de Prata, Refluxo, Espelho d'Água, Oito Fases, Salto Lunar, Eclipse, Queda da Lua e o domínio Mar de Plenilúnio
+- **Naiara** (personagem original do mod, lua e maré): Lâmina Crescente, Onda de Prata, Refluxo, Espelho d'Água (use de novo para estilhaçar), Oito Fases, Salto Lunar, Eclipse, Queda da Lua e o domínio Mar de Plenilúnio
 - **Todos:** Punho Divergente e Investida
 
 O botão direito funciona com a mira em blocos e criaturas. Só não solta a técnica quando o clique abre alguma coisa, como um baú, uma porta ou uma troca com aldeão.

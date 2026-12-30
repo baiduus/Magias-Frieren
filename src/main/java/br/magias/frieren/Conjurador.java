@@ -47,6 +47,8 @@ public final class Conjurador {
 
 	static final class Sessao {
 		long espelhoAte;
+		/** Dano que o espelho já segurou. */
+		float espelhoCarga;
 		int apanhou = -1000, ultimoSalto, saltosNoAr;
 		final long[] recargas = new long[Magia.TODAS.length];
 		final List<Tarefa> tarefas = new ArrayList<>();
@@ -170,6 +172,10 @@ public final class Conjurador {
 		Sessao s = sessao(p);
 		DadosMago d = Anexos.dados(p);
 		Magia m = d.escolhida(jujutsu);
+		if (jujutsu && m == Magia.ESPELHO && s.relogio < s.espelhoAte) {
+			Mares.quebrarEspelho(p);
+			return;
+		}
 		if (s.relogio < s.ocupadoAte || s.relogio < s.recargas[m.ordinal()] || Anexos.tem(p, Anexos.ESCUDO)) return;
 		if (m.dominio() && Jujutsu.dominioAberto(p)) return;
 

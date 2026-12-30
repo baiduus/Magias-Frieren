@@ -118,6 +118,10 @@ final class Visual {
 			case Rede.Efeito.REFLUXO -> ATIVOS.add(new Naiara.Refluxo(e.de(), e.ate().x));
 			case Rede.Efeito.ESPELHO -> ATIVOS.add(new Naiara.Espelho(e.entidade(), e.extra()));
 			case Rede.Efeito.ESPELHO_BATE -> ATIVOS.add(new Naiara.Devolve(e.de(), e.ate()));
+			case Rede.Efeito.ESPELHO_QUEBRA -> {
+				ATIVOS.removeIf(a -> a instanceof Naiara.Espelho m && m.dono == e.entidade());
+				ATIVOS.add(new Naiara.Estilhaco(e.de(), e.ate(), e.extra()));
+			}
 			case Rede.Efeito.FASES -> ATIVOS.add(new Naiara.Fase(e.entidade(), e.ate(), e.extra()));
 			case Rede.Efeito.SALTO_LUNAR -> ATIVOS.add(e.extra() == 0 ? new Naiara.Salto(e.entidade(), e.de(), e.ate()) : new Naiara.Pouso(e.de(), e.ate().x));
 			case Rede.Efeito.ECLIPSE -> ATIVOS.add(new Naiara.Eclipse(e.de(), e.ate().x));

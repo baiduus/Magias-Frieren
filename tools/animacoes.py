@@ -614,3 +614,9 @@ animar('dominio_plenilunio', [  # as mãos fazem a lua diante do peito, sobem co
     (81, dict(pd=(-4, 24, 2), pe=(4, 24, -2), q=(0, 1, 0), t=(-6, 0, 0), d=(-15, 3, -4), e=(15, 3, -4), h=(-6, 0, 0))),
     (104, dict(q=(0, 1.2, 0), t=(-4, 0, 0), d=(-13, 7, -4), e=(13, 7, -4), h=(-2, 0, 0))),
     (120, SOLTA)], 134, rapidez=1.05)
+animar('espelho_quebra', [      # a palma encosta no espelho por dentro e empurra os cacos
+    (0, dict(pd=(-3.6, 24, 4), pe=(3.4, 24, -3.4), q=(0, 1.8, .8), t=(0, 40, 0), d=(-9, 4, 2), e=(4, 3, -11), h=(0, -16, 0))),
+    (3, dict(q=(0, 2, .4), t=(2, 44, 0), d=(-9, 4, 3), e=(4, 2, -12))),
+    (6, dict(pe=(3, 24, -8.6), pd=(-3.4, 24, 6.4), q=(0, 3, -3.4), t=(16, -40, 0), d=(-1, 0, -19), e=(10, 6, 5), h=(2, 14, 0))),
+    (15, dict(q=(0, 2.8, -3), t=(13, -36, 0), d=(-2, 0, -18))),
+    (26, SOLTA)], 36, rapidez=1.6)

@@ -571,6 +571,117 @@ final class Naiara {
 		}
 	}
 
+	/**
+	 * O espelho racha em volta da lua refletida, segura um instante e voa em cacos. Cada caco guarda o pedaço da imagem
+	 * que estava nele: céu, borda ou lua.
+	 */
+	static final class Estilhaco extends Efeito {
+		private static final int GOMOS = 11, ANEIS = 4, RACHA = 5;
+		private static final double[] RAIOS = {0, 0.27, 0.55, 0.8, 1};
+		final Vec3 c, dir, u, v;
+		final float forca;
+
+		Estilhaco(Vec3 c, Vec3 dir, int carga) {
+			super(34);
+			this.c = c;
+			this.dir = dir.normalize();
+			Vec3[] b = Pincel.base(this.dir);
+			u = b[0];
+			v = b[1];
+			forca = Math.min(1, carga / 40f);
+			Tremor.bater(c, 0.3 + 0.35 * forca, 16);
+		}
+
+		/** Vértice da rede de rachaduras, em raios do espelho; vizinhos usam o mesmo, então não há fresta antes de quebrar. */
+		private double[] no(int anel, int gomo) {
+			int g = gomo % GOMOS;
+			double solto = anel == 0 || anel == ANEIS ? 0 : 0.09, r = RAIOS[anel] + (acaso(anel * 31 + g, 1) - 0.5) * solto * 1.6;
+			double a = (g + (anel == 0 ? 0 : (acaso(anel * 17 + g, 2) - 0.5) * 0.62)) * Math.TAU / GOMOS;
+			return new double[] {Math.cos(a) * r, Math.sin(a) * r};
+		}
+
+		private static int imagem(double x, double y, float a) {
+			// A mesma cena do espelho inteiro: noite funda, com a lua acima do centro
+			double lua = Math.sqrt(x * x + (y - 0.3) * (y - 0.3));
+			int cor = lua < 0.3 ? 0xF4F1E6 : lua < 0.5 ? 0x7C94E8 : Pincel.misturar(0x1C3496, 0x0A1448, (float) Math.clamp(0.5 - y * 0.6, 0, 1));
+			return Pincel.cor(cor, a);
+		}
+
+		private void caco(Pincel p, double[][] q, int id, float t, boolean cheio) {
+			double mx = 0, my = 0;
+			for (double[] k : q) {
+				mx += k[0] / q.length;
+				my += k[1] / q.length;
+			}
+			float s = Math.max(0, t - RACHA);
+			double vel = 0.85 + 0.75 * acaso(id, 5), abre = 0.17 + 0.05 * acaso(id, 6), raio = 1.4 + 0.25 * forca;
+			// Enquanto racha, os cacos só desencaixam; depois saem em leque
+			double folga = 0.05 * Pincel.suave(t / RACHA), voa = 13.5 * vel * (1 - Math.exp(-s * 0.1));
+			Vec3 m = c.add(u.scale(mx * raio * (1 + folga) + mx * voa * abre * 2)).add(v.scale(my * raio * (1 + folga) + my * voa * abre * 2)).add(dir.scale(voa + (acaso(id, 7) - 0.5) * 0.14 * Pincel.suave(t / RACHA))).add(0, -0.006 * s * s, 0);
+			double gira = s * (0.16 + 0.22 * acaso(id, 8)) * (id % 2 == 0 ? 1 : -1);
+			Vec3 eixo = u.scale(acaso(id, 9) - 0.5).add(v.scale(acaso(id, 10) - 0.5)).add(dir.scale(0.2)).normalize();
+			float a = some(t, 20 + 8 * (float) acaso(id, 11), 33);
+			if (a <= 0.02f) return;
+			Vec3[] w = new Vec3[4];
+			int[] cor = new int[4];
+			for (int i = 0; i < 4; i++) {
+				double[] k = q[Math.min(i, q.length - 1)];
+				Vec3 r = u.scale((k[0] - mx) * raio).add(v.scale((k[1] - my) * raio));
+				w[i] = m.add(rodar(r, eixo, gira));
+				cor[i] = imagem(k[0], k[1], a * 0.94f);
+			}
+			if (cheio) {
+				p.quad(w[0], cor[0], w[1], cor[1], w[2], cor[2], w[3], cor[3]);
+				// Reflexo que varre o vidro enquanto ele gira
+				double brilho = Math.pow(Math.abs(Math.sin(gira * 1.3 + id)), 8);
+				if (brilho > 0.05) {
+					int z = Pincel.cor(0xFFFFFF, a * (float) brilho * 0.85f), n = Pincel.cor(0xFFFFFF, 0);
+					p.quad(w[0], z, w[1], n, w[2], z, w[3], n);
+				}
+				for (int i = 0; i < q.length; i++) p.barra(w[i], w[(i + 1) % q.length], 0.013, 0.013, 0xF6F9FF, a, a);
+				return;
+			}
+			for (int i = 0; i < q.length; i++) p.fita(w[i], w[(i + 1) % q.length], 0.07, 0.07, 0x6C8CFF, a * 0.6f, a * 0.6f);
+			if (s > 0) p.fita(m, m.subtract(dir.scale(Math.min(voa, 2.2) * some(s, 6, 20))), 0.1, 0.004, 0xA8BEFF, a * 0.7f, 0);
+		}
+
+		private static Vec3 rodar(Vec3 r, Vec3 e, double g) {
+			return r.scale(Math.cos(g)).add(e.cross(r).scale(Math.sin(g))).add(e.scale(e.dot(r) * (1 - Math.cos(g))));
+		}
+
+		private void forma(Pincel p, float t, boolean cheio) {
+			int id = 0;
+			for (int k = 0; k < ANEIS; k++) for (int g = 0; g < GOMOS; g++) {
+				double[] a0 = no(k, g), a1 = no(k, g + 1), b0 = no(k + 1, g), b1 = no(k + 1, g + 1);
+				if (k == 0) caco(p, new double[][] {a0, b0, b1}, id++, t, cheio);
+				else if (acaso(k * 13 + g, 12) < 0.55) {
+					caco(p, new double[][] {a0, b0, b1}, id++, t, cheio);
+					caco(p, new double[][] {a0, b1, a1}, id++, t, cheio);
+				} else caco(p, new double[][] {a0, b0, b1, a1}, id++, t, cheio);
+			}
+		}
+
+		@Override
+		void luz(Pincel p, float t, float pt) {
+			forma(p, t, false);
+			float s = t - RACHA;
+			p.brilho(c, 2.4 + forca, 0x8CA4FF, (s < 0 ? t / RACHA : some(s, 0, 9)) * 0.8f);
+			if (s > 0) {
+				for (int k = 0; k < 2; k++) p.anel(c, u, v, (2.8 + forca) * Pincel.suave((s - k * 2) / 10) - 0.2, (2.8 + forca) * Pincel.suave((s - k * 2) / 10), k == 0 ? 0xFFFFFF : 0x86A0FF, 0, some(s, 1 + k * 2, 11), 0, Math.TAU);
+				centelha(p, c, 2.2 * some(s, 0, 7), 0xFFFFFF, some(s, 0, 7));
+				for (int i = 0; i < 16; i++) {
+					Vec3 d = u.scale(acaso(i, 31) - 0.5).add(v.scale(acaso(i, 32) - 0.5)).scale(0.7).add(dir).normalize();
+					centelha(p, c.add(d.scale(13 * acaso(i, 33) * Pincel.suave(s / 16))), 0.22 + 0.14 * Math.sin(t * 0.8 + i), 0xE6EDFF, some(s, 9, 26));
+				}
+			}
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			forma(p, t, true);
+		}
+	}
+
 	// ------------------------------------------------------------------ Oito Fases
 
 	static final class Fase extends Efeito {

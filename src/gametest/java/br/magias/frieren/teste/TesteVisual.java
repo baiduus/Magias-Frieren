@@ -430,7 +430,24 @@ public class TesteVisual implements FabricClientGameTest {
 		c.waitTicks(4);
 		float depois = vidaDe("husk");
 		exigir(depois < cheia, "o espelho deveria devolver o golpe: " + cheia + " -> " + depois);
-		c.waitTicks(100);
+		// Usar de novo quebra o espelho e os cacos acertam quem está na frente
+		cmd("kill @e[type=!player]");
+		c.waitTicks(3);
+		cmd("summon husk 0 -60 6 {NoAI:1b,PersistenceRequired:1b}");
+		lado(65, 6);
+		c.waitTicks(3);
+		cheia = vidaDe("husk");
+		c.getInput().pressKey(InputConstants.KEY_X);
+		int foi = 0;
+		for (int t : new int[] {4, 7, 9, 12, 16, 22}) {
+			c.waitTicks(t - foi);
+			foi = t;
+			foto("m_espelho_quebra_" + (t < 10 ? "0" : "") + t);
+		}
+		depois = vidaDe("husk");
+		exigir(depois < cheia, "os cacos do espelho deveriam ferir: " + cheia + " -> " + depois);
+		lado(0, 0);
+		c.waitTicks(40);
 		cmd("kill @e[type=!player]");
 		estilo(Magia.SANTUARIO_ESTILO);
 	}

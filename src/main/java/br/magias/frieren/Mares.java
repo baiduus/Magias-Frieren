@@ -26,7 +26,7 @@ final class Mares {
 			case CRESCENTE -> crescente(p, poder);
 			case ONDA -> onda(p, poder);
 			case REFLUXO -> refluxo(p, poder);
-			case ESPELHO -> espelho(p);
+			case ESPELHO -> espelho(p, poder);
 			case FASES -> fases(p, poder);
 			case SALTO -> salto(p, poder);
 			case ECLIPSE -> eclipse(p, poder);
@@ -152,13 +152,22 @@ final class Mares {
 	private static final int ESPELHO = 100;
 	private static boolean devolvendo;
 
-	/** Espelho d'Água: por cinco segundos, o que vem de frente volta para quem mandou. */
-	private static void espelho(ServerPlayer p) {
+	/** Espelho d'Água: por cinco segundos, o que vem de frente volta para quem mandou. No fim, ou ao usar de novo, ele estilhaça. */
+	private static void espelho(ServerPlayer p, float poder) {
+		Conjurador.sessao(p).espelhoCarga = 0;
 		Conjurador.sessao(p).espelhoAte = Conjurador.sessao(p).relogio + ESPELHO;
 		Rede.efeito(p, Rede.Efeito.ESPELHO, p.position(), p.getLookAngle(), ESPELHO);
 		Conjurador.som(p, p.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 1.6f, 0.7f);
 		Conjurador.agendar(p, 0, t -> {
-			if (t >= ESPELHO || !Conjurador.feiticeiro(p) || !p.isAlive()) return true;
+			if (!Conjurador.feiticeiro(p) || !p.isAlive()) {
+				Conjurador.sessao(p).espelhoAte = 0;
+				return true;
+			}
+			// espelhoAte zera quando ele é quebrado antes da hora
+			if (t >= ESPELHO || Conjurador.sessao(p).espelhoAte == 0) {
+				estilhacar(p, poder);
+				return true;
+			}
 			Vec3 olho = p.getEyePosition(), dir = p.getLookAngle();
 			for (var e : p.level().getEntities(p, p.getBoundingBox().inflate(3.4), e -> e instanceof Projectile)) {
 				Projectile j = (Projectile) e;
@@ -169,11 +178,48 @@ final class Mares {
 				j.setOwner(p);
 				j.setDeltaMovement(volta.scale(Math.max(1.2, v.length() * 1.5)));
 				j.syncVelocity = true;
+				Conjurador.sessao(p).espelhoCarga += 5;
 				brilhar(p, j.position());
 			}
 			return false;
 		});
 	}
+
+	/** Pedido de quebrar antes da hora; o estilhaço sai no próximo tick. */
+	static void quebrarEspelho(ServerPlayer p) {
+		Conjurador.sessao(p).espelhoAte = 0;
+		Rede.transmitir(p, new Rede.Animar(p.getId(), "espelho_quebra"));
+	}
+
+	/** Os cacos saem em leque; cada golpe que o espelho segurou deixa todos mais fortes. */
+	private static void estilhacar(ServerPlayer p, float poder) {
+		Conjurador.Sessao s = Conjurador.sessao(p);
+		float carga = Math.min(60, s.espelhoCarga);
+		s.espelhoAte = 0;
+		s.espelhoCarga = 0;
+		ocupar(p, 8);
+		Vec3 dir = p.getLookAngle(), de = p.getEyePosition().add(0, -0.25, 0).add(dir.scale(1.55));
+		Rede.efeito(p, Rede.Efeito.ESPELHO_QUEBRA, de, dir, (int) carga);
+		Conjurador.som(p, de, SoundEvents.SHIELD_BREAK.value(), 1.6f, 1.3f);
+		Conjurador.som(p, de, SoundEvents.AMETHYST_BLOCK_BREAK, 2f, 0.7f);
+		Set<LivingEntity> ja = new HashSet<>();
+		Conjurador.agendar(p, CACOS, t -> {
+			double longe = 1 + t * 1.35;
+			for (LivingEntity e : Conjurador.alvos(p, new AABB(de, de.add(dir.scale(longe))).inflate(longe * 0.5 + 1))) {
+				Vec3 rel = e.getBoundingBox().getCenter().subtract(de);
+				double d = rel.length();
+				if (d > longe + 0.8 || d > 1.5 && rel.scale(1 / d).dot(dir) < 0.82 || !p.hasLineOfSight(e) || !ja.add(e)) continue;
+				Conjurador.ferir(p, e, 12 * poder + carga * 1.2f);
+				e.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 60, 1, false, false), p);
+				Jujutsu.lancar(e, dir.scale(0.7).add(0, 0.25, 0));
+				Conjurador.som(p, e.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1.4f, 1.5f);
+			}
+			return t >= 11;
+		});
+	}
+
+	/** Ticks em que o espelho racha parado antes de os cacos voarem. */
+	private static final int CACOS = 5;
 
 	private static void brilhar(ServerPlayer p, Vec3 onde) {
 		Rede.efeito(p, Rede.Efeito.ESPELHO_BATE, onde, p.getLookAngle(), 0);
@@ -188,6 +234,7 @@ final class Mares {
 		if (devolvendo || s.relogio >= s.espelhoAte || origem == null || fonte.getEntity() == p) return true;
 		Vec3 rel = origem.subtract(p.position().add(0, 1, 0));
 		if (rel.lengthSqr() > 1.0e-4 && rel.normalize().dot(p.getLookAngle()) < 0) return true;
+		s.espelhoCarga += dano;
 		brilhar(p, p.getEyePosition().add(p.getLookAngle().scale(1.5)));
 		if (fonte.getEntity() instanceof LivingEntity e && e.isAlive()) {
 			devolvendo = true;

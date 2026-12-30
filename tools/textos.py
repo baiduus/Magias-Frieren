@@ -81,7 +81,7 @@ magia.magiasfrieren.onda_de_prata.desc|Parede de água que cresce e carrega todo
 magia.magiasfrieren.refluxo|Refluxo|Undertow
 magia.magiasfrieren.refluxo.desc|A maré recua, arrasta todos e volta de uma vez para cima|The tide drags everyone in, then bursts upward
 magia.magiasfrieren.espelho_dagua|Espelho d'Água|Water Mirror
-magia.magiasfrieren.espelho_dagua.desc|Por 5 segundos, devolve golpes e projéteis que vêm de frente|For 5 seconds, returns frontal hits and projectiles
+magia.magiasfrieren.espelho_dagua.desc|Devolve golpes por 5 segundos. Use de novo para estilhaçar: quanto mais segurou, mais forte|Returns hits for 5 seconds. Use again to shatter it: the more it held, the harder it hits
 magia.magiasfrieren.oito_fases|Oito Fases|Eight Phases
 magia.magiasfrieren.oito_fases.desc|Oito luas perseguem os alvos; a cheia bate mais forte|Eight moons chase targets; the full one hits hardest
 magia.magiasfrieren.salto_lunar|Salto Lunar|Lunar Leap
