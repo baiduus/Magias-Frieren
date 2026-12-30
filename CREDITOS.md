@@ -9,7 +9,7 @@ Os efeitos abaixo foram adaptados destes projetos abertos e reescritos em Java p
 | [villager-dusk/hitfeel](https://github.com/villager-dusk/hitfeel) | MIT | Peso do golpe: pausa curta, tremor e faíscas (socos, chute, Kokusen) |
 | [kai777123/godot-4-free-vfx](https://github.com/kai777123/godot-4-free-vfx) | MIT | Rastros, faíscas e ondas de choque (socos, explosões) |
 | [CaptainProton42/DynamicWaterDemo](https://github.com/CaptainProton42/DynamicWaterDemo) | MIT | Água que reage ao toque (Mar de Plenilúnio, Corrente Guiada) |
-| [xavineditor/BBSVFX](https://github.com/xavineditor/BBSVFX) | MIT | Explosão de cinema, do fogo à fumaça (Fuga, Vermelho) |
+| [xavineditor/BBSVFX](https://github.com/xavineditor/BBSVFX) | MIT | Explosão de cinema, do fogo à fumaça (Fuga) |
 | [CaptainProton42/GodotWaterfallShader](https://github.com/CaptainProton42/GodotWaterfallShader) | MIT | Cachoeira de desenho animado (coluna do Refluxo) |
 | [kulesz/PlanetaryWater](https://github.com/kulesz/PlanetaryWater) | MIT | Esfera de água com ondas (Refluxo, Corrente Guiada) |
 | [AbstractBorderStudio/energy-shield-shader-with-impact-effect](https://github.com/AbstractBorderStudio/energy-shield-shader-with-impact-effect) | MIT | Escudo que ondula onde leva o golpe (escudo hexagonal, guarda, Infinito) |

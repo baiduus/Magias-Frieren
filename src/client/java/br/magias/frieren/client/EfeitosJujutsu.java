@@ -136,7 +136,7 @@ final class EfeitosJujutsu {
 			}
 			if (m == Magia.ROXO && idade > 20) Tremor.bater(e.position(), 0.05, 20);
 			var r = n.getRandom();
-			if (idade % 2 == 0) {
+			if (idade % 2 == 0 && m != Magia.PRESSAO) {
 				double a = r.nextDouble() * Math.TAU;
 				n.addParticle(new DustParticleOptions(m.cor, 1.1f), e.getX() + Math.cos(a) * 0.9, e.getY() + r.nextDouble() * 1.6, e.getZ() + Math.sin(a) * 0.9, 0, 0.1, 0);
 			}
@@ -913,8 +913,6 @@ final class EfeitosJujutsu {
 			this.c = c;
 			this.dir = dir.normalize();
 			this.pe = Naiara.noChao(c);
-			// O espaço atrás do alvo racha em placas
-			Visual.somar(new Choque.Racha(c.add(this.dir.scale(1.1)), this.dir, 2.5, 9, 0xFF2038, 30));
 			Tremor.bater(c, 1, 16);
 			Tremor.impacto(c);
 		}

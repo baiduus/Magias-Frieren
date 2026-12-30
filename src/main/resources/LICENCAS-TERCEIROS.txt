@@ -399,7 +399,7 @@ SOFTWARE.
 
 --- xavineditor/BBSVFX
 https://github.com/xavineditor/BBSVFX
-Uso: Explosão de cinema, do fogo à fumaça (Fuga, Vermelho). Código modificado.
+Uso: Explosão de cinema, do fogo à fumaça (Fuga). Código modificado.
 
 MIT License
 

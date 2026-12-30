@@ -178,7 +178,6 @@ final class Rubra {
 		@Override
 		void tick(ClientLevel n) {
 			if (idade == 0) EfeitosJujutsu.detritos(n, c, raio * 0.8, (int) (raio * 16));
-			if (idade == 2 && raio > 3.5) Visual.somar(new Nuvem(c.add(0, -raio * 0.2, 0), raio * 0.62, 58, Nuvem.RUBRO, 0x6A4A50));
 			if (idade == 3) EfeitosJujutsu.detritos(n, c, raio * 1.3, (int) (raio * 9));
 		}
 

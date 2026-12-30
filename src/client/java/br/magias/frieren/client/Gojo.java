@@ -224,7 +224,7 @@ final class Gojo {
 		}
 	}
 
-	/** Pressão do Infinito: paredes de espaço que avançam uma atrás da outra e esmagam o que estiver na frente. */
+	/** Pressão do Infinito: ondas lisas que avançam uma atrás da outra e esmagam o que estiver na frente. */
 	static final class Pressao extends Efeito {
 		private static final int DURA = 26;
 		final int dono;
@@ -241,8 +241,6 @@ final class Gojo {
 			Entity e = entidade(dono);
 			if (e == null || idade > DURA) return;
 			Tremor.bater(e.position(), 0.1, 16);
-			Vec3 f = e.getLookAngle();
-			EfeitosJujutsu.detritos(n, e.position().add(f.multiply(1, 0, 1).scale(2 + idade * 0.45)), raio * 0.7, 9);
 		}
 
 		@Override
@@ -252,28 +250,20 @@ final class Gojo {
 			Vec3 f = e.getViewVector(pt), o = e.getEyePosition(pt).add(0, -0.2, 0);
 			Vec3[] b = Pincel.base(f);
 			float a = some(t, DURA, vida) * Pincel.suave(t / 3);
-			for (int k = 0; k < 5; k++) {
-				double u = (t * 0.075 + k / 5.0) % 1, d = 1.4 + u * 12, r = raio * (0.45 + 0.6 * u);
-				float forca = a * (float) Math.sin(Math.PI * Math.min(1, u * 1.15 + 0.05));
+			// Ondas lisas que avançam e se abrem: só aros finos, com um rastro macio por dentro
+			for (int k = 0; k < 6; k++) {
+				double u = (t * 0.06 + k / 6.0) % 1, d = 1.2 + u * 12.5, r = raio * (0.3 + 0.75 * Math.sqrt(u));
+				float forca = a * (float) Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.04));
 				Vec3 c = o.add(f.scale(d));
-				// Cada parede é uma malha de hexágonos, mais nítida na borda
-				p.anel(c, b[0], b[1], r * 0.93, r, CLARO, 0, forca, 0, Math.TAU);
-				p.anel(c, b[0], b[1], r, r * 1.05, AZUL, forca, 0, 0, Math.TAU);
-				p.disco(c, b[0], b[1], r * 0.93, AZUL, forca * 0.02f, forca * 0.16f);
-				for (int i = 0; i < 19; i++) {
-					double g = i * 2.39996, l = r * 0.86 * Math.sqrt((i + 0.4) / 19);
-					Vec3 m = Pincel.ponto(c, b[0], b[1], l, g);
-					double h = r * 0.13;
-					for (int s = 0; s < 6; s++) {
-						Vec3 q0 = Pincel.ponto(m, b[0], b[1], h, s * Math.TAU / 6), q1 = Pincel.ponto(m, b[0], b[1], h, (s + 1) * Math.TAU / 6);
-						p.fita(q0, q1, 0.025, 0.025, CLARO, forca * 0.45f, forca * 0.45f);
-					}
-				}
+				p.anel(c, b[0], b[1], r * 0.72, r, AZUL, 0, forca * 0.3f, 0, Math.TAU);
+				p.anel(c, b[0], b[1], r - 0.03, r + 0.03, BRANCO, forca, forca, 0, Math.TAU);
+				p.anel(c, b[0], b[1], r + 0.03, r + 0.3, AZUL, forca * 0.5f, 0, 0, Math.TAU);
 			}
-			for (int i = 0; i < 26; i++) {
-				double u = (t * 0.12 + acaso(i, 1)) % 1, g = acaso(i, 2) * Math.TAU, r = raio * (0.3 + 0.75 * acaso(i, 3));
-				Vec3 q = Pincel.ponto(o.add(f.scale(1 + u * 12)), b[0], b[1], r * (0.5 + 0.5 * u), g);
-				p.fita(q, q.add(f.scale(1.6)), 0.004, 0.05, i % 4 == 0 ? BRANCO : AZUL, 0, a * 0.8f * (float) (1 - u));
+			// O ar comprimido: fios retos que seguem a abertura do cone
+			for (int i = 0; i < 44; i++) {
+				double u = (t * 0.085 + acaso(i, 1)) % 1, v = Math.min(1, u + 0.16), g = i * 2.39996, r = raio * (0.25 + 0.75 * acaso(i, 3));
+				Vec3 q0 = Pincel.ponto(o.add(f.scale(1.2 + u * 12.5)), b[0], b[1], r * (0.3 + 0.75 * Math.sqrt(u)), g), q1 = Pincel.ponto(o.add(f.scale(1.2 + v * 12.5)), b[0], b[1], r * (0.3 + 0.75 * Math.sqrt(v)), g);
+				p.fita(q0, q1, 0.004, 0.03, i % 3 == 0 ? BRANCO : AZUL, 0, a * 0.85f * (float) Math.sin(Math.PI * u));
 			}
 			p.brilho(o.add(f.scale(0.9)), 0.9, AZUL, a * 0.7f);
 			p.brilho(o.add(f.scale(0.9)), 0.3, BRANCO, a);
