@@ -1,6 +1,5 @@
 package br.magias.frieren.client;
 
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -26,11 +25,6 @@ final class Nuvem extends Efeito {
 		this.fumaca = fumaca;
 		for (int i = 0; i < ordem.length; i++) ordem[i] = i;
 		Tremor.bater(c, Math.min(1, 0.35 + raio * 0.06), raio * 8);
-	}
-
-	@Override
-	void tick(ClientLevel n) {
-		if (idade == 0) EfeitosJujutsu.detritos(n, c, raio * 0.7, (int) Math.min(120, raio * 14));
 	}
 
 	/** Posição, raio, calor e claridade de um gomo. */

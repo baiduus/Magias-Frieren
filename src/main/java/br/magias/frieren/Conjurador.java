@@ -18,7 +18,6 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -321,7 +320,6 @@ public final class Conjurador {
 		for (LivingEntity alvo : noCaminho(p, de, ate, grande ? 0.45 : 0.3)) {
 			if (ferir(p, alvo, dano)) alvo.push(dir.x * 0.35, 0.08, dir.z * 0.35);
 		}
-		p.level().sendParticles(ParticleTypes.END_ROD, ate.x, ate.y, ate.z, grande ? 14 : 6, 0.15, 0.15, 0.15, 0.12);
 		Rede.efeito(p, Rede.Efeito.FEIXE, de, ate, grande ? 1 : 0);
 		som(p, de, SoundEvents.WARDEN_SONIC_BOOM, grande ? 0.55f : 0.3f, grande ? 1.75f : 2f);
 		som(p, ate, ESTILHACO, 1f, 0.7f);

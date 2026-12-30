@@ -5,10 +5,6 @@ import java.util.Random;
 import br.magias.frieren.Magia;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -45,23 +41,6 @@ final class EfeitosJujutsu {
 		Vec3 olhar = e.getViewVector(pt), lado = olhar.cross(new Vec3(0, 1, 0));
 		lado = lado.lengthSqr() < 1.0e-4 ? X : lado.normalize();
 		return e.getEyePosition(pt).add(olhar.scale(primeiraPessoa(e) ? 1.7 : 1.15)).add(lado.scale(0.22)).add(0, -0.22, 0);
-	}
-
-	/** Pedaços do chão que voam com o impacto. */
-	static void detritos(ClientLevel n, Vec3 c, double raio, int quantos) {
-		var r = n.getRandom();
-		for (int i = 0; i < quantos; i++) {
-			double a = r.nextDouble() * Math.TAU;
-			double d = Math.sqrt(r.nextDouble()) * raio;
-			double x = c.x + Math.cos(a) * d;
-			double z = c.z + Math.sin(a) * d;
-			for (int y = 1; y >= -3; y--) {
-				var b = n.getBlockState(BlockPos.containing(x, c.y + y, z));
-				if (b.isAir()) continue;
-				n.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, b), x, Math.floor(c.y + y) + 1.1, z, Math.cos(a) * 0.25, 0.25 + r.nextDouble() * 0.4, Math.sin(a) * 0.25);
-				break;
-			}
-		}
 	}
 
 	/** Orbe com camadas: halo, casca, miolo e fitas girando em volta. */
@@ -138,14 +117,13 @@ final class EfeitosJujutsu {
 			var r = n.getRandom();
 			if (idade % 2 == 0 && m != Magia.PRESSAO) {
 				double a = r.nextDouble() * Math.TAU;
-				n.addParticle(new DustParticleOptions(m.cor, 1.1f), e.getX() + Math.cos(a) * 0.9, e.getY() + r.nextDouble() * 1.6, e.getZ() + Math.sin(a) * 0.9, 0, 0.1, 0);
 			}
 		}
 
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
-			if (e != null && m == Magia.MUNDO) Cortes.anuncio(p, e.getPosition(pt), t, m.preparo, Cortes.Camada.MIOLO);
+			if (e != null && m == Magia.MUNDO) Cortes.anuncio(p, e.getPosition(pt), e.getViewVector(pt), t, m.preparo, Cortes.Camada.MIOLO);
 			if (e != null && m == Magia.VERMELHO) vermelho(p, e, t, pt, true);
 		}
 
@@ -196,7 +174,7 @@ final class EfeitosJujutsu {
 					}
 				}
 				case MUNDO -> {
-					Cortes.anuncio(p, pes, t, m.preparo, Cortes.Camada.LUZ);
+					Cortes.anuncio(p, pes, e.getViewVector(pt), t, m.preparo, Cortes.Camada.LUZ);
 					for (int i = 0; i < 14; i++) {
 						double g = i * Math.TAU / 14 - t * 0.06, h = 1.2 + 1.3 * Math.abs(Math.sin(i * 1.7 + t * 0.35));
 						Vec3 b0 = pes.add(Math.cos(g) * 0.55, 0.05, Math.sin(g) * 0.55);
@@ -346,13 +324,6 @@ final class EfeitosJujutsu {
 			c = c.lerp(alvo, 0.55);
 			forca += (forcaAlvo - forca) * 0.18;
 			Tremor.bater(c, 0.06 + 0.03 * (forca - 1), 18);
-			var r = n.getRandom();
-			for (int i = 0; i < 5 * forca; i++) {
-				Vec3 d = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize();
-				Vec3 q = c.add(d.scale((3 + r.nextDouble() * 4) * forca));
-				n.addParticle(ParticleTypes.END_ROD, q.x, q.y, q.z, -d.x * 0.42, -d.y * 0.42, -d.z * 0.42);
-			}
-			if (idade % 3 == 0 || forca > 1.5) detritos(n, c, 5 * forca, (int) (5 * forca));
 		}
 
 		@Override
@@ -461,9 +432,7 @@ final class EfeitosJujutsu {
 			if (m.variante(g) == 2) Tremor.bater(e.position(), 0.075, 12);
 			if (m == Magia.ROXO && g > Magia.ROXO_SOBE) {
 				Tremor.vinheta(0x0A0018, 0.5f * Math.min(1, (g - Magia.ROXO_SOBE) / 30f));
-				double y = Cortes.chao(n, e.getX(), e.getY(), e.getZ(), 14);
-				if (!Double.isNaN(y)) detritos(n, new Vec3(e.getX(), y, e.getZ()), 7, 7);
-			} else if (m != Magia.AZUL && idade % 4 == 0) detritos(n, e.position(), 2.2, 3 + 3 * m.variante(g));
+			}
 		}
 
 		@Override
@@ -582,11 +551,6 @@ final class EfeitosJujutsu {
 		}
 
 		@Override
-		void tick(ClientLevel n) {
-			if (idade < 7) detritos(n, c, raio * (idade + 1) / 7.0, 26);
-		}
-
-		@Override
 		void luz(Pincel p, float t, float pt) {
 			double e = Pincel.suave(t / 11) * raio;
 			float a = some(t, 3, vida);
@@ -645,18 +609,6 @@ final class EfeitosJujutsu {
 		}
 
 		@Override
-		void tick(ClientLevel n) {
-			if (idade == 0) {
-				detritos(n, c, raio * 0.8, (int) (raio * 16));
-				var r = n.getRandom();
-				for (int i = 0; i < raio * 5; i++) {
-					Vec3 d = new Vec3(r.nextGaussian(), r.nextGaussian() * 0.6 + 0.2, r.nextGaussian()).normalize().scale(0.25 + r.nextDouble() * 0.3);
-					n.addParticle(ParticleTypes.POOF, c.x, c.y, c.z, d.x, d.y, d.z);
-				}
-			}
-		}
-
-		@Override
 		void luz(Pincel p, float t, float pt) {
 			float q = t / vida;
 			float a = (1 - q) * (1 - q);
@@ -699,9 +651,6 @@ final class EfeitosJujutsu {
 		void tick(ClientLevel n) {
 			Vec3 c = em(idade);
 			Tremor.bater(c, 0.16, 22);
-			detritos(n, c, 2.4 * tam, (int) (14 * tam));
-			var r = n.getRandom();
-			for (int i = 0; i < 4; i++) n.addParticle(ParticleTypes.REVERSE_PORTAL, c.x + r.nextGaussian() * 1.6, c.y + r.nextGaussian() * 1.6, c.z + r.nextGaussian() * 1.6, 0, 0, 0);
 		}
 
 		@Override
@@ -783,16 +732,6 @@ final class EfeitosJujutsu {
 		}
 
 		@Override
-		void tick(ClientLevel n) {
-			var r = n.getRandom();
-			if (idade < 22) for (int i = 0; i < 2 * tamanho; i++) {
-				double a = r.nextDouble() * Math.TAU;
-				double d = Math.sqrt(r.nextDouble()) * 1.3 * tamanho;
-				n.addParticle(ParticleTypes.SQUID_INK, c.x + Math.cos(a) * d, c.y + 0.1, c.z + Math.sin(a) * d, 0, 0.06 + r.nextDouble() * 0.08, 0);
-			}
-		}
-
-		@Override
 		void sombra(Pincel p, float t, float pt) {
 			double r = 1.5 * tamanho * Pincel.suave(t / 6) * some(t, 22, vida);
 			p.disco(c.add(0, 0.035, 0), X, Z, r, PRETO, 0.98f, 0.85f);
@@ -859,12 +798,6 @@ final class EfeitosJujutsu {
 		}
 
 		@Override
-		void tick(ClientLevel n) {
-			if (idade == 0 && forca > 1) detritos(n, c, 1.2, 14);
-			if (idade == 0) for (int i = 0; i < 5 * forca; i++) n.addParticle(ParticleTypes.CRIT, c.x, c.y, c.z, n.getRandom().nextGaussian() * 0.5, n.getRandom().nextGaussian() * 0.4, n.getRandom().nextGaussian() * 0.5);
-		}
-
-		@Override
 		void luz(Pincel p, float t, float pt) {
 			float q = t / vida;
 			float a = (1 - q) * (1 - q);
@@ -926,11 +859,6 @@ final class EfeitosJujutsu {
 				long s = r.nextLong();
 				faisca(p, c, fim, new Random(s), escura ? 0.075 : 0.12, escura ? 0x050003 : 0xFF1020, escura ? a : a * 0.95f, escura);
 			}
-		}
-
-		@Override
-		void tick(ClientLevel n) {
-			if (idade == 0) detritos(n, c, 2.4, 40);
 		}
 
 		@Override

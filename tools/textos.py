@@ -118,7 +118,7 @@ magia.magiasfrieren.grade_de_cortes.desc|Parede de cortes cruzados que avança f
 magia.magiasfrieren.teia_de_cortes|Teia de Cortes|Slash Web
 magia.magiasfrieren.teia_de_cortes.desc|Toque no chão: os cortes se espalham à sua volta|Touch the ground: slashes spread around you
 magia.magiasfrieren.corte_do_mundo|Corte do Mundo|World-Cutting Slash
-magia.magiasfrieren.corte_do_mundo.desc|Divide tudo até o horizonte e abre um abismo no chão|Splits everything to the horizon and opens a chasm
+magia.magiasfrieren.corte_do_mundo.desc|Divide tudo até o horizonte e abre o chão com um único corte|Splits everything to the horizon in a single slash
 mensagem.magiasfrieren.infinito_on|Infinito ligado|Infinity on
 mensagem.magiasfrieren.infinito_off|Infinito desligado|Infinity off
 mensagem.magiasfrieren.kokusen|KOKUSEN|BLACK FLASH

@@ -2,7 +2,6 @@ package br.magias.frieren.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -66,11 +65,6 @@ final class Fuga {
 			if (idade == PALMAS) {
 				Tremor.bater(pes, 0.8, 16);
 				Tremor.clarear(pes, 0xFFB060, 0.6f, 14);
-				EfeitosJujutsu.detritos(n, pes, 2.4, 40);
-			}
-			for (int i = 0; i < (idade < PALMAS ? 1 : 3); i++) {
-				double a = r.nextDouble() * Math.TAU, d = 0.8 + r.nextDouble() * 2.2;
-				n.addParticle(ParticleTypes.SMALL_FLAME, pes.x + Math.cos(a) * d, pes.y + 0.1, pes.z + Math.sin(a) * d, 0, 0.05 + r.nextDouble() * 0.07, 0);
 			}
 		}
 
@@ -313,9 +307,6 @@ final class Fuga {
 		@Override
 		void tick(ClientLevel n) {
 			Vec3 c = de.lerp(ate, Math.min(1, (double) idade / viagem));
-			var r = n.getRandom();
-			for (int i = 0; i < 12; i++) n.addParticle(ParticleTypes.FLAME, c.x + r.nextGaussian() * 0.3, c.y + r.nextGaussian() * 0.3, c.z + r.nextGaussian() * 0.3, r.nextGaussian() * 0.06, r.nextGaussian() * 0.06, r.nextGaussian() * 0.06);
-			if (idade < viagem) EfeitosJujutsu.detritos(n, c, 1.4, 6);
 		}
 
 		@Override
@@ -393,28 +384,16 @@ final class Fuga {
 			var r = n.getRandom();
 			if (idade < ESFERA) {
 				Tremor.bater(c, 0.05 + 0.09 * idade / ESFERA, 45);
-				for (int i = 0; i < 5; i++) {
-					double a = r.nextDouble() * Math.TAU, d = 5 + r.nextDouble() * 7;
-					n.addParticle(ParticleTypes.FLAME, c.x + Math.cos(a) * d, c.y + r.nextDouble() * 5, c.z + Math.sin(a) * d, -Math.cos(a) * 0.32, 0.02, -Math.sin(a) * 0.32);
-				}
-				if (idade % 3 == 0) EfeitosJujutsu.detritos(n, c, raio * 0.7, 6);
 				return;
 			}
 			if (idade == ESFERA) {
 				Tremor.bater(c, 1, 90);
 				Tremor.clarear(c, 0xFFE0B0, 0.95f, 90);
-				EfeitosJujutsu.detritos(n, c, raio, 160);
-				Visual.somar(new Choque.Racha(c.add(0, 5, 0), new Vec3(0.3, 0.1, 1), 8, 7, 0xFFA040, 34));
 			}
 			// Quando a coluna se recolhe, o fogo que sobrou sobe, enrola e esfria até virar fumaça
 			if (idade == RECUO - 14) Visual.somar(new Nuvem(c, raio * 1.15, 130, Nuvem.FOGO, 0x9A8A80));
 			if (idade < RECUO) {
 				Tremor.bater(c, 0.12, 55);
-				for (int i = 0; i < 8; i++) {
-					double a = r.nextDouble() * Math.TAU, d = raio * (0.7 + r.nextDouble() * 0.5);
-					n.addParticle(i % 4 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, c.x + Math.cos(a) * d, c.y + 0.3, c.z + Math.sin(a) * d, 0, 0.2 + r.nextDouble() * 0.5, 0);
-				}
-				if (idade % 2 == 0) n.addParticle(ParticleTypes.CAMPFIRE_SIGNAL_SMOKE, c.x + r.nextGaussian() * raio, c.y + 1, c.z + r.nextGaussian() * raio, 0, 0.12, 0);
 			}
 		}
 

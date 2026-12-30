@@ -1,7 +1,6 @@
 package br.magias.frieren.client;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -48,10 +47,6 @@ final class Plenilunio {
 			if (t % 7 == 0) d.mar.bater((r.nextDouble() - 0.5) * d.raio * 1.3, (r.nextDouble() - 0.5) * d.raio * 1.3, 0.7, -0.12);
 			if (t < TOQUE && (t - ABRE) % MARE == 15) d.mar.bater(0, 0, 2.4, 0.8);
 			if (t == TOQUE) d.mar.bater(d.f.x * 7.5, d.f.z * 7.5, 5, -1.7);
-		}
-		if (t > 20) for (int i = 0; i < 3; i++) {
-			double g = r.nextDouble() * Math.TAU, q = Math.sqrt(r.nextDouble()) * (t < ABRE ? 3 : d.raio * 0.9);
-			n.addParticle(ParticleTypes.END_ROD, d.c.x + Math.cos(g) * q, d.c.y + 0.1, d.c.z + Math.sin(g) * q, 0, 0.035, 0);
 		}
 	}
 

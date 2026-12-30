@@ -47,7 +47,7 @@ O botão direito funciona com a mira em blocos e criaturas. Só não solta a té
 
 **Itadori:** os socos comuns batem mais forte e têm o dobro de chance de Kokusen (14%, e 40% nos 8 segundos depois de acertar um). O Punho Divergente dele dá 40% a mais de dano.
 
-**Corte do Mundo:** de 48 a 160 blocos de alcance, conforme o nível. O leque fatia tudo na altura da mira, um abismo se abre por baixo e, um segundo depois, o caminho explode de perto para longe.
+**Corte do Mundo:** de 48 a 160 blocos de alcance, conforme o nível. É um único corte em pé, do céu ao chão: divide o que estiver na linha da mira e abre uma fenda que começa e termina em ponta.
 
 **Cenas longas:** nas expansões e no Fuga você fica parado e protegido até o golpe sair. **Shift** pula a câmera de cinema, sem cancelar a técnica.
 
@@ -113,5 +113,6 @@ Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
 - Corridas refeitas (`Corrida`): oito poses-chave por passada, ligadas por uma curva contínua; arrancada e freada mexem no peso do corpo.
 - Mãos com dedos retiradas.
 - Naiara: servidor em `Mares`, efeitos em `Naiara` e `Plenilunio`. Os tempos do domínio estão repetidos nos dois lados; mude juntos.
-- Efeitos adaptados de projetos abertos (`CREDITOS.md`): `Vidro` (cacos), `Choque` (faíscas, ondas e espaço rachado), `Agua` (ondas que reagem, esfera, coluna, bolha), `Nuvem` (fogo que vira fumaça) e `Astros` (sol, luas, planeta, galáxia e estrelas).
+- Efeitos adaptados de projetos abertos (`CREDITOS.md`): `Vidro` (cacos), `Choque` (faíscas e ondas), `Agua` (ondas que reagem, esfera, coluna, bolha), `Nuvem` (fogo que vira fumaça) e `Astros` (sol, luas, planeta, galáxia e estrelas).
 - Pausa no acerto: `Animador.prender` segura a pose por 2 a 6 ticks de quem bateu.
+- Nenhum efeito solta partículas ou pedaços de bloco: tudo é desenhado com `Pincel`.

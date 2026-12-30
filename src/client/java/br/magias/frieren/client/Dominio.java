@@ -5,8 +5,6 @@ import java.util.Random;
 import br.magias.frieren.Magia;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
@@ -118,18 +116,11 @@ final class Dominio extends Efeito {
 				if (t > SOBE && t < DE_PE) {
 					Tremor.bater(c, 0.07 + 0.05 * fase(t, SOBE, DE_PE), raio * 2);
 					Vec3 b = c.subtract(f.scale(18));
-					if (t % 2 == 0) EfeitosJujutsu.detritos(n, b, 7, 12);
 				}
 				if (t == CORTES) {
-					Visual.somar(new Choque.Racha(c.add(0, 3.5, 0), p.position().add(0, 1.5, 0).subtract(c.add(0, 3.5, 0)).add(0.01, 0, 0.01), 7, 14, 0xFF3A30, 46));
 					Tremor.bater(c, 1, raio * 3);
 					Tremor.impacto(c);
 					Tremor.clarear(c, 0xFF3020, 0.8f, raio * 3);
-					EfeitosJujutsu.detritos(n, c, raio * 0.8, 160);
-				}
-				if (t > SINO) for (int i = 0; i < 4; i++) {
-					double a = r.nextDouble() * Math.TAU, d = r.nextDouble() * raio;
-					n.addParticle(i == 0 ? ParticleTypes.CRIMSON_SPORE : new DustParticleOptions(0x7A0A10, 1.6f), c.x + Math.cos(a) * d, c.y + r.nextDouble() * 6, c.z + Math.sin(a) * d, 0, 0.05, 0);
 				}
 				if (t > CORTES) {
 					if (aqui && t % 5 == 0) Tremor.bater(p.position(), 0.15, 10);
@@ -137,7 +128,6 @@ final class Dominio extends Efeito {
 					Vec3 q = c.add(Math.cos(a) * d, 0.6 + r.nextDouble() * 4, Math.sin(a) * d);
 					Visual.somar(new Cortes.Clivar(q, 3.6, 2));
 					if (t % 3 == 0) Visual.somar(new Cortes.Clivar(q.add(0, 1.5, 0), 11, 1));
-					if (t % 2 == 0) EfeitosJujutsu.detritos(n, q, 1.2, 6);
 				}
 			}
 			case VAZIO -> {
@@ -156,7 +146,6 @@ final class Dominio extends Efeito {
 					Tremor.clarear(c, 0xFFFFFF, 0.8f, raio * 2);
 					Tremor.bater(c, 0.5, raio * 2);
 				}
-				if (t > ABRE_V) for (int i = 0; i < 3; i++) n.addParticle(ParticleTypes.END_ROD, c.x + r.nextGaussian() * 6, c.y + 1 + r.nextDouble() * 6, c.z + r.nextGaussian() * 6, 0, 0.01, 0);
 			}
 			case PLENILUNIO -> Plenilunio.tick(this, n, t);
 			default -> {
@@ -168,13 +157,11 @@ final class Dominio extends Efeito {
 				if (t == ABRE_J) {
 					Tremor.bater(c, 1, raio * 3);
 					Tremor.clarear(c, 0x000000, 1, raio * 3);
-					EfeitosJujutsu.detritos(n, c, raio * 0.7, 120);
 				}
 				if (t > ABRE_J && t < ABRE_J + 34) Tremor.bater(c, 0.09, raio * 2);
 				if (t == ONDA_J) Tremor.bater(c, 0.6, raio * 2);
 				if (t > ESTALO) {
 					double a = r.nextDouble() * Math.TAU, d = Math.sqrt(r.nextDouble()) * (t < ABRE_J ? 3 : raio);
-					for (int i = 0; i < 3; i++) n.addParticle(ParticleTypes.SQUID_INK, c.x + Math.cos(a + i * 2) * d, c.y + 0.1, c.z + Math.sin(a + i * 2) * d, 0, 0.09, 0);
 				}
 			}
 		}

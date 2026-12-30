@@ -3,7 +3,6 @@ package br.magias.frieren.client;
 import java.util.Random;
 
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.Vec3;
 
 /** Vazio Roxo a 200%: a esfera acima da cabeça encolhe até sumir e depois apaga tudo em volta de quem a criou. */
@@ -55,12 +54,6 @@ final class RoxoCeu extends Efeito {
 		if (idade < ESTOURA + 34) Tremor.bater(c, 0.13, 90);
 		double r = noChao(cresce(idade - ESTOURA));
 		var g = n.getRandom();
-		if (r > 0 && idade < ESTOURA + 40) for (int i = 0; i < 9; i++) {
-			double a = g.nextDouble() * Math.TAU;
-			Vec3 q = new Vec3(c.x + Math.cos(a) * r, solo, c.z + Math.sin(a) * r);
-			EfeitosJujutsu.detritos(n, q, 1.6, 6);
-			n.addParticle(ParticleTypes.REVERSE_PORTAL, q.x, q.y + g.nextDouble() * 4, q.z, 0, 0.2, 0);
-		}
 	}
 
 	private Vec3 em(double r, double a, double el) {

@@ -260,7 +260,7 @@ Apache License
 
 --- 00vchannel/00GameDevs-VFX-Library
 https://github.com/00vchannel/00GameDevs-VFX-Library
-Uso: Cortes que racham o espaço e quadro de impacto preto e branco (Kokusen, Clivar, Corte do Mundo, Santuário, Fuga). Código modificado.
+Uso: Quadro de impacto preto e branco nos golpes fortes (Kokusen, Corte do Mundo, Santuário). Código modificado.
 
 NOTICE original:
 # Third-Party Notices & Scope

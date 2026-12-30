@@ -108,7 +108,6 @@ final class Rubra {
 			// O chão embaixo do disparo levanta
 			if (idade <= viagem) {
 				Vec3 c = de.lerp(ate, (double) idade / viagem);
-				EfeitosJujutsu.detritos(n, c.add(0, -0.6, 0), 1.3 * tam, 7);
 			}
 		}
 
@@ -173,12 +172,6 @@ final class Rubra {
 			this.semente = Double.hashCode(c.x * 3 + c.z);
 			Tremor.bater(c, 0.45 + raio * 0.09, raio * 6);
 			Tremor.clarear(c, 0xFF8070, 0.5f, raio * 3);
-		}
-
-		@Override
-		void tick(ClientLevel n) {
-			if (idade == 0) EfeitosJujutsu.detritos(n, c, raio * 0.8, (int) (raio * 16));
-			if (idade == 3) EfeitosJujutsu.detritos(n, c, raio * 1.3, (int) (raio * 9));
 		}
 
 		private void bola(Pincel p, float t, boolean cheio) {

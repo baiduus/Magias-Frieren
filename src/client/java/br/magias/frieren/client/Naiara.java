@@ -2,7 +2,6 @@ package br.magias.frieren.client;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -244,10 +243,6 @@ final class Naiara {
 			if (idade >= dura) return;
 			var r = n.getRandom();
 			double x = 1 + idade * 0.85, larg = 2.6 + 4 * Math.min(1, idade / 14.0);
-			for (int i = 0; i < 9; i++) {
-				Vec3 q = de.add(f.scale(x + 1.4)).add(l.scale((r.nextDouble() * 2 - 1) * larg));
-				n.addParticle(i % 3 == 0 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH, q.x, piso(x) + r.nextDouble() * 2.6, q.z, f.x * 0.35, 0.15, f.z * 0.35);
-			}
 		}
 
 		private Vec3 ponto(double x, double larg, double alto, double m, int k, float t) {
@@ -334,14 +329,8 @@ final class Naiara {
 		@Override
 		void tick(ClientLevel n) {
 			var r = n.getRandom();
-			if (idade < SOBE) for (int i = 0; i < 6; i++) {
-				double g = r.nextDouble() * Math.TAU, d = raio * (0.4 + 0.6 * r.nextDouble());
-				n.addParticle(ParticleTypes.BUBBLE_POP, c.x + Math.cos(g) * d, c.y + 0.2, c.z + Math.sin(g) * d, -Math.cos(g) * 0.3, 0.02, -Math.sin(g) * 0.3);
-			}
 			if (idade == SOBE || idade == CAI) {
 				Tremor.bater(c, idade == SOBE ? 0.55 : 0.4, 24);
-				EfeitosJujutsu.detritos(n, c, 2.5, 30);
-				for (int i = 0; i < 50; i++) n.addParticle(ParticleTypes.SPLASH, c.x + r.nextGaussian() * 2, c.y + 0.3, c.z + r.nextGaussian() * 2, r.nextGaussian() * 0.3, 0.6, r.nextGaussian() * 0.3);
 			}
 		}
 
@@ -784,8 +773,6 @@ final class Naiara {
 				Tremor.bater(e.position(), 0.35, 14);
 				Tremor.clarear(e.position(), 0xFFF0C0, 0.35f, 14);
 			}
-			var r = n.getRandom();
-			if (idade % 2 == 0) n.addParticle(ParticleTypes.END_ROD, e.getX() + r.nextGaussian() * 0.6, e.getY() + r.nextDouble() * 1.8, e.getZ() + r.nextGaussian() * 0.6, 0, 0.05, 0);
 		}
 
 		private void forma(Pincel p, float t, float pt, boolean cheio) {
@@ -881,21 +868,13 @@ final class Naiara {
 			if (idade == FEIXE) {
 				Tremor.bater(c, 0.8, 50);
 				Tremor.clarear(c, 0xFFE2B0, 0.7f, 50);
-				EfeitosJujutsu.detritos(n, c, raio, 60);
 			}
 			if (idade > FEIXE && idade < FIM) {
 				Tremor.bater(c, 0.09, 30);
-				if (idade % 3 == 0) EfeitosJujutsu.detritos(n, c, raio * 0.8, 10);
-				var r = n.getRandom();
-				for (int i = 0; i < 5; i++) {
-					double g = r.nextDouble() * Math.TAU;
-					n.addParticle(ParticleTypes.END_ROD, c.x + Math.cos(g) * raio, c.y + r.nextDouble() * 2, c.z + Math.sin(g) * raio, 0, 0.25, 0);
-				}
 			}
 			if (idade == FIM) {
 				Tremor.bater(c, 0.9, 50);
 				Tremor.clarear(c, 0xFFB45A, 0.6f, 40);
-				EfeitosJujutsu.detritos(n, c, raio * 1.6, 90);
 			}
 		}
 
@@ -1019,15 +998,10 @@ final class Naiara {
 			if (idade == desce) {
 				Tremor.bater(c, 1, 110);
 				Tremor.clarear(c, 0xEAF0FF, 1, 90);
-				EfeitosJujutsu.detritos(n, c, raio * 0.6, 160);
 			}
 			if (idade < desce + 26) {
 				var r = n.getRandom();
 				double d = raio * 1.5 * Pincel.suave((idade - desce) / 22f);
-				for (int i = 0; i < 16; i++) {
-					double g = r.nextDouble() * Math.TAU;
-					n.addParticle(ParticleTypes.CAMPFIRE_COSY_SMOKE, c.x + Math.cos(g) * d, c.y + 0.6 + r.nextDouble() * 1.5, c.z + Math.sin(g) * d, Math.cos(g) * 0.12, 0.06, Math.sin(g) * 0.12);
-				}
 			}
 		}
 

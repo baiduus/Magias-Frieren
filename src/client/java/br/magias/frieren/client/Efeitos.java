@@ -8,7 +8,6 @@ import br.magias.frieren.Conjurador;
 import br.magias.frieren.Magia;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -125,11 +124,6 @@ final class Efeitos {
 			Tremor.bater(ate, grande ? 0.4 : 0.2, 14);
 		}
 
-		@Override
-		void tick(ClientLevel n) {
-			if (idade == 1) EfeitosJujutsu.detritos(n, ate, escala, (int) (22 * escala));
-		}
-
 		private double largura(float t) {
 			double abre = Pincel.suave(t / 2.2f);
 			double fecha = 1 - Math.pow(Math.clamp((t - 4) / (vida - 4), 0, 1), 1.6);
@@ -222,16 +216,6 @@ final class Efeitos {
 			if (principal) Tremor.clarear(ate, 0xFFF3C8, 0.5f, 30);
 		}
 
-		@Override
-		void tick(ClientLevel n) {
-			if (principal && idade == 0) EfeitosJujutsu.detritos(n, ate, 2.6, 46);
-			if (principal && idade < 6) {
-				for (int i = 0; i < 6; i++) {
-					n.addParticle(ParticleTypes.ELECTRIC_SPARK, ate.x + n.getRandom().nextGaussian(), ate.y + n.getRandom().nextDouble(), ate.z + n.getRandom().nextGaussian(),
-							n.getRandom().nextGaussian() * 0.3, 0.2, n.getRandom().nextGaussian() * 0.3);
-				}
-			}
-		}
 
 		private void descarga(Pincel p, Vec3 a, Vec3 b, Random r, double grossura, float alfa, int nivel) {
 			double comp = a.distanceTo(b);
@@ -300,12 +284,6 @@ final class Efeitos {
 			Tremor.bater(e.position(), 0.09, 14);
 			var r = n.getRandom();
 			Vec3 d = e.getLookAngle();
-			for (int i = 0; i < 6; i++) {
-				double f = r.nextDouble();
-				Vec3 q = o.add(d.scale(alcance * f)).add(r.nextGaussian() * (0.2 + f), r.nextGaussian() * (0.2 + f), r.nextGaussian() * (0.2 + f));
-				n.addParticle(i % 3 == 0 ? ParticleTypes.CHERRY_LEAVES : ParticleTypes.FLAME, q.x, q.y, q.z, d.x * 0.4, d.y * 0.4 + 0.03, d.z * 0.4);
-			}
-			if (bateu && idade % 2 == 0) EfeitosJujutsu.detritos(n, toque.getLocation(), 1.6, 8);
 		}
 
 		@Override
@@ -418,15 +396,9 @@ final class Efeitos {
 			double d = idade * 2;
 			var r = n.getRandom();
 			if (d < alcance) {
-				for (int i = -1; i <= 1; i++) EfeitosJujutsu.detritos(n, de.add(dir.scale(d)).add(lat.scale(i * 2.2)), 0.5, 1);
-				for (int i = 0; i < 3; i++) {
-					Vec3 q = de.add(dir.scale(d - 1)).add(lat.scale((r.nextDouble() - 0.5) * 6));
-					n.addParticle(ParticleTypes.END_ROD, q.x, q.y, q.z, dir.x * 0.12, 0.02, dir.z * 0.12);
-				}
 			} else if (bate && d - 2 < alcance) {
 				Vec3 q = de.add(dir.scale(alcance));
 				Tremor.bater(q, 0.35, 16);
-				EfeitosJujutsu.detritos(n, q, 1.6, 22);
 			}
 		}
 
@@ -563,12 +535,6 @@ final class Efeitos {
 		}
 
 		@Override
-		void tick(ClientLevel n) {
-			var r = n.getRandom();
-			if (idade == 0) for (int i = 0; i < 9; i++) n.addParticle(ParticleTypes.END_ROD, c.x, c.y, c.z, lat.x * r.nextGaussian() * 0.25 + dir.x * 0.1, r.nextGaussian() * 0.1, lat.z * r.nextGaussian() * 0.25 + dir.z * 0.1);
-		}
-
-		@Override
 		void luz(Pincel p, float t, float pt) {
 			float a = some(t, 3, vida);
 			double comp = 2.3 * Pincel.suave(t / 2.5f), fino = 0.09 * a;
@@ -641,12 +607,6 @@ final class Efeitos {
 		void tick(ClientLevel n) {
 			var r = n.getRandom();
 			double raio = Math.min(7.5, idade * 0.32);
-			for (int i = 0; i < 4; i++) {
-				double a = r.nextDouble() * Math.TAU;
-				double d = Math.sqrt(r.nextDouble()) * raio;
-				n.addParticle(ParticleTypes.CHERRY_LEAVES, c.x + Math.cos(a) * d, c.y + 1 + r.nextDouble() * 3, c.z + Math.sin(a) * d, 0, 0.05, 0);
-			}
-			if (idade % 3 == 0) n.addParticle(ParticleTypes.END_ROD, c.x + r.nextGaussian() * 2.5, c.y + 0.2, c.z + r.nextGaussian() * 2.5, 0, 0.05, 0);
 		}
 
 		@Override
@@ -745,10 +705,6 @@ final class Efeitos {
 		@Override
 		void tick(ClientLevel n) {
 			if (idade > 3) return;
-			for (int i = 0; i < 10; i++) {
-				double a = n.getRandom().nextDouble() * Math.TAU;
-				n.addParticle(ParticleTypes.CLOUD, c.x + Math.cos(a) * 0.5, c.y + 0.1, c.z + Math.sin(a) * 0.5, Math.cos(a) * 0.2, 0.02, Math.sin(a) * 0.2);
-			}
 		}
 
 		@Override

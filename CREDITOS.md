@@ -5,7 +5,7 @@ Os efeitos abaixo foram adaptados destes projetos abertos e reescritos em Java p
 | Projeto | Licença | Onde aparece no mod |
 |---|---|---|
 | [lilaktt/shatter-gui](https://github.com/lilaktt/shatter-gui) | Apache 2.0 | Vidro que quebra em cacos e se remonta (Passo de Fase, quebra do escudo) |
-| [00vchannel/00GameDevs-VFX-Library](https://github.com/00vchannel/00GameDevs-VFX-Library) | MIT | Cortes que racham o espaço e quadro de impacto preto e branco (Kokusen, Clivar, Corte do Mundo, Santuário, Fuga) |
+| [00vchannel/00GameDevs-VFX-Library](https://github.com/00vchannel/00GameDevs-VFX-Library) | MIT | Quadro de impacto preto e branco nos golpes fortes (Kokusen, Corte do Mundo, Santuário) |
 | [villager-dusk/hitfeel](https://github.com/villager-dusk/hitfeel) | MIT | Peso do golpe: pausa curta, tremor e faíscas (socos, chute, Kokusen) |
 | [kai777123/godot-4-free-vfx](https://github.com/kai777123/godot-4-free-vfx) | MIT | Rastros, faíscas e ondas de choque (socos, explosões) |
 | [CaptainProton42/DynamicWaterDemo](https://github.com/CaptainProton42/DynamicWaterDemo) | MIT | Água que reage ao toque (Mar de Plenilúnio, Corrente Guiada) |

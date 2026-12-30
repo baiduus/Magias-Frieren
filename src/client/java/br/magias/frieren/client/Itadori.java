@@ -4,7 +4,6 @@ import java.util.Random;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
@@ -107,7 +106,6 @@ final class Itadori {
 				Vec3 c = e.getEyePosition().add(0, -0.4, 0).add(e.getLookAngle().scale(2.6));
 				Tremor.bater(c, 0.75, 14);
 				Tremor.clarear(c, 0x9FCBFF, 0.35f, 10);
-				EfeitosJujutsu.detritos(n, c, 3, 34);
 			}
 		}
 
@@ -239,12 +237,6 @@ final class Itadori {
 			this.raio = raio;
 			this.semente = semente;
 			Tremor.bater(c, 0.9, 16);
-		}
-
-		@Override
-		void tick(ClientLevel n) {
-			if (idade == 0) EfeitosJujutsu.detritos(n, c, raio, 60);
-			if (idade == 2) EfeitosJujutsu.detritos(n, c, raio * 0.6, 24);
 		}
 
 		private void fendas(Pincel p, float t, boolean escura) {
@@ -404,12 +396,6 @@ final class Itadori {
 			alcance = Math.min(max, 12 + idade * 12);
 			bateu = max < 59.5 && alcance >= max - 0.1;
 			Tremor.bater(e.position(), 0.07, 14);
-			var r = n.getRandom();
-			for (int i = 0; i < 4; i++) {
-				Vec3 q = o.add(d.scale(alcance * r.nextDouble()));
-				n.addParticle(new DustParticleOptions(0xB00818, 1.1f), q.x, q.y, q.z, r.nextGaussian() * 0.05, -0.05, r.nextGaussian() * 0.05);
-			}
-			if (bateu && idade % 2 == 0) EfeitosJujutsu.detritos(n, toque.getLocation(), 1, 7);
 		}
 
 		private void jato(Pincel p, float t, float pt, boolean cheio) {

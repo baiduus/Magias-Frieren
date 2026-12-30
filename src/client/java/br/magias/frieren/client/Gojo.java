@@ -105,7 +105,6 @@ final class Gojo {
 				Tremor.bater(c, 0.9, 16);
 				Tremor.clarear(c, 0xA0D0FF, 0.4f, 11);
 				Tremor.impacto(c);
-				EfeitosJujutsu.detritos(n, c, 3, 44);
 			}
 		}
 

@@ -7,8 +7,6 @@ import java.util.Random;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -51,8 +49,7 @@ final class Cortes {
 		double onde = Math.clamp(p.cam.subtract(c).dot(u), -meio, meio);
 		w *= Math.clamp(p.cam.distanceTo(c.add(u.scale(onde))) / 7, 0.12, 1);
 		if (k == Camada.LUZ) {
-			halo(p, c, u, meio, w * 6 + 0.02, CARMIM, a * 0.38f);
-			halo(p, c, u, meio, w * 2.6 + 0.01, 0xFF3A4C, a * 0.7f);
+			unico(p, c, u, meio, w, abre, a, k);
 		} else if (k == Camada.MIOLO) {
 			Vec3 l = u.cross(p.cam.subtract(c));
 			if (l.lengthSqr() > 1.0e-8) {
@@ -62,6 +59,16 @@ final class Cortes {
 					agulha(p, c.add(l.scale(e * w * 4.2)).subtract(u.scale(e * meio * 0.2)), u, meio * 0.36, w * 0.14 + 0.002, 0xFF5060, a * 0.7f);
 				}
 			}
+			unico(p, c, u, meio, w, abre, a, k);
+		}
+	}
+
+	/** Uma linha só, sem riscos ao lado: brilho, contorno, fio branco e miolo preto. */
+	private static void unico(Pincel p, Vec3 c, Vec3 u, double meio, double w, double abre, float a, Camada k) {
+		if (k == Camada.LUZ) {
+			halo(p, c, u, meio, w * 6 + 0.02, CARMIM, a * 0.38f);
+			halo(p, c, u, meio, w * 2.6 + 0.01, 0xFF3A4C, a * 0.7f);
+		} else if (k == Camada.MIOLO) {
 			agulha(p, c, u, meio, w * 1.5, CARMIM, a);
 			agulha(p, c, u, meio * 0.995, w * 1.15, ACO, a);
 			agulha(p, c, u, meio * 0.985, w * 0.8 * abre, NANQUIM, a);
@@ -175,11 +182,6 @@ final class Cortes {
 					if (!Double.isNaN(y) && q.y - y < 1.9) sulco.add(new Vec3(q.x, y + 0.03, q.z));
 				}
 			}
-			if (idade == Math.round(viagem)) {
-				EfeitosJujutsu.detritos(n, ate, 1.2, 14);
-				var r = n.getRandom();
-				for (int i = 0; i < 6; i++) n.addParticle(new DustParticleOptions(0xB00818, 1), ate.x, ate.y, ate.z, r.nextGaussian() * 0.3, r.nextGaussian() * 0.3, r.nextGaussian() * 0.3);
-			}
 		}
 
 		@Override
@@ -265,9 +267,7 @@ final class Cortes {
 		@Override
 		void tick(ClientLevel n) {
 			var r = n.getRandom();
-			if (idade < cortes) for (int i = 0; i < 3; i++) n.addParticle(new DustParticleOptions(i == 0 ? 0x1A0004 : 0x9A0A14, 1.2f), c.x, c.y, c.z, r.nextGaussian() * 0.35, r.nextGaussian() * 0.35, r.nextGaussian() * 0.35);
 			if (cortes > 6 && idade == cortes) {
-				Visual.somar(new Choque.Racha(c.add(frente.scale(0.5)), frente, tamanho * 1.1, 6, 0xFF4050, 24));
 				Som.corte(c, 1, 0.7f);
 				Tremor.clarear(c, 0x300006, 0.35f, 12);
 			}
@@ -284,34 +284,9 @@ final class Cortes {
 				Vec3 d = direcao(i), l = u.scale(-Math.sin(giro[i])).add(w.scale(Math.cos(giro[i])));
 				fio(p, perto.add(l.scale(desvio[i] * tamanho)), i % 4 < 2 ? d : d.scale(-1), tamanho * comp[i] * 1.35, 0.01 + tamanho * 0.006, t - i * 0.55f, 11, k);
 			}
-			if (cortes > 3) paineis(p, t - cortes * 0.55f, perto, k);
 			if (cortes > 6) {
 				Vec3 d = u.scale(0.72).add(w.scale(0.7)).normalize();
 				fio(p, c.subtract(frente.scale(0.5)), d, tamanho * 5, 0.075, t - cortes * 0.9f, 14, k);
-			}
-		}
-
-		/** O pedaço de espaço em volta do alvo foi fatiado: as placas escorregam ao longo dos cortes. */
-		private void paineis(Pincel p, float s, Vec3 o, Camada k) {
-			if (s < 0 || s > 13 || k == Camada.NEVOA) return;
-			Vec3 d = direcao(0), l = u.scale(-Math.sin(giro[0])).add(w.scale(Math.cos(giro[0])));
-			int lado = cortes > 6 ? 4 : 3;
-			double cel = tamanho * 0.95 / lado, anda = Pincel.suave(s / 7);
-			float a = some(s, 5, 13);
-			for (int i = 0; i < lado; i++) for (int j = 0; j < lado; j++) {
-				double x = (i - (lado - 1) / 2.0) * cel, y = (j - (lado - 1) / 2.0) * cel, foge = (j % 2 == 0 ? 1 : -1) * cel * 0.5 * anda;
-				Vec3 q = o.add(d.scale(x + foge)).add(l.scale(y));
-				Vec3 dx = d.scale(cel * 0.47), dy = l.scale(cel * 0.47);
-				Vec3 v0 = q.subtract(dx).subtract(dy), v1 = q.add(dx).subtract(dy), v2 = q.add(dx).add(dy), v3 = q.subtract(dx).add(dy);
-				if (k == Camada.MIOLO) {
-					int e = Pincel.cor(0x2A040C, a * 0.4f), f = Pincel.cor(0x8A0A1C, a * 0.4f);
-					p.quad(v0, e, v1, f, v2, e, v3, f);
-				} else {
-					p.barra(v0, v1, 0.008, 0.008, FIO, a, a);
-					p.barra(v3, v2, 0.008, 0.008, 0xFF5060, a, a);
-					p.barra(v0, v3, 0.006, 0.006, 0xFF5060, a * 0.8f, a * 0.8f);
-					p.barra(v1, v2, 0.006, 0.006, FIO, a * 0.8f, a * 0.8f);
-				}
 			}
 		}
 	}
@@ -342,10 +317,6 @@ final class Cortes {
 		@Override
 		void tick(ClientLevel n) {
 			Vec3 c = de.add(dir.scale(Math.min(1, (double) idade / viagem) * comp));
-			if (idade <= viagem) EfeitosJujutsu.detritos(n, c, 2.6, 9);
-			if (idade == viagem) {
-				EfeitosJujutsu.detritos(n, c, 3, 40);
-			}
 		}
 
 		private static final int FIOS = 6;
@@ -433,7 +404,6 @@ final class Cortes {
 				}
 				pronto = true;
 			}
-			if (idade < 12) EfeitosJujutsu.detritos(n, c, Math.min(raio, 1.5 + idade * 1.1), 18);
 			if (idade == 16) {
 				Som.corte(c, 1, 1);
 			}
@@ -513,18 +483,17 @@ final class Cortes {
 	// ------------------------------------------------------------------ Corte do Mundo
 
 	/**
-	 * Um único corte que divide tudo até o horizonte: o ar, o chão e o céu. O leque passa, a fenda fica suspensa,
-	 * e um abismo se abre por baixo dela, de ponta a ponta.
+	 * Um único corte, em pé, que corre até o horizonte: no ar é uma linha do chão ao céu e, no mesmo plano, o chão se abre numa fenda
+	 * que começa e termina em ponta.
 	 */
 	static final class Mundo extends Corte {
 		/** Blocos por tick: o mesmo do servidor. O alcance e o porte vêm dele, conforme o nível. */
 		static final int PASSO = 7;
 		final int alcance, nos;
 		final double porte;
-		final Vec3 de, dir, lado, eixo, fora;
+		final Vec3 de, eixo, fora;
 		final Vec3[] solo;
 		final boolean[] oco;
-		final double[] torto;
 
 		Mundo(int dono, Vec3 de, Vec3 dir, int alcance, double porte) {
 			super(104);
@@ -533,26 +502,19 @@ final class Cortes {
 			this.nos = alcance / 2 + 1;
 			this.solo = new Vec3[nos];
 			this.oco = new boolean[nos];
-			this.torto = new double[nos];
 			this.de = de;
-			this.dir = dir.normalize();
-			double g = Math.toRadians(-6);
-			Vec3 plano = Math.abs(this.dir.y) > 0.98 ? new Vec3(1, 0, 0) : this.dir.cross(CIMA).normalize();
-			lado = plano.scale(Math.cos(g)).add(plano.cross(this.dir).normalize().scale(Math.sin(g)));
-			eixo = CIMA.cross(plano).normalize();
-			fora = plano;
-			for (int i = 0; i < nos; i++) torto[i] = 1;
+			Vec3 d = dir.normalize();
+			fora = Math.abs(d.y) > 0.98 ? new Vec3(1, 0, 0) : d.cross(CIMA).normalize();
+			eixo = CIMA.cross(fora).normalize();
 			Tremor.bater(de, 0.3, 160);
 			Tremor.clarear(de, 0x000000, 0.95f, 90);
 			Som.corte(de, 1, 0.5f);
-			Som.corte(de, 1, 0.62f);
-			Som.corte(de, 1, 0.95f);
 			Cinematica.comecar(dono, Cinematica.MUNDO, 0);
 		}
 
-		/** Meia largura do abismo a uma distância. */
+		/** Meia largura da fenda a uma distância: a mesma conta do servidor. */
 		private double boca(int i) {
-			return porte * (2.2 + Math.min(6.5, i * 2 * 0.12)) * torto[i];
+			return porte * (0.12 + 1.15 * Math.max(0, Math.sin(Math.PI * Math.min(1, i * 2.0 / alcance))));
 		}
 
 		@Override
@@ -562,51 +524,30 @@ final class Cortes {
 				double y = Cortes.chao(n, q.x, q.y + 1, q.z, 16);
 				solo[i] = Double.isNaN(y) ? null : new Vec3(q.x, y + 0.04, q.z);
 			}
-			if (idade == 3) {
-				Tremor.impacto(de);
-				Visual.somar(new Choque.Racha(de.add(dir.scale(11)), dir, 6.5, 15, 0xFF3044, 52));
-				Visual.somar(new Choque.Racha(de.add(dir.scale(34)), dir, 14, 11, 0xFF3044, 60));
-			}
-			if (idade < 18) {
-				double d = idade * PASSO + 4;
-				for (int i = -3; i <= 3; i++) EfeitosJujutsu.detritos(n, de.add(dir.scale(d)).add(lado.scale(i * (1 + d * 0.14))), 3, 16);
-				if (idade % 4 == 2) Som.corte(de.add(dir.scale(Math.min(40, d))), 1, 0.7f + idade * 0.02f);
-			}
-			var r = n.getRandom();
-			for (int k = 0; k < 7 && idade < 62; k++) {
-				int i = r.nextInt(nos);
-				if (solo[i] == null || i * 2 > idade * PASSO) continue;
-				// Quando o servidor abriu o chão, a faixa preta dá lugar ao buraco de verdade
-				if (idade % 3 == 0) oco[i] = n.getBlockState(BlockPos.containing(solo[i].x, solo[i].y - 0.6, solo[i].z)).isAir();
-				Vec3 q = solo[i].add(fora.scale((r.nextDouble() - 0.5) * boca(i) * 2));
-				n.addParticle(k % 3 == 0 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : new DustParticleOptions(0x9A0A18, 1.8f), q.x, q.y, q.z, 0, 0.12 + r.nextDouble() * 0.2, 0);
-				if (k < 3) EfeitosJujutsu.detritos(n, q, 2.5, 8);
-			}
+			if (idade == 3) Tremor.impacto(de);
+			// Quando o servidor abre o chão, a faixa preta dá lugar ao buraco de verdade
 			if (idade % 3 == 0) for (int i = 0; i < nos; i++) if (solo[i] != null && i * 2 < idade * PASSO - 10) oco[i] = n.getBlockState(BlockPos.containing(solo[i].x, solo[i].y - 0.6, solo[i].z)).isAir();
 		}
 
-		private void abismo(Pincel p, float t, Camada k) {
+		private void fenda(Pincel p, float t, Camada k) {
 			float q = some(t, 58, 98);
-			if (q <= 0) return;
+			if (q <= 0 || k == Camada.NEVOA) return;
 			for (int i = 1; i < nos; i++) {
 				Vec3 a = solo[i - 1], b = solo[i];
 				float quando = i * 2f / PASSO;
 				if (a == null || b == null || t < quando || Math.abs(a.y - b.y) > 3) continue;
-				double abre = Pincel.suave((t - quando) / 6), l0 = boca(i - 1) * abre, l1 = boca(i) * abre;
+				double abre = Pincel.suave((t - quando) / 9), l0 = boca(i - 1) * abre, l1 = boca(i) * abre;
 				for (int s = -1; s <= 1; s += 2) {
 					Vec3 a1 = a.add(fora.scale(s * l0)), b1 = b.add(fora.scale(s * l1));
 					if (k == Camada.MIOLO) {
 						int c = Pincel.cor(NANQUIM, q);
 						if (!oco[i] && !oco[i - 1]) p.quad(a, c, b, c, b1, c, a1, c);
-					} else if (k == Camada.LUZ) {
-						// Borda em brasa e uma cortina de luz subindo de dentro
-						Vec3 a2 = a1.add(fora.scale(s * 0.9)), b2 = b1.add(fora.scale(s * 0.9));
-						int c = Pincel.cor(CARMIM, q * 0.95f), z = Pincel.cor(CARMIM, 0), f = Pincel.cor(FIO, q);
+					} else {
+						// Só a borda acesa, fina
+						Vec3 a2 = a1.add(fora.scale(s * 0.4)), b2 = b1.add(fora.scale(s * 0.4)), h = fora.scale(s * 0.05);
+						int c = Pincel.cor(CARMIM, q * 0.8f), z = Pincel.cor(CARMIM, 0), f = Pincel.cor(FIO, q);
 						p.quad(a1, c, b1, c, b2, z, a2, z);
-						p.quad(a1.subtract(fora.scale(s * 0.1)), f, b1.subtract(fora.scale(s * 0.1)), f, b1.add(fora.scale(s * 0.1)), f, a1.add(fora.scale(s * 0.1)), f);
-						double alto = 5 * some(t, 22, 66) * abre;
-						int v = Pincel.cor(CARMIM, q * 0.5f);
-						p.quad(a1.add(0, -2, 0), v, b1.add(0, -2, 0), v, b1.add(0, alto, 0), z, a1.add(0, alto, 0), z);
+						p.quad(a1.subtract(h), f, b1.subtract(h), f, b1.add(h), f, a1.add(h), f);
 					}
 				}
 			}
@@ -614,51 +555,25 @@ final class Cortes {
 
 		@Override
 		void forma(Pincel p, float t, Camada k) {
-			double frente = Math.min(alcance, t * PASSO);
-			abismo(p, t, k);
-			float a = some(t, 4, 18);
-			if (a > 0 && k != Camada.NEVOA) {
-				Vec3 m = de.add(dir.scale(frente));
-				double w = 3 + frente * 0.42;
-				int perto = Pincel.cor(k == Camada.LUZ ? CARMIM : NANQUIM, a * (k == Camada.LUZ ? 0.35f : 0.6f)), longe = Pincel.cor(k == Camada.LUZ ? FIO : NANQUIM, a * (k == Camada.LUZ ? 0.55f : 0.85f));
-				p.quad(de.subtract(lado.scale(0.6)), perto, de.add(lado.scale(0.6)), perto, m.add(lado.scale(w)), longe, m.subtract(lado.scale(w)), longe);
-			}
-			// A linha que abre caminho, cada vez mais comprida
-			if (t < 19) lamina(p, de.add(dir.scale(frente + 2)), lado, dir, 5 + frente * 0.5, 0.07 + frente * 0.0035, 6 + frente * 0.3, some(t, 13, 19), k);
-			for (int i = 0; i * 16 + 9 < alcance; i++) {
-				double d = 9 + i * 16;
-				fio(p, de.add(dir.scale(d)).add(0, 0.5 + d * 0.06, 0), lado, 13 + d * 1.25, 0.1 + i * 0.045, t - (float) d / PASSO, 52, k);
-			}
-			// O céu também é cortado: uma linha só, de ponta a ponta, e seis paralelas
-			Vec3 alto = de.add(eixo.scale(alcance)).add(0, 34, 0), ceu = fora.scale(0.97).add(CIMA.scale(0.24)).normalize(), sobre = eixo.cross(ceu).normalize();
-			fio(p, alto, ceu, 210, 0.95, t - 16, 74, k);
-			for (int i = 0; i < 6; i++) fio(p, alto.add(sobre.scale((i < 3 ? i - 3 : i - 2) * 7)).add(ceu.scale((i % 2 == 0 ? 1 : -1) * 18)), ceu, 120 - 22 * Math.abs(i < 3 ? i - 3 : i - 2), 0.28, t - 20 - i * 1.5f, 62, k);
-			if (k == Camada.LUZ) {
-				Random r = new Random(77);
-				float b = some(t, 24, 62);
-				for (int i = 0; i < 60; i++) {
-					double d = 7 + r.nextDouble() * (alcance - 12), x = (r.nextDouble() - 0.5) * d * 0.72;
-					Vec3 o = de.add(dir.scale(d)).add(lado.scale(x));
-					float s = t - (float) d / PASSO;
-					double sobe = r.nextBoolean() ? 1 : -1, comp = 0.6 + r.nextDouble() * 2.6;
-					if (s < 0) continue;
-					Vec3 vai = CIMA.scale(sobe);
-					double q = Pincel.suave(s / 16) * comp;
-					p.fita(o.add(vai.scale(q)), o.add(vai.scale(q + 0.7)), 0.07 + d * 0.001, 0.005, i % 3 == 0 ? FIO : 0xFF3040, b, 0);
-				}
+			fenda(p, t, k);
+			// A linha corre, cresce e para longe, onde fica aberta até apagar
+			double longe = Math.min(alcance * 0.8, 2 + t * PASSO), alto = 5 + longe * 0.8;
+			Vec3 c = de.add(eixo.scale(longe)).add(0, alto - 3, 0);
+			float a = some(t, 34, 52), rastro = some(t, 3, 17) * 0.4f;
+			double fecha = Pincel.suave((t - 30) / 20);
+			unico(p, c, CIMA, alto, (0.07 + longe * 0.011) * (1 - 0.8 * fecha), Pincel.suave(t / 6) * (1 - fecha), a, k);
+			if (k == Camada.LUZ && rastro > 0) {
+				// O plano por onde a linha passou, liso e quase transparente
+				int m = Pincel.cor(CARMIM, rastro), z = Pincel.cor(CARMIM, 0);
+				p.quad(c.add(0, -alto, 0), z, c, m, de, z, de.add(0, -1.3, 0), z);
+				p.quad(c, m, c.add(0, alto, 0), z, de.add(0, 1, 0), z, de, z);
 			}
 		}
 	}
 
-	/** Enquanto o Corte do Mundo é preparado, o ar em volta já se abre em riscos. */
-	static void anuncio(Pincel p, Vec3 pes, float t, float preparo, Camada k) {
-		Random r = new Random(5);
-		for (int i = 0; i < 40; i++) {
-			float quando = 6 + (preparo - 10) * (float) Math.sqrt(r.nextFloat());
-			double a = r.nextDouble() * Math.TAU, d = 1 + r.nextDouble() * 1.9, comp = 0.6 + r.nextDouble() * 1.5;
-			Vec3 o = pes.add(Math.cos(a) * d, 0.3 + r.nextDouble() * 2.3, Math.sin(a) * d);
-			Vec3 u = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize();
-			fio(p, o, u, comp * 1.5, i % 3 == 0 ? 0.022 : 0.012, t - quando, 9, k);
-		}
+	/** Enquanto o Corte do Mundo é preparado, uma única linha fina nasce em pé à frente dele. */
+	static void anuncio(Pincel p, Vec3 pes, Vec3 olhar, float t, float preparo, Camada k) {
+		float q = Pincel.suave(t / preparo);
+		unico(p, pes.add(olhar.x * 1.6, 1.4, olhar.z * 1.6), CIMA, 2.6 * q, 0.012 + 0.012 * q, q, Pincel.suave(t / 8) * Efeito.some(t, preparo, preparo + 4), k);
 	}
 }

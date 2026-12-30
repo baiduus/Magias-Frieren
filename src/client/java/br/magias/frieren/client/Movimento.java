@@ -2,7 +2,6 @@ package br.magias.frieren.client;
 
 import java.util.Random;
 
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.world.phys.Vec3;
 
 /** Marcas que cada feiticeiro deixa ao correr e ao pular. 1 Gojo, 2 Sukuna, 3 Megumi, 5 Itadori, 6 Naiara. */
@@ -28,11 +27,6 @@ final class Movimento {
 			this.dir = dir.lengthSqr() < 1.0e-6 ? Z : dir.normalize();
 			this.lado = this.dir.cross(CIMA);
 			this.estilo = estilo;
-		}
-
-		@Override
-		void tick(ClientLevel n) {
-			if (idade == 0 && (estilo == 2 || estilo == 5)) EfeitosJujutsu.detritos(n, c, 0.35, 3);
 		}
 
 		@Override
@@ -69,11 +63,6 @@ final class Movimento {
 			Vec3 d = new Vec3(olhar.x, 0, olhar.z);
 			this.dir = d.lengthSqr() < 1.0e-4 ? Z : d.normalize();
 			if (estilo == 2 || estilo == 5) Tremor.bater(c, noAr ? 0.18 : 0.26, 9);
-		}
-
-		@Override
-		void tick(ClientLevel n) {
-			if (idade == 0 && !noAr) EfeitosJujutsu.detritos(n, c, estilo == 2 ? 1.5 : estilo == 1 ? 0.5 : 1, estilo == 2 ? 26 : estilo == 1 ? 5 : 16);
 		}
 
 		@Override
