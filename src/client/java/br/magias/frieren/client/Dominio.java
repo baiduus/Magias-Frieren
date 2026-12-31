@@ -268,6 +268,12 @@ final class Dominio extends Efeito {
 				Astros.luaRubra(p, o, 5.6, p.cam.subtract(o).normalize().add(cara[0].scale(0.7)).add(0, 0.5, 0).normalize(), lua, t * 0.002);
 				chao(p, raio * fase(t, SINO + 4, SOBE + 14), 0x1C0003, 0.86f * v, 0);
 				if (t > SOBE) templo(p, t, fase(t, SOBE, DE_PE) * v);
+				// O ar foge do centro quando os cortes começam
+				if (t > CORTES && t < CORTES + 30) for (int i = 0; i < 44; i++) {
+					double g = i * 2.39996, d = 1.5 + 5 * Naiara.acaso(i, 81);
+					Vec3 vai = new Vec3(Math.cos(g), 0, Math.sin(g));
+					Cortes.varrer(p, c.add(vai.scale(d)), vai, t - CORTES - (float) Naiara.acaso(i, 82) * 8, 7 + 9 * Naiara.acaso(i, 83), i);
+				}
 			}
 		}
 	}
@@ -463,7 +469,8 @@ final class Dominio extends Efeito {
 	}
 
 	private void luzSantuario(Pincel p, float t, float pt, float v) {
-		aura(p, t, pt, 0xB0101A, 0xFF5A48, fase(t, 4, 24) * some(t, CORTES + 6, CORTES + 30) * v);
+		Entity e = quem();
+		if (e != null) Cortes.aura(p, e.getPosition(pt), t, 1 + 0.7 * fase(t, SINO, DE_PE), fase(t, 4, 24) * some(t, CORTES + 6, CORTES + 30) * v, false);
 		// O sino: três ondas que correm pelo chão e pelo ar
 		if (t > SINO && t < SINO + 50) {
 			for (int k = 0; k < 3; k++) {
@@ -492,11 +499,7 @@ final class Dominio extends Efeito {
 			p.brilho(boca, 5.2, 0xC00C14, 0.5f * q * (0.8f + 0.2f * (float) Math.sin(t * 0.2)));
 			p.brilho(boca, 2.2, 0xFF6040, 0.35f * q);
 			// Fendas de luz no chão de onde o templo sai
-			for (int i = 0; i < 14; i++) {
-				double a = i * Math.TAU / 14;
-				Vec3 b = c.subtract(f.scale(19)).add(l.scale(Math.cos(a) * 8)).add(f.scale(Math.sin(a) * 6));
-				p.fita(b, b.add(0, 4 + 2 * Math.sin(i * 3), 0), 0.8, 0.1, 0xFF2A18, 0.5f * v * some(t, DE_PE - 20, DE_PE + 20), 0);
-			}
+			fogueira(p, t, v, false);
 		}
 		if (t > SOBE) {
 			float ceu = fase(t, SOBE, DE_PE) * v * (float) Math.clamp((44 - p.cam.distanceTo(c)) / 10, 0, 1);
@@ -507,24 +510,48 @@ final class Dominio extends Efeito {
 			float s = t - CORTES;
 			for (int k = 0; k < 3; k++) {
 				double r = Pincel.suave((s - k * 3) / 26) * raio * 1.9;
-				if (s > k * 3) anelChao(p, r, 2.4, k == 0 ? 0xFFE0D0 : 0xFF2A20, some(s, 4, 28) * v);
+				if (s > k * 3) anelChao(p, r, k == 0 ? 0.35 : 0.9, k == 0 ? 0xFFE0D0 : 0xE0202A, some(s, 4, 28) * (k == 0 ? 1 : 0.6f) * v);
 			}
 			if (s < 10) p.fita(c, c.add(0, 60, 0), 3 * (1 - s / 10), 1, 0xFF6A58, 1 - s / 10, 0);
 			cortesLongos(p, t, Cortes.Camada.LUZ);
 		}
 	}
 
-	/** Cortes longos que atravessam a área inteira. */
+	/** O templo rasga o chão ao subir: chamas escuras saem de toda a volta dele. */
+	private void fogueira(Pincel p, float t, float v, boolean cheio) {
+		float a = v * fase(t, SOBE, SOBE + 12) * some(t, DE_PE - 20, DE_PE + 20);
+		for (int i = 0; i < 34 && a > 0.02f; i++) {
+			double g = i * Math.TAU / 34;
+			Vec3 fora = l.scale(Math.cos(g)).add(f.scale(Math.sin(g)));
+			FogoCel.linguaCor(p, c.subtract(f.scale(19)).add(l.scale(Math.cos(g) * 8.6)).add(f.scale(Math.sin(g) * 6.4)), fora.scale(0.25).add(0, 1, 0).normalize(), (2 + 3.4 * Naiara.acaso(i, 84)) * a, 0.34, t, i + 400, a, cheio, FogoCel.RUBRO);
+		}
+	}
+
+	/** Cortes longos que atravessam a área inteira, em levas que vão ficando mais cheias. */
 	private void cortesLongos(Pincel p, float t, Cortes.Camada k) {
+		int cheias = 3 + (int) Math.min(2, (t - CORTES) / 45);
 		for (int onda = 0; onda < 2; onda++) {
-			float s = t + onda * 4;
-			Random g = new Random((long) (s / 8) * 17L + onda);
-			for (int i = 0; i < 3; i++) {
-				double a = g.nextDouble() * Math.TAU, d = g.nextDouble() * raio * 0.8;
-				Vec3 o = c.add(Math.cos(a) * d, 1 + g.nextDouble() * 6, Math.sin(a) * d);
-				Vec3 dir = new Vec3(g.nextGaussian(), g.nextGaussian() * 0.6, g.nextGaussian()).normalize();
-				if (((int) (s / 8) + (int) (o.x * 3)) % 3 == 0) Cortes.lamina(p, o.add(dir.cross(CIMA).normalize().scale((s % 8) * 1.6 - 6)), dir, dir.cross(CIMA).normalize(), 6 + g.nextDouble() * 4, 0.06, 5, 1 - (s % 8) / 8, k);
-				else Cortes.fio(p, o, dir, 18 + g.nextDouble() * 14, 0.07, s % 8, 8, k);
+			float s = t + onda * 5;
+			Random g = new Random((long) (s / 10) * 17L + onda);
+			for (int i = 0; i < cheias; i++) {
+				double a = g.nextDouble() * Math.TAU, d = (0.25 + 0.6 * g.nextDouble()) * raio;
+				Vec3 o = c.add(Math.cos(a) * d, 1.5 + g.nextDouble() * 6, Math.sin(a) * d);
+				Vec3 dir = new Vec3(g.nextGaussian(), g.nextGaussian() * 0.7, g.nextGaussian()).normalize();
+				Cortes.fio(p, o, dir, 17 + g.nextDouble() * 15, 0.055, s % 10 - i * 0.8f, 9, k);
+			}
+		}
+		// O chão também é cortado: sulcos retos que abrem quentes e esfriam
+		for (int i = 0; i < 9; i++) {
+			float s = (t + i * 5.3f) % 46;
+			Random g = new Random((long) ((t + i * 5.3f) / 46) * 31L + i * 7L);
+			double a = g.nextDouble() * Math.TAU, d = (0.15 + 0.75 * g.nextDouble()) * raio, vai = g.nextDouble() * Math.TAU, comp = 5 + g.nextDouble() * 6;
+			Vec3 o = c.add(Math.cos(a) * d, 0.1, Math.sin(a) * d);
+			Cortes.Sulco sulco = new Cortes.Sulco(0.075);
+			for (int j = 0; j <= 8; j++) sulco.ponto(o.add(Math.cos(vai) * comp * (j / 8.0 - 0.5), 0, Math.sin(vai) * comp * (j / 8.0 - 0.5)), j * 0.3f);
+			sulco.desenhar(p, s, 42, k);
+			if (k == Cortes.Camada.LUZ && s < 26) for (int j = 0; j < 2; j++) {
+				double r = Pincel.suave((s - j * 5) / 24) * (3.4 - j);
+				if (r > 0.05) p.anel(o, X, Z, r, r + 0.09, 0xE0303A, some(s - j * 5, 2, 20) * 0.75f, 0, 0, Math.TAU);
 			}
 		}
 	}
@@ -662,7 +689,12 @@ final class Dominio extends Efeito {
 			Naiara.lua(p, esfera(q * 0.86, g + 0.95, 0.72), q * 0.055, f.add(0, 0.4, 0).normalize(), 0.05, vivo, t * 0.003, 32);
 		}
 		// O miolo do buraco negro é preto de verdade, por cima da luz
-		if (tipo == Magia.SANTUARIO && t > CORTES && fim < 0) cortesLongos(p, t, Cortes.Camada.MIOLO);
+		if (tipo == Magia.SANTUARIO) {
+			Entity e = quem();
+			if (e != null) Cortes.aura(p, e.getPosition(pt), t, 1 + 0.7 * fase(t, SINO, DE_PE), fase(t, 4, 24) * some(t, CORTES + 6, CORTES + 30) * vivo(t), true);
+			if (t > SOBE) fogueira(p, t, vivo(t), true);
+			if (t > CORTES && fim < 0) cortesLongos(p, t, Cortes.Camada.MIOLO);
+		}
 		if (tipo != Magia.VAZIO || t < ABRE_V || fim >= 0) return;
 		double r = raio * Pincel.suave((t - ABRE_V) / 9);
 		double esc = 0.34 + 0.66 * Pincel.suave((t - OLHO) / 14) + 0.5 * fase(t, CORRE, BRANCURA);

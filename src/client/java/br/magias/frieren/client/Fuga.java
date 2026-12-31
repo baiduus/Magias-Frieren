@@ -104,16 +104,15 @@ final class Fuga {
 		}
 
 		/** Chão rachado, com a brasa pulsando nas frestas. */
-		private static void brasas(Pincel p, Vec3 pes, float t, float a, boolean cheio) {
-			float abre = fase(t, 16, 80);
-			for (int i = 0; i < 46; i++) {
+		static void brasas(Pincel p, Vec3 pes, float abre, double esc, int quantas, float t, float a, boolean cheio) {
+			for (int i = 0; i < quantas; i++) {
 				double r = 0.5 + 5.4 * Math.sqrt(acaso(i, 21)), g = acaso(i, 22) * Math.TAU, vai = acaso(i, 23) * Math.TAU;
 				if (r > 6 * abre) continue;
 				float luz = a * (float) (0.55 + 0.45 * Math.sin(t * 0.13 + i * 1.9)) * (float) (1 - r / 7.5);
-				Vec3 q = pes.add(Math.cos(g) * r, 0.05, Math.sin(g) * r);
+				Vec3 q = pes.add(Math.cos(g) * r * esc, 0.05, Math.sin(g) * r * esc);
 				for (int k = 0; k < 5; k++) {
 					vai += (acaso(i * 7 + k, 24) - 0.5) * 1.9;
-					double comp = 0.22 + acaso(i * 7 + k, 25) * 0.42, larg = (0.075 - k * 0.012) * (cheio ? 1 : 3.6);
+					double comp = (0.22 + acaso(i * 7 + k, 25) * 0.42) * esc, larg = (0.075 - k * 0.012) * (cheio ? 1 : 3.6) * Math.sqrt(esc);
 					Vec3 z = q.add(Math.cos(vai) * comp, 0, Math.sin(vai) * comp), l = z.subtract(q).cross(CIMA).normalize().scale(larg), l1 = l.scale(0.8);
 					int c = Pincel.cor(cheio ? (k < 2 ? FogoCel.OURO : FogoCel.LARANJA) : 0xFF3A08, luz * (cheio ? 0.95f : 0.8f)), f = cheio ? c : Pincel.cor(0xFF3A08, 0);
 					p.quad(q, c, z, c, z.add(l1), f, q.add(l), f);
@@ -128,7 +127,7 @@ final class Fuga {
 			Vec3 pes = e.getPosition(pt), f = frente(e, pt), l = new Vec3(-f.z, 0, f.x);
 			float a = some(t, 197, vida);
 			Vec3 d = MaosFuga.em(true, pes, f, l, t), m = MaosFuga.em(false, pes, f, l, t);
-			brasas(p, pes, t, a * fase(t, 14, 40), cheio);
+			brasas(p, pes, fase(t, 16, 80), 1, 46, t, a * fase(t, 14, 40), cheio);
 
 			// 1. O punho em chamas, com gotas de fogo pingando
 			float punho = janela(t, 1, 9, 33, 42);
@@ -293,12 +292,16 @@ final class Fuga {
 		final Vec3 de;
 		final Vec3 ate;
 		final int viagem;
+		final Vec3 abre;
+		Vec3[] solo;
 
 		Flecha(Vec3 de, Vec3 ate, int viagem) {
-			super(viagem + 8);
+			super(viagem + 34);
 			this.de = de;
 			this.ate = ate;
 			this.viagem = viagem;
+			Vec3 l = ate.subtract(de).cross(CIMA);
+			abre = l.lengthSqr() < 1.0e-6 ? X : l.normalize();
 			Som.tocar("fuga.solta", de, 64);
 			Tremor.bater(de, 1, 16);
 			Tremor.clarear(de, 0xFFC080, 0.55f, 18);
@@ -306,13 +309,21 @@ final class Fuga {
 
 		@Override
 		void tick(ClientLevel n) {
-			Vec3 c = de.lerp(ate, Math.min(1, (double) idade / viagem));
+			if (solo != null) return;
+			double comp = de.distanceTo(ate);
+			int nos = (int) Math.min(70, Math.max(2, comp / 0.9));
+			solo = new Vec3[nos];
+			for (int i = 0; i < nos; i++) {
+				Vec3 q = de.lerp(ate, (i + 0.8) / nos);
+				double y = Cortes.chao(n, q.x, q.y, q.z, 5);
+				if (!Double.isNaN(y) && q.y - y < 3.5) solo[i] = new Vec3(q.x, y + 0.02, q.z);
+			}
 		}
 
 		@Override
 		void sombra(Pincel p, float t, float pt) {
 			double f = Math.min(1, t / viagem);
-			p.fita(de.lerp(ate, Math.max(0, f - 0.5)), de.lerp(ate, f), 0.1, 1.5, 0x140302, 0, 0.55f * some(t, viagem, vida));
+			p.fita(de.lerp(ate, Math.max(0, f - 0.5)), de.lerp(ate, f), 0.1, 1.5, 0x140302, 0, 0.55f * some(t, viagem, viagem + 8));
 		}
 
 		@Override
@@ -322,7 +333,8 @@ final class Fuga {
 			Vec3 c = de.lerp(ate, f);
 			Vec3 dir = ate.subtract(de).normalize();
 			Vec3 cauda = de.lerp(ate, Math.max(0, f - 11 / comp));
-			float a = some(t, viagem, vida);
+			float a = some(t, viagem, viagem + 8);
+			rastro(p, t, false);
 			p.fita(cauda, c, 0.1, 1.0, 0xE02A06, 0, a * 0.7f);
 			p.fita(cauda, c, 0.03, 0.4, 0xFFA030, 0, a);
 			p.fita(cauda, c, 0.01, 0.13, 0xFFF6D0, 0, a);
@@ -332,12 +344,29 @@ final class Fuga {
 				Vec3 lado = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
 				Fogo.labareda(p, c.subtract(dir.scale(acaso(i, 1) * 3)), lado.scale(0.4).subtract(dir).normalize(), 2.6, 0.34, t, i, Fogo.FUGA, a);
 			}
-			for (int k = 0; k < 4; k++) {
-				double r = 0.4 + Pincel.suave((t - k) / 7) * (2.4 - k * 0.45);
-				if (t > k) p.anel(de.add(dir.scale(k * 1.6)), b[0], b[1], r, r + 0.35, 0xFF7A28, some(t - k, 0, 9), 0, 0, Math.TAU);
+			// O disparo: um aro fino de pressão e o ar jogado para trás
+			double r = 0.3 + Pincel.suave(t / 9) * 2.6;
+			p.anel(de, b[0], b[1], r, r + 0.05, 0xFFE0A0, some(t, 1, 9), 0, 0, Math.TAU);
+			p.anel(de, b[0], b[1], r * 0.7, r, 0xFF5A18, 0, 0.35f * some(t, 0, 8), 0, Math.TAU);
+			for (int i = 0; i < 16; i++) {
+				double g = i * 2.39996, vai = Pincel.suave(t / 10) * (1.6 + 2.4 * acaso(i, 51));
+				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g))).scale(0.9).subtract(dir.scale(0.75)).normalize();
+				p.fita(de.add(fora.scale(vai * 0.45 + 0.3)), de.add(fora.scale(vai + 0.35)), 0.004, 0.05, 0xFFC070, 0, some(t, 3, 11) * 0.8f);
 			}
 			p.brilho(c, 1.7, 0xFF7A1A, a * 0.8f);
 			if (f < 1) voando(p, c, dir, t, a, false);
+		}
+
+		/** Por onde a flecha passou, o chão pega fogo: labaredas que crescem e morrem em ordem. */
+		private void rastro(Pincel p, float t, boolean cheio) {
+			if (solo == null) return;
+			for (int i = 0; i < solo.length; i++) {
+				if (solo[i] == null) continue;
+				float s = t - (float) i / solo.length * viagem;
+				if (s < 0 || s > 26) continue;
+				float vivo = Pincel.suave(s / 4) * some(s, 9, 26);
+				for (int e = -1; e <= 1; e += 2) FogoCel.lingua(p, solo[i].add(abre.scale(e * (0.12 + 0.3 * acaso(i, 52 + e)))), abre.scale(e * 0.35).add(0, 1, 0).normalize(), (0.5 + 1.2 * acaso(i, 54 + e)) * vivo, 0.13, t, i * 2 + e, Math.min(1, vivo * 2), cheio);
+			}
 		}
 
 		private void voando(Pincel p, Vec3 c, Vec3 dir, float t, float a, boolean cheio) {
@@ -360,7 +389,8 @@ final class Fuga {
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			double f = Math.min(1, t / viagem);
-			if (f < 1) voando(p, de.lerp(ate, f), ate.subtract(de).normalize(), t, some(t, viagem, vida), true);
+			rastro(p, t, true);
+			if (f < 1) voando(p, de.lerp(ate, f), ate.subtract(de).normalize(), t, some(t, viagem, viagem + 8), true);
 		}
 	}
 
@@ -371,7 +401,7 @@ final class Fuga {
 		final double raio;
 
 		Impacto(Vec3 c, double raio) {
-			super(FIM + 30);
+			super(FIM + 70);
 			this.c = c;
 			this.raio = raio;
 			Som.tocar("fuga.fim", c, 110);
@@ -390,8 +420,6 @@ final class Fuga {
 				Tremor.bater(c, 1, 90);
 				Tremor.clarear(c, 0xFFE0B0, 0.95f, 90);
 			}
-			// Quando a coluna se recolhe, o fogo que sobrou sobe, enrola e esfria até virar fumaça
-			if (idade == RECUO - 14) Visual.somar(new Nuvem(c, raio * 1.15, 130, Nuvem.FOGO, 0x9A8A80));
 			if (idade < RECUO) {
 				Tremor.bater(c, 0.12, 55);
 			}
@@ -479,14 +507,38 @@ final class Fuga {
 			}
 			for (int k = 0; k < 3; k++) {
 				double onda = Pincel.suave((s - k * 4) / 34) * raio * (3.4 - k * 0.7);
-				if (s > k * 4) p.anel(c.add(0, 0.14 + k * 0.05, 0), X, Z, onda, onda + 2.2, k == 0 ? 0xFFF0C8 : 0xFF6A1C, some(s, 4, 36), 0, 0, Math.TAU);
+				if (s > k * 4) p.anel(c.add(0, 0.14 + k * 0.05, 0), X, Z, onda, onda + (k == 0 ? 0.35 : 0.7), k == 0 ? 0xFFF0C8 : 0xFF6A1C, some(s, 4, 36), 0, 0, Math.TAU);
 			}
-			for (int k = 0; k < 5; k++) {
-				double h = (t * 0.018 + k / 5.0) % 1;
-				p.anel(c.add(0, h * alto, 0), X, Z, r * (1.15 + h * 0.9), r * (1.3 + h), 0xFF8A34, 0.5f * a * recolhe * (float) (1 - h), 0, 0, Math.TAU);
-			}
+			frente(p, s, t, false);
+			resto(p, t, false);
 			if (s < 14) p.fita(c, c.add(0, 150, 0), 2.6 * (1 - s / 14), 1.2 * (1 - s / 14), 0xFFFFFF, 1, 0.6f);
 			p.brilho(c.add(0, 4, 0), r * 2.6, 0xFF5A14, 0.4f * a);
+		}
+
+		/** A frente de fogo que corre pelo chão quando a esfera estoura: alta no começo, morre longe. */
+		private void frente(Pincel p, float s, float t, boolean cheio) {
+			if (s < 0 || s > 34) return;
+			double r = raio * (0.7 + 1.35 * Pincel.suave(s / 34));
+			float a = some(s, 16, 34);
+			int n = 72;
+			for (int i = 0; i < n; i++) {
+				double g = i * Math.TAU / n + acaso(i, 61) * 0.1, d = r * (0.9 + 0.2 * acaso(i, 62));
+				Vec3 fora = new Vec3(Math.cos(g), 0, Math.sin(g));
+				FogoCel.lingua(p, c.add(fora.scale(d)).add(0, 0.03, 0), fora.scale(0.55).add(0, 1, 0).normalize(), (2.8 + 3 * acaso(i, 63)) * Math.sqrt(a) * Pincel.suave((s + 1) / 5), 0.42, t, i + 300, Math.min(1, a * 2), cheio);
+			}
+		}
+
+		/** O que sobra: chão rachado em brasa, que vai esfriando, e fagulhas que sobem devagar. */
+		private void resto(Pincel p, float t, boolean cheio) {
+			float a = fase(t, ESFERA + 6, ESFERA + 40) * some(t, FIM, vida);
+			if (a <= 0.02f) return;
+			Carga.brasas(p, c, fase(t, ESFERA, ESFERA + 40), raio * 0.3, 90, t, a, cheio);
+			if (cheio) return;
+			for (int i = 0; i < 90; i++) {
+				double sobe = (t * (0.003 + 0.004 * acaso(i, 64)) + acaso(i, 65)) % 1, g = acaso(i, 66) * Math.TAU + sobe * 1.5, r = raio * 1.5 * Math.sqrt(acaso(i, 67));
+				Vec3 q = c.add(Math.cos(g) * r, 0.2 + sobe * 18, Math.sin(g) * r);
+				p.fita(q, q.add(0.05, 0.28, 0.04), 0.01, 0.05, i % 3 == 0 ? 0xFFE9A0 : 0xFF7A28, 0, a * (float) Math.sin(sobe * Math.PI));
+			}
 		}
 
 		/** O corpo desenhado do fogo, por cima do clarão. */
@@ -502,6 +554,8 @@ final class Fuga {
 				}
 				return;
 			}
+			frente(p, t - ESFERA, t, true);
+			resto(p, t, true);
 			float col = fase(t, ESFERA, ESFERA + 8) * some(t, RECUO, FIM), a = Math.min(1, col * 1.6f);
 			double r = raio * (0.12 + 0.88 * some(t, RECUO, FIM)), alto = 64 * Pincel.suave((t - ESFERA) / 16);
 			for (int i = 0; i < 34; i++) {

@@ -114,15 +114,12 @@ final class EfeitosJujutsu {
 				if (idade > 16) Tremor.bater(e.position(), 0.07, 20);
 			}
 			if (m == Magia.ROXO && idade > 20) Tremor.bater(e.position(), 0.05, 20);
-			var r = n.getRandom();
-			if (idade % 2 == 0 && m != Magia.PRESSAO) {
-				double a = r.nextDouble() * Math.TAU;
-			}
 		}
 
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
+			if (e != null && m.estilo == Magia.SANTUARIO_ESTILO) Cortes.aura(p, e.getPosition(pt), t, m == Magia.MUNDO ? 0.9 + 0.7 * Math.min(1, t / m.preparo) : 1, some(t, m.preparo, vida) * Pincel.suave(t / 5), true);
 			if (e != null && m == Magia.MUNDO) Cortes.anuncio(p, e.getPosition(pt), e.getViewVector(pt), t, m.preparo, Cortes.Camada.MIOLO);
 			if (e != null && m == Magia.VERMELHO) vermelho(p, e, t, pt, true);
 		}
@@ -175,11 +172,7 @@ final class EfeitosJujutsu {
 				}
 				case MUNDO -> {
 					Cortes.anuncio(p, pes, e.getViewVector(pt), t, m.preparo, Cortes.Camada.LUZ);
-					for (int i = 0; i < 14; i++) {
-						double g = i * Math.TAU / 14 - t * 0.06, h = 1.2 + 1.3 * Math.abs(Math.sin(i * 1.7 + t * 0.35));
-						Vec3 b0 = pes.add(Math.cos(g) * 0.55, 0.05, Math.sin(g) * 0.55);
-						p.fita(b0, b0.add(Math.cos(g) * 0.2, h * (0.4 + q), Math.sin(g) * 0.2), 0.2, 0.01, i % 3 == 0 ? 0xFFD8D0 : 0xD0102A, a * 0.6f, 0);
-					}
+					Cortes.aura(p, pes, t, 0.9 + 0.7 * q, a, false);
 				}
 				case VERMELHO -> vermelho(p, e, t, pt, false);
 				default -> {
@@ -187,6 +180,10 @@ final class EfeitosJujutsu {
 						double y = Math.toRadians(e.getViewYRot(pt));
 						Vec3 f = new Vec3(-Math.sin(y), 0, Math.cos(y));
 						silhueta(p, pes.subtract(f.scale(1.45)), new Vec3(-f.z, 0, f.x), m, m == Magia.COLOSSO ? 2.5 : 1.55, Pincel.suave(t / m.preparo) * some(t, m.preparo, vida), t, true);
+					}
+					if (m.estilo == Magia.SANTUARIO_ESTILO) {
+						Cortes.aura(p, pes, t, 1, a, false);
+						return;
 					}
 					// Aura de energia subindo pelo corpo
 					for (int i = 0; i < 9; i++) {
