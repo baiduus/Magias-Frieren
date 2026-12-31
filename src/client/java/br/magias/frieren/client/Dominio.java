@@ -173,36 +173,23 @@ final class Dominio extends Efeito {
 		return c.add(Math.cos(a) * Math.cos(elev) * r, Math.sin(elev) * r, Math.sin(a) * Math.cos(elev) * r);
 	}
 
-	/** Casca do domínio. "Ate" desenha só até uma altura (0 a 1); "racha" espalha os cacos. */
-	void cupula(Pincel p, double r, int topo, int base, float alfa, float ate, float racha) {
+	private static float resta(float some, float alto) {
+		return Math.clamp(1 - some * 1.6f + (1 - alto) * 0.6f, 0f, 1f);
+	}
+
+	/** Casca do domínio. "Ate" desenha só até uma altura (0 a 1); "some" apaga de cima para baixo, sem emendas. */
+	void cupula(Pincel p, double r, int topo, int base, float alfa, float ate, float some) {
 		double el0 = -0.12, vao = (Math.PI / 2 + 0.12) / ANEIS;
 		for (int i = 0; i < ANEIS && i < ate * ANEIS; i++) {
 			double f0 = el0 + i * vao, f1 = el0 + Math.min(i + 1, ate * ANEIS) * vao;
-			int c0 = Pincel.cor(Pincel.misturar(base, topo, (float) i / ANEIS), alfa);
-			int c1 = Pincel.cor(Pincel.misturar(base, topo, (float) (i + 1) / ANEIS), alfa);
+			int c0 = Pincel.cor(Pincel.misturar(base, topo, (float) i / ANEIS), alfa * resta(some, (float) i / ANEIS));
+			int c1 = Pincel.cor(Pincel.misturar(base, topo, (float) (i + 1) / ANEIS), alfa * resta(some, (float) (i + 1) / ANEIS));
 			for (int j = 0; j < GOMOS; j++) {
 				double a0 = j * Math.TAU / GOMOS, a1 = (j + 1) * Math.TAU / GOMOS;
 				Vec3 q0 = esfera(r, a0, f0), q1 = esfera(r, a1, f0), q2 = esfera(r, a1, f1), q3 = esfera(r, a0, f1);
-				if (racha > 0) {
-					// Cada placa vira um caco: encolhe, gira e cai para fora
-					Vec3 m = q0.add(q2).scale(0.5);
-					double s = Math.sin(i * 12.9 + j * 78.2) * 43758.5, u = s - Math.floor(s);
-					double k = racha * (0.6 + u), enc = 1 - racha * 0.75;
-					Vec3 vai = m.subtract(c).normalize().scale(k * 7).add(0, -k * k * 5, 0);
-					double g = k * (u - 0.5) * 7;
-					q0 = caco(q0, m, enc, g).add(vai);
-					q1 = caco(q1, m, enc, g).add(vai);
-					q2 = caco(q2, m, enc, g).add(vai);
-					q3 = caco(q3, m, enc, g).add(vai);
-				}
 				p.quad(q0, c0, q1, c0, q2, c1, q3, c1);
 			}
 		}
-	}
-
-	private static Vec3 caco(Vec3 q, Vec3 m, double enc, double g) {
-		Vec3 d = q.subtract(m).scale(enc);
-		return m.add(d.x * Math.cos(g) - d.y * Math.sin(g), d.x * Math.sin(g) + d.y * Math.cos(g), d.z);
 	}
 
 	void chao(Pincel p, double r, int rgb, float alfa, float borda) {

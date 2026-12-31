@@ -295,24 +295,20 @@ final class Gojo {
 		@Override
 		void sombra(Pincel p, float t, float pt) {
 			double r = esfera(t);
-			// Depois de fechar, a casca quebra em cacos que caem para dentro
+			// Depois de aberta, a esfera se recolhe inteira para dentro de si, lisa
 			float parte = Math.clamp((t - FICA) / 14, 0f, 1f);
 			if (parte >= 1) return;
-			int n = 12, m = 24;
+			r *= 1 - Pincel.suave(parte) * 0.96;
+			int n = 14, m = 28, cor = Pincel.cor(NOITE, 0.97f * some(t, FICA + 8, FICA + 14));
 			for (int i = 0; i < n; i++) for (int j = 0; j < m; j++) {
 				double e0 = -Math.PI / 2 + i * Math.PI / n, e1 = e0 + Math.PI / n, g0 = j * Math.TAU / m, g1 = (j + 1) * Math.TAU / m;
-				double cai = parte * (0.6 + acaso(i * 31 + j, 1)), k = Math.max(0, 1 - cai * 1.4);
-				if (k <= 0.02) continue;
-				Vec3 meio = ponto(c, r * (1 - cai * 0.35), (e0 + e1) / 2, (g0 + g1) / 2).add(0, -cai * cai * 5, 0);
-				Vec3 a0 = ponto(c, r, e0, g0), a1 = ponto(c, r, e0, g1), a2 = ponto(c, r, e1, g1), a3 = ponto(c, r, e1, g0), o = ponto(c, r, (e0 + e1) / 2, (g0 + g1) / 2);
-				int cor = Pincel.cor((i + j) % 5 == 0 ? 0x0A1030 : NOITE, 0.97f);
-				p.quad(meio.add(a0.subtract(o).scale(k)), cor, meio.add(a1.subtract(o).scale(k)), cor, meio.add(a2.subtract(o).scale(k)), cor, meio.add(a3.subtract(o).scale(k)), cor);
+				p.quad(ponto(c, r, e0, g0), cor, ponto(c, r, e0, g1), cor, ponto(c, r, e1, g1), cor, ponto(c, r, e1, g0), cor);
 			}
 		}
 
 		@Override
 		void luz(Pincel p, float t, float pt) {
-			double r = esfera(t);
+			double r = esfera(t) * (1 - Pincel.suave((t - FICA) / 14) * 0.96);
 			float a = some(t, FICA - 1, FICA + 9);
 			for (int i = 0; i < 130; i++) {
 				double el = Math.asin(1 - 2 * acaso(i, 2)), g = acaso(i, 3) * Math.TAU + t * 0.03;

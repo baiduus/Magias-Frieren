@@ -5,9 +5,9 @@ import java.util.Random;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * O peso dos golpes: faíscas que freiam no ar, onda de choque com altura e o espaço que racha em placas. Faíscas e onda
- * seguem o godot-4-free-vfx (kai777123, MIT), o ritmo do acerto segue o hitfeel (villager-dusk, MIT) e as placas de ar
- * seguem o 00GameDevs-VFX-Library (00vchannel, MIT).
+ * O peso dos golpes: faíscas que freiam no ar e onda de choque com altura. Faíscas e onda
+ * seguem o godot-4-free-vfx (kai777123, MIT), o ritmo do acerto segue o hitfeel (villager-dusk, MIT) e
+ * o quadro de impacto segue o 00GameDevs-VFX-Library (00vchannel, MIT).
  */
 final class Choque {
 	private static final Vec3 X = new Vec3(1, 0, 0), Z = new Vec3(0, 0, 1);

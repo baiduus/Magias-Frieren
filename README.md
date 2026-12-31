@@ -2,7 +2,7 @@
 
 Mod para Minecraft 26.4.1 (Fabric) com duas partes separadas: magia, inspirada em *Frieren e a Jornada para o Além*, e energia amaldiçoada, inspirada em *Jujutsu Kaisen*. Mod de fã, não oficial.
 
-**Baixar:** [download/magias-frieren-0.10.0.jar](https://github.com/baiduus/Magias-Frieren/raw/main/download/magias-frieren-0.10.0.jar). Controles e instalação em [NOTAS.md](NOTAS.md).
+**Baixar:** [download/magias-frieren-0.12.0.jar](https://github.com/baiduus/Magias-Frieren/raw/main/download/magias-frieren-0.12.0.jar). Controles e instalação em [NOTAS.md](NOTAS.md).
 
 **Magia**
 - [x] Etapa 1: mana, cajados, 7 magias, escudo hexagonal e voo

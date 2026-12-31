@@ -1031,28 +1031,11 @@ final class Naiara {
 				}
 				return;
 			}
-			// Os pedaços sobem, giram e caem
-			float s = t - desce - 5, q = some(t, vida - 16, vida);
-			for (int i = 0; i < 46; i++) {
-				double g = i * 2.39996, el = Math.acos(1 - 1.15 * (i + 0.5) / 46);
-				Vec3 d = new Vec3(Math.cos(g) * Math.sin(el), Math.cos(el) + 0.25, Math.sin(g) * Math.sin(el)).normalize();
-				double v = 0.45 + 0.55 * acaso(i, 2), tam = lua * (0.12 + 0.2 * acaso(i, 3));
-				Vec3 m = o.add(d.scale(lua * 0.8 + s * v)).add(0, s * 0.18 - s * s * 0.021, 0);
-				if (m.y < c.y - 1) continue;
-				double gira = s * 0.16 * (acaso(i, 4) - 0.5) * 2 + i;
-				Vec3[] b = Pincel.base(d);
-				Vec3 u = b[0].scale(Math.cos(gira)).add(d.scale(Math.sin(gira))), w = b[1];
-				if (!cheio) {
-					if (i % 3 == 0) p.brilho(m, tam * 2, 0x8098FF, q * 0.35f);
-					continue;
-				}
-				int claro = Pincel.cor(i % 4 == 0 ? 0xC4CCEA : 0xF6F4E8, q), escuro = Pincel.cor(0x5A648E, q);
-				Vec3 z = u.cross(w).scale(tam * 0.4);
-				Vec3 v0 = m.add(u.scale(tam)), v1 = m.add(w.scale(tam * 0.7)), v2 = m.subtract(u.scale(tam * 0.8)), v3 = m.subtract(w.scale(tam * 0.6));
-				p.quad(v0, claro, v1, claro, v2, claro, v3, claro);
-				p.quad(v0, escuro, v0.add(z), escuro, v1.add(z), escuro, v1, escuro);
-				p.quad(v1, escuro, v1.add(z), escuro, v2.add(z), escuro, v2, escuro);
-			}
+			// No choque ela se desfaz em luz, de uma vez
+			float s = t - desce - 5, q = some(s, 0, 16);
+			if (cheio || q <= 0) return;
+			p.brilho(o, lua * (1.6 + 1.4 * Pincel.suave(s / 12)), 0x8098FF, q * 0.6f);
+			p.brilho(o, lua * (1 + 0.6 * Pincel.suave(s / 10)), 0xF6F4E8, q * 0.8f);
 		}
 
 		@Override
