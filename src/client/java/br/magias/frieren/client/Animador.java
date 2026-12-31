@@ -9,12 +9,10 @@ import com.zigythebird.playeranim.animation.PlayerAnimationController;
 import com.zigythebird.playeranim.api.PlayerAnimationAccess;
 import com.zigythebird.playeranim.api.PlayerAnimationFactory;
 import com.zigythebird.playeranimcore.animation.AnimationData;
-import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractFadeModifier;
 import com.zigythebird.playeranimcore.animation.layered.modifier.AbstractModifier;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonConfiguration;
 import com.zigythebird.playeranimcore.api.firstPerson.FirstPersonMode;
 import com.zigythebird.playeranimcore.bones.PlayerAnimBone;
-import com.zigythebird.playeranimcore.easing.EasingType;
 import com.zigythebird.playeranimcore.enums.PlayState;
 
 import br.magias.frieren.Anexos;
@@ -23,6 +21,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Avatar;
 import net.minecraft.world.entity.player.Player;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Três camadas de animação: voo (corpo todo), escudo (braços) e magia (braços e tronco). */
 public final class Animador {
@@ -31,9 +31,12 @@ public final class Animador {
 	private static final Identifier ESCUDO = MagiasFrieren.id("camada_escudo");
 	private static final Identifier MAGIA = MagiasFrieren.id("camada_magia");
 
-	/** Mistura a camada com a pose normal, para entrar e sair sem tranco. */
+	/**
+	 * Mistura a camada com a pose normal e emenda uma animação na outra. Os giros são misturados pelo caminho mais curto: somar os
+	 * ângulos crus fazia o braço dar a volta pelo lado errado ao entrar, ao sair e ao trocar de golpe.
+	 */
 	private static final class Peso extends AbstractModifier {
-		final float entra;
+		float entra;
 		final float sai;
 		/** Ticks que faltam para a animação acabar; -1 quando ela fica até ser desligada. */
 		int resta = -1;
@@ -41,10 +44,22 @@ public final class Animador {
 		float agora;
 		float alvo;
 		float parcial;
+		/** Última pose mostrada de cada osso e a pose de onde a troca partiu. */
+		final Map<String, PlayerAnimBone> ultima = new HashMap<>();
+		final Map<String, PlayerAnimBone> partida = new HashMap<>();
+		int troca;
+		int dura;
 
 		Peso(float entra, float sai) {
 			this.entra = entra;
 			this.sai = sai;
+		}
+
+		void emendar(int ticks) {
+			partida.clear();
+			ultima.forEach((nome, osso) -> partida.put(nome, new PlayerAnimBone(osso)));
+			troca = 0;
+			dura = ticks;
 		}
 
 		void passo() {
@@ -56,6 +71,8 @@ public final class Animador {
 			antes = agora;
 			// Chegou no alvo, fica: antes o peso caía e voltava a cada tick e o corpo inteiro tremia
 			agora = alvo > agora ? Math.min(alvo, agora + entra) : Math.max(alvo, agora - sai);
+			if (dura > 0 && ++troca >= dura) dura = 0;
+			if (agora <= 0 && antes <= 0) ultima.clear();
 		}
 
 		@Override
@@ -66,16 +83,33 @@ public final class Animador {
 
 		@Override
 		public void get3DTransform(PlayerAnimBone osso) {
-			float p = antes + (agora - antes) * parcial;
-			p = p * p * (3 - 2 * p);
-			if (p >= 0.999f) {
-				super.get3DTransform(osso);
-				return;
-			}
 			PlayerAnimBone copia = new PlayerAnimBone(osso.getName());
 			copia.copyOtherBone(osso);
 			super.get3DTransform(copia);
-			osso.scale(1 - p).add(copia.scale(p));
+			PlayerAnimBone de = dura > 0 ? partida.get(osso.getName()) : null;
+			if (de != null) {
+				PlayerAnimBone meio = new PlayerAnimBone(de);
+				misturar(meio, copia, macio(Math.min(1, (troca + parcial) / dura)));
+				copia.copyOtherBone(meio);
+			}
+			ultima.computeIfAbsent(osso.getName(), PlayerAnimBone::new).copyOtherBone(copia);
+			misturar(osso, copia, macio(antes + (agora - antes) * parcial));
+		}
+
+		private static float macio(float p) {
+			return p * p * (3 - 2 * p);
+		}
+
+		/** Leva "de" até "para": posição em linha reta, giro pelo caminho mais curto. */
+		private static void misturar(PlayerAnimBone de, PlayerAnimBone para, float p) {
+			if (p >= 0.999f) {
+				de.copyOtherBone(para);
+				return;
+			}
+			Vector3f a = new Vector3f(de.rotation), b = para.rotation;
+			de.scale(1 - p).add(new PlayerAnimBone(para).scale(p));
+			if (a.distanceSquared(b) < 1.0e-4f) return;
+			new Quaternionf().rotationZYX(a.z, a.y, a.x).slerp(new Quaternionf().rotationZYX(b.z, b.y, b.x), p).getEulerAnglesZYX(de.rotation);
 		}
 	}
 
@@ -133,7 +167,7 @@ public final class Animador {
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(VOO, 1000, avatar -> avatar instanceof Player p ? new PoseVoo(p) : null);
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(ESCUDO, 1500, avatar -> comPeso(criar(avatar, true), 0.2f, 0.16f));
 		PlayerAnimationFactory.ANIMATION_DATA_FACTORY.registerFactory(MAGIA, 2000, avatar -> {
-			PlayerAnimationController c = comPeso(criar(avatar, true), 0.5f, 0.17f);
+			PlayerAnimationController c = comPeso(criar(avatar, true), 0.5f, 0.11f);
 			if (c != null) {
 				c.addModifierLast(new SoBracosNoAr((Player) avatar));
 				Trava trava = new Trava();
@@ -174,11 +208,8 @@ public final class Animador {
 			if (peso != null) peso.alvo = 0;
 			return;
 		}
-		if (peso != null && peso.agora <= 0) {
-			c.triggerAnimation(MagiasFrieren.id(nome));
-		} else {
-			c.replaceAnimationWithFade(AbstractFadeModifier.standardFadeIn(transicao, EasingType.EASE_IN_OUT_SINE), MagiasFrieren.id(nome));
-		}
+		if (peso != null && peso.agora > 0) peso.emendar(transicao);
+		c.triggerAnimation(MagiasFrieren.id(nome));
 		if (peso != null) peso.alvo = 1;
 	}
 
@@ -193,7 +224,7 @@ public final class Animador {
 	static void tocar(int entidade, String nome) {
 		var nivel = Minecraft.getInstance().level;
 		if (nivel == null || !(nivel.getEntity(entidade) instanceof Player p)) return;
-		trocar(p, MAGIA, nome, nome.startsWith("soco") ? 2 : nome.endsWith("_segurar") ? 5 : 3);
+		trocar(p, MAGIA, nome, nome.startsWith("soco") ? 3 : nome.endsWith("_segurar") ? 7 : 5);
 		if (nome.isEmpty()) {
 			Peso q = PESOS.get(camada(p, MAGIA));
 			if (q != null) q.resta = -1;
@@ -202,7 +233,9 @@ public final class Animador {
 		PlayerAnimationController c = camada(p, MAGIA);
 		Peso peso = c == null ? null : PESOS.get(c);
 		var animacao = PlayerAnimResources.getAnimation(MagiasFrieren.id(nome));
-		if (peso != null) peso.resta = animacao == null ? 1 : nome.endsWith("_segurar") ? 230 : Math.max(2, (int) animacao.length() - 5);
+		// O soco já nasce armado; os outros gestos têm tempo de sair da pose normal
+		if (peso != null) peso.entra = nome.startsWith("soco") ? 0.5f : 0.25f;
+		if (peso != null) peso.resta = animacao == null ? 1 : nome.endsWith("_segurar") ? 230 : Math.max(2, (int) animacao.length() - 9);
 		if (nome.startsWith("soco")) Visual.somar(new EfeitosJujutsu.Rasgo(p.getId(), nome));
 	}
 
