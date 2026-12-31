@@ -29,7 +29,7 @@ final class Cortes {
 		return v - Math.floor(v);
 	}
 
-	private static final int ACO = 0xFFF4EE, POEIRA = 0xCDBDAA;
+	private static final int ACO = 0xFFF4EE, POEIRA = 0x8E8070;
 	private static final int PARTES = 4;
 
 	/** Cor da borda conforme o calor: branco, coral, carmim e vinho. */
@@ -165,13 +165,12 @@ final class Cortes {
 	static void varrer(Pincel p, Vec3 q, Vec3 d, float s, double forca, int i) {
 		float dura = 11 + 7 * (float) acaso(i, 71);
 		if (s < 0 || s > dura) return;
-		double f = Pincel.suave(s / dura), vai = forca * f, comp = forca * (0.22 + 0.4 * f) * Math.min(1, s / 2);
+		double f = Pincel.suave(s / dura), vai = forca * f, comp = forca * (0.45 + 0.65 * f) * Math.min(1, s / 2);
 		Vec3 desvia = new Vec3(-d.z, 0, d.x).scale((acaso(i, 72) - 0.5) * 0.5 * vai);
 		Vec3 b = q.add(d.scale(vai + 0.08)).add(desvia).add(0, 0.07 + 0.3 * f * acaso(i, 73), 0), a = b.subtract(d.scale(comp)).subtract(desvia.scale(0.4)).add(0, -0.04 * f, 0);
-		float alfa = (float) (0.75 * Math.pow(1 - s / dura, 1.3));
-		double w = 0.07 + 0.24 * f;
-		p.fita(a, a.lerp(b, 0.6), 0.005, w, POEIRA, 0, alfa);
-		p.fita(a.lerp(b, 0.6), b, w, 0.01, POEIRA, alfa, 0);
+		// Fio comprido em forma de lente, fraco e da cor da terra: de noite não acende e nunca vira losango
+		agulha(p, a, b, 0.035 + 0.075 * f, POEIRA, (float) (0.4 * Math.pow(1 - s / dura, 1.2)), true);
+		agulha(p, a.add(desvia.scale(0.3)).add(0, 0.05, 0), b.lerp(a, 0.3), 0.02 + 0.05 * f, POEIRA, (float) (0.28 * Math.pow(1 - s / dura, 1.2)), true);
 	}
 
 	/** Risca no sulco o caminho de "de" andando "comp" na direção dada, onde houver chão perto. */
