@@ -110,7 +110,7 @@ Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
 - Ponta da flecha do Fuga: `FogoCel.ponta` (duas folhas de fogo cruzadas).
 
 ## 0.12.0
-- Corridas refeitas (`Corrida`): oito poses-chave por passada, ligadas por uma curva contínua; arrancada e freada mexem no peso do corpo.
+- Movimento (0.14.0): `Corrida` tem três marchas (anda, trota, corre) em 16 pontos por ciclo, medidos numa animação de referência, mais parado, freada, salto em tesoura e pouso agachado. O quadril vira para o rumo e o peito fica em frente; `PoseCorpo` só aplica a pose.
 - Mãos com dedos retiradas.
 - Naiara: servidor em `Mares`, efeitos em `Naiara` e `Plenilunio`. Os tempos do domínio estão repetidos nos dois lados; mude juntos.
 - Efeitos adaptados de projetos abertos (`CREDITOS.md`): `Vidro` (cacos), `Choque` (faíscas e ondas), `Agua` (ondas que reagem, esfera, coluna, bolha) e `Astros` (sol, luas, planeta, galáxia e estrelas).

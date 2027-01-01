@@ -1,23 +1,28 @@
 package br.magias.frieren.client;
 
 /**
- * Como cada feiticeiro corre e salta. Só contas, sem nada do jogo, para o visualizador rodar a mesma pose.
- * A passada vem de oito poses-chave por ciclo (apoio, peso, empurrão, saída, recolhe, passa, joelho alto, alcança), ligadas
- * por uma curva contínua; a outra perna é a mesma, meio ciclo depois. 1 e 5 são velocistas, 2 salta como um predador,
- * 3 corre rente ao chão com os braços para trás e 6 desliza em passadas longas.
+ * O corpo de quem tem um poder, parado e em movimento. Só contas, sem nada do jogo, para o visualizador rodar a mesma pose.
+ * As passadas foram medidas quadro a quadro numa animação de referência: o membro demora nos extremos e passa num estalo pelo
+ * meio. Cada lista tem 16 pontos do ciclo de uma perna, que no ponto 0 está passando por baixo do corpo; a outra é a mesma,
+ * meio ciclo depois. Anda, trota e corre se misturam, o quadril vira para onde o corpo vai e o peito continua olhando em frente.
  */
 final class Corrida {
-	static final int ALTURA = 0, TORCE = 1, INCLINA = 2, ROLA = 3, TRONCO = 4, BD = 5, BE = 9, PD = 13, PE = 16;
-	/** Coxa em graus à frente da vertical e joelho dobrado, nas oito poses. */
-	private static final float[] VELOZ_COXA = {34, 10, -17, -34, -20, 16, 60, 60}, VELOZ_JOELHO = {16, 34, 16, 12, 76, 122, 106, 48};
-	private static final float[] FERA_COXA = {48, 20, -18, -44, -36, 6, 66, 78}, FERA_JOELHO = {28, 58, 30, 10, 54, 116, 118, 66};
-	private static final float[] RENTE_COXA = {40, 16, -10, -26, -14, 20, 58, 60}, RENTE_JOELHO = {38, 56, 38, 24, 74, 112, 98, 58};
-	private static final float[] LEVE_COXA = {38, 18, -8, -30, -38, -16, 26, 50}, LEVE_JOELHO = {8, 24, 12, 5, 26, 60, 62, 28};
-	/** Braço em graus à frente, medido pelo apoio da perna do mesmo lado, e o cotovelo. */
-	private static final float[] VELOZ_BRACO = {-50, -36, -4, 32, 58, 48, 14, -26}, VELOZ_COTOVELO = {76, 70, 66, 88, 108, 100, 80, 74};
-	private static final float[] LEVE_BRACO = {-34, -30, -12, 14, 32, 34, 14, -14}, LEVE_COTOVELO = {14, 18, 24, 32, 38, 34, 24, 16};
-	final Mola correr = new Mola(), ar = new Mola(), sobe = new Mola(), empurra = new Mola(), rola = new Mola(), braco = new Mola(), arranca = new Mola();
-	private float fase, faseAntes, volta = 1, voltaAntes = 1, antes;
+	/** Onde cada parte começa: corpo (altura, giro), tronco (x y z pitch yaw roll), cabeça (pitch roll), membros (x y z pitch yaw roll dobra). */
+	static final int ALTURA = 0, TORCE = 1, TRONCO = 2, CABECA = 8, BD = 10, BE = 17, PD = 24, PE = 31, TAMANHO = 38;
+	/** Perna em graus à frente da vertical. */
+	private static final float[] ANDA_P = {-18, 12, 18, 18, 17, 14, 8, 1, -5, -13, -23, -33, -43, -51, -58, -52};
+	private static final float[] TROTA_P = {-22, 8, 20, 29, 32, 27, 16, 6, -2, -13, -28, -43, -58, -68, -72, -60};
+	private static final float[] CORRE_P = {-40, 18, 36, 43, 42, 33, 12, -24, -56, -80, -90, -94, -96, -95, -92, -78};
+	private static final float[] ANDA_J = {74, 34, 8, 4, 5, 8, 10, 8, 6, 5, 6, 8, 14, 28, 48, 68};
+	private static final float[] TROTA_J = {82, 56, 24, 10, 8, 12, 18, 18, 12, 8, 6, 8, 14, 24, 40, 64};
+	private static final float[] CORRE_J = {98, 52, 16, 8, 8, 14, 20, 14, 8, 8, 8, 10, 16, 26, 44, 74};
+	/** Braço do mesmo lado: vai atrás quando a perna chega na frente. */
+	private static final float[] ANDA_B = {26, 8, -12, -25, -36, -43, -45, -44, -36, -24, -8, 12, 29, 39, 42, 38};
+	private static final float[] TROTA_B = {27, 9, -10, -29, -50, -64, -66, -60, -46, -24, 2, 20, 42, 62, 71, 54};
+	private static final float[] CORRE_B = {-28, -56, -70, -78, -77, -66, -38, 14, 68, 82, 88, 90, 90, 80, 54, 14};
+	final Mola anda = new Mola(), marcha = new Mola(), ar = new Mola(), tesoura = new Mola(), quadril = new Mola(), rola = new Mola(), arranca = new Mola(), olha = new Mola(), embalo = new Mola(), tras = new Mola();
+	private float fase, faseAntes, volta = 1, voltaAntes = 1, antes, tempo, correndo, cai, freada = 99, pouso = 99, forca, peFreio, peSalto;
+	private boolean re, noAr;
 	private int estilo = 1;
 
 	private static float faixa(float v, float de, float ate) {
@@ -25,121 +30,183 @@ final class Corrida {
 		return t * t * (3 - 2 * t);
 	}
 
-	/** Curva fechada pelas oito poses (Catmull-Rom); f vai de 0 a 1 no ciclo. */
-	private static float ciclo(float[] k, float f) {
-		float x = (f - (float) Math.floor(f)) * 8;
-		int i = (int) x;
-		float t = x - i, a = k[(i + 7) % 8], b = k[i % 8], c = k[(i + 1) % 8], d = k[(i + 2) % 8];
-		return b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
-	}
-
-	/** Valor do estilo atual: velocista, fera, rente ao chão, leve. */
-	private float v(float veloz, float fera, float rente, float leve) {
-		return estilo == 2 ? fera : estilo == 3 ? rente : estilo == 6 ? leve : veloz;
-	}
-
-	void pular(boolean noAr) {
-		empurra.empurrar(noAr ? -260 : -170);
-		braco.empurrar(noAr ? 420 : 240);
-		if (noAr && (estilo == 5 || estilo == 6)) volta = voltaAntes = 0;
-	}
-
-	/** Velocidades em blocos por tick; giro em graus por tick. */
-	void passo(int quem, float frente, float cima, boolean chao, float giro) {
-		estilo = quem;
-		faseAntes = fase;
-		// Blocos por ciclo: quanto maior a velocidade, mais longa a passada, para as pernas não virarem hélice
-		float passada = v(3.3f, 3.9f, 2.6f, 4.6f) + Math.max(0, frente - 0.3f) * v(2.2f, 3, 1.4f, 3);
-		fase += Math.min(0.2f, Math.max(0.02f, frente) / passada) * (chao ? 1 : 0.35f);
-		correr.passo(faixa(frente, 0.1f, 0.3f), 9, 0.9f);
-		ar.passo(chao ? 0 : 1, chao ? 15 : 11, 0.8f);
-		sobe.passo(Math.clamp(cima * 1.8f, -1f, 1f), 8, 0.8f);
-		empurra.passo(0, 9, 0.5f);
-		rola.passo(Math.clamp(giro * 2.2f, -22f, 22f), 7, 0.7f);
-		braco.passo(0, 7, 0.4f);
-		// Na arrancada o corpo cai para a frente; na freada, joga o peso para trás
-		arranca.passo(Math.clamp((frente - antes) * 260, -20f, 16f), 7, 0.75f);
-		antes = frente;
-		voltaAntes = volta;
-		volta = Math.min(1, volta + (estilo == 6 ? 0.075f : 0.11f));
-	}
-
 	private static float entre(float k, float a, float b) {
 		return a + (b - a) * k;
 	}
 
-	private float coxa(float f) {
-		return ciclo(estilo == 2 ? FERA_COXA : estilo == 3 ? RENTE_COXA : estilo == 6 ? LEVE_COXA : VELOZ_COXA, f);
+	/** Curva fechada pelos 16 pontos (Catmull-Rom); f vai de 0 a 1 no ciclo. */
+	private static float ciclo(float[] k, float f) {
+		float x = (f - (float) Math.floor(f)) * 16;
+		int i = (int) x;
+		float t = x - i, a = k[(i + 15) % 16], b = k[i % 16], c = k[(i + 1) % 16], d = k[(i + 2) % 16];
+		return b + 0.5f * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 	}
 
-	private float joelho(float f) {
-		return Math.max(2, ciclo(estilo == 2 ? FERA_JOELHO : estilo == 3 ? RENTE_JOELHO : estilo == 6 ? LEVE_JOELHO : VELOZ_JOELHO, f));
+	/** Mistura das três marchas: 1 anda, 2 trota, 3 corre. */
+	private static float marchas(float m, float a, float t, float c) {
+		return m < 2 ? entre(Math.max(0, m - 1), a, t) : entre(Math.min(1, m - 2), t, c);
 	}
 
-	/** Ângulos em graus: corpo, tronco, braços (pitch, yaw, roll, cotovelo) e pernas (pitch, roll, joelho). */
-	float[] pose(float pt) {
-		float f = faseAntes + (fase - faseAntes) * pt, s = (float) Math.sin(f * 6.2832f), c = (float) Math.cos(f * 6.2832f);
-		// O corpo afunda logo depois do apoio e fica mais alto quando os dois pés saem do chão
-		float onda = -(float) Math.cos((f - 0.1f) * 12.5664f);
-		float q = Math.clamp(correr.em(pt), 0f, 1.1f), k = Math.clamp(ar.em(pt), 0f, 1f), up = sobe.em(pt), tranco = empurra.em(pt), solto = braco.em(pt);
-		float[] o = new float[19];
-		float lean = entre(k, v(22, 38, 46, 11) * q + arranca.em(pt), (estilo == 1 ? 8 : v(8, 24, 38, 2)) - up * v(12, 10, 14, 16)) + tranco * 0.35f;
-		float gira = voltaAntes + (volta - voltaAntes) * pt;
-		o[ALTURA] = (1 - k) * q * (v(1.4f, 2.1f, 0.6f, 1.9f) * onda - v(0.5f, 2.2f, 2.6f, 0));
-		o[TORCE] = 360 * gira * gira * (3 - 2 * gira) - (1 - k) * q * c * v(12, 9, 4, 8);
-		o[INCLINA] = lean;
-		o[ROLA] = rola.em(pt) + (1 - k) * q * s * v(2.2f, 3.4f, 1.2f, 3);
-		o[TRONCO] = (v(7, 15, 9, -4) - onda * v(2, 7, 1.5f, 3)) * q * (1 - k) + tranco * 0.5f + k * (estilo == 1 ? -4 : v(-6, 10, 8, -12)) * Math.max(0, up);
-		// Pernas: as poses são medidas na vertical, então a inclinação do corpo é descontada
-		for (int d = 0; d < 2; d++) {
-			int i = d == 0 ? PD : PE;
-			float g = f + d * 0.5f, m = d == 0 ? 1 : -1;
-			float chaoCoxa = -((coxa(g) + v(9, 12, 12, 5)) * q + (1 - q) * 4) - lean * 0.92f, chaoJoelho = joelho(g) * q + 6 * (1 - q), arCoxa, arJoelho;
-			if (d == 0) {
-				arCoxa = estilo == 1 ? -44 + up * 8 : v(-80, -66, -52, -58) - lean * 0.3f + up * 10;
-				arJoelho = estilo == 1 ? 66 : v(96, 98, 86, 92) - Math.max(0, -up) * 34;
-			} else {
-				arCoxa = estilo == 1 ? 14 - Math.max(0, -up) * 16 : v(26, 20, 24, 30) - lean * 0.2f - Math.max(0, -up) * 22;
-				arJoelho = estilo == 1 ? 20 : v(42, 50, 32, 14);
-			}
-			o[i] = entre(k, chaoCoxa, arCoxa);
-			o[i + 1] = m * v(1.5f, 6, 3, 1);
-			o[i + 2] = entre(k, chaoJoelho, arJoelho);
+	private static float volta360(float a) {
+		return a - 360 * (float) Math.floor((a + 180) / 360);
+	}
+
+	/** Um pulo: a perna que estava indo para a frente puxa o salto e a outra empurra o chão. */
+	void pular(boolean doAr) {
+		// No ar, as pernas já estão abertas: elas voltam sozinhas para a pose de subida, sem trocar de lado
+		if (!noAr) {
+			peSalto = (fase - (float) Math.floor(fase)) < 0.5f ? 0 : 1;
+			tesoura.x = tesoura.antes = 0;
 		}
-		// Braços: sempre contra a perna do mesmo lado, com um atraso pequeno que solta o ombro
+		pouso = 99;
+		if (doAr && (estilo == 5 || estilo == 6)) volta = voltaAntes = 0;
+	}
+
+	/** Um tick. lado e frente em blocos por tick, a partir do corpo; olhar é quanto a cabeça está virada em relação a ele; giro em graus por tick. */
+	void passo(int quem, float lado, float frente, float cima, boolean chao, boolean corre, float olhar, float giro) {
+		estilo = quem;
+		tempo++;
+		float v = (float) Math.sqrt(lado * lado + frente * frente);
+		correndo = corre && v > 0.1f ? correndo + 1 : 0;
+		// Quem dispara a correr passa meio segundo no trote antes de abrir a passada
+		float alvo = corre ? 2 + faixa(correndo, 5, 15) : 1;
+		marcha.passo(alvo, 9, 1);
+		anda.passo(faixa(v, 0.015f, 0.09f), 13, 1);
+		// Direção em que o corpo vai, vista do peito: para trás, as pernas andam ao contrário em vez de dar meia-volta
+		olha.passo(Math.clamp(olhar, -60f, 60f), 12, 1);
+		if (v > 0.03f) {
+			float d = volta360((float) Math.toDegrees(Math.atan2(lado, frente)) - olhar), limite = re ? 80 : 105;
+			re = Math.abs(d) > limite;
+			quadril.passo((re ? volta360(d + 180) : d) * 0.8f, 11, 0.9f);
+		} else {
+			quadril.passo(0, 7, 0.9f);
+		}
+		tras.passo(re && v > 0.03f ? 1 : 0, 9, 1);
+		float m = marcha.x, ticks = marchas(m, 15, 12.5f, 10) * Math.clamp(marchas(m, 0.22f, 0.3f, 0.4f) / Math.max(0.05f, v), 0.85f, 1.8f);
+		faseAntes = fase;
+		fase += (re ? -1 : 1) * (chao ? 1 : 0.1f) * anda.x / ticks;
+		// Freada: a última passada vira um passo largo que segura o peso
+		if (antes > 0.24f && v < antes * 0.72f && chao && freada > 12) {
+			freada = 0;
+			peFreio = ciclo(CORRE_P, fase) > ciclo(CORRE_P, fase + 0.5f) ? 0 : 1;
+		}
+		if (v > 0.15f && v > antes || !chao) freada = Math.max(freada, 13);
+		freada++;
+		arranca.passo(Math.clamp((v - antes) * 150, -6f, 12f), 8, 0.8f);
+		embalo.passo(faixa(v, 0.08f, 0.3f), 10, 1);
+		antes = chao || v > antes ? v : antes;
+		// Salto: as pernas e os braços trocam de lado no ar conforme a subida vira queda
+		if (!chao && !noAr && cima < 0.1f) tesoura.x = tesoura.antes = 0.55f;
+		ar.passo(chao ? 0 : 1, chao ? 22 : 17, 1);
+		tesoura.passo(chao ? 1 : faixa(-cima, -0.3f, 0.2f), 9, 0.95f);
+		if (chao && noAr && cai > 0.22f) {
+			pouso = 0;
+			forca = Math.clamp(cai / 0.55f, 0.4f, 1.15f);
+			fase = faseAntes = peSalto == 0 ? 0.62f : 0.12f;
+		}
+		cai = chao ? 0 : Math.max(cai * 0.9f, -cima);
+		noAr = !chao;
+		pouso++;
+		rola.passo(Math.clamp(giro * 1.6f, -18f, 18f), 7, 0.8f);
+		voltaAntes = volta;
+		volta = Math.min(1, volta + (estilo == 6 ? 0.075f : 0.11f));
+	}
+
+	/** Peso de um momento: entra em poucos ticks, segura e solta devagar. */
+	private static float momento(float t, float entra, float segura, float fim) {
+		return t < 0 || t > fim ? 0 : faixa(t, 0, entra) * (1 - faixa(t, segura, fim));
+	}
+
+	float[] pose(float pt) {
+		float f = faseAntes + (fase - faseAntes) * pt, m = Math.clamp(marcha.em(pt), 1f, 3f), q = Math.clamp(anda.em(pt), 0f, 1f), k = Math.clamp(ar.em(pt), 0f, 1f);
+		float s = Math.clamp(tesoura.em(pt), 0f, 1f), e = Math.clamp(embalo.em(pt), 0f, 1f), sopro = (float) Math.sin((tempo + pt) * 0.1f);
+		float fr = momento(freada - 1 + pt, 3, 6, 15), po = momento(pouso - 1 + pt, 2, 3.5f, 10) * forca, peso = Math.min(1, po);
+		float[] perna = new float[2], dobra = new float[2], braco = new float[2], cot = new float[2], abre = new float[2];
 		for (int d = 0; d < 2; d++) {
+			float g = f + d * 0.5f, sinal = d == 0 ? 1 : -1;
+			// Parado: pés um pouco desencontrados, braços soltos e a respiração
+			perna[d] = entre(q, 3 * sinal, marchas(m, ciclo(ANDA_P, g), ciclo(TROTA_P, g), ciclo(CORRE_P, g)));
+			dobra[d] = entre(q, 5, Math.max(2, marchas(m, ciclo(ANDA_J, g), ciclo(TROTA_J, g), ciclo(CORRE_J, g))));
+			braco[d] = entre(q, -2 * sinal + sopro * 1.5f, marchas(m, ciclo(ANDA_B, g), ciclo(TROTA_B, g), ciclo(CORRE_B, g)));
+			cot[d] = entre(q, 7, marchas(m, 12, 24, 20));
+			abre[d] = entre(q, 6 + sopro * 1.2f, marchas(m, 9, 18, 12));
+			// Freada
+			boolean frente = d == (int) peFreio;
+			perna[d] = entre(fr, perna[d], frente ? 36 : -52);
+			dobra[d] = entre(fr, dobra[d], frente ? 12 : 46);
+			braco[d] = entre(fr, braco[d], frente ? -28 : 44);
+			abre[d] = entre(fr, abre[d], 24);
+			// Salto: tesoura das pernas, braços jogados para cima
+			frente = d == (int) peSalto;
+			float saiP = frente ? entre(e, 44, 60) : entre(e, -16, -60), caiP = frente ? entre(e, -4, -9) : entre(e, 18, 37);
+			float saiB = frente ? entre(e, 24, -42) : entre(e, 58, 122), caiB = frente ? entre(e, 62, 104) : entre(e, 48, -24);
+			perna[d] = entre(k, perna[d], entre(s, saiP, caiP));
+			dobra[d] = entre(k, dobra[d], entre(s, frente ? entre(e, 62, 16) : 10, 10) + 44 * 4 * s * (1 - s) * (frente ? 0 : 1));
+			braco[d] = entre(k, braco[d], entre(s, saiB, caiB));
+			cot[d] = entre(k, cot[d], 16);
+			abre[d] = entre(k, abre[d], 20 + 12 * s);
+			// Pouso: agacha fundo com uma perna esticada atrás, já pronto para disparar
+			perna[d] = entre(peso, perna[d], frente ? entre(e, -4, -66) : entre(e, 10, 34));
+			dobra[d] = entre(peso, dobra[d], frente ? entre(e, 92, 26) : entre(e, 92, 96));
+			braco[d] = entre(peso, braco[d], frente ? entre(e, 24, 34) : entre(e, 24, -48));
+			abre[d] = entre(peso, abre[d], 24);
+		}
+		float[] o = new float[TAMANHO];
+		float gira = voltaAntes + (volta - voltaAntes) * pt, chest = olha.em(pt), vira = quadril.em(pt);
+		o[TORCE] = 360 * gira * gira * (3 - 2 * gira);
+		// Tronco: inclina com a marcha, mais curvado no Sukuna e nas sombras, mais ereto na Naiara
+		float jeito = estilo == 2 ? 5 : estilo == 3 ? 4 : estilo == 6 ? -4 : 0;
+		float lean = entre(q, sopro * 0.8f, (marchas(m, 5, 22, 43) + jeito * Math.max(0, m - 1) * 0.5f) * entre(tras.em(pt), 1, -0.5f) + arranca.em(pt));
+		lean = entre(fr, lean, -19);
+		lean = entre(k, lean, entre(s, entre(e, 8, 36), entre(e, 4, -3)));
+		lean = entre(peso, lean, entre(e, 30, 56));
+		// O ombro vai com o braço e o quadril vai com a perna, um contra o outro
+		float torce = -(braco[0] - braco[1]) * 0.5f * marchas(m, 0.38f, 0.4f, 0.36f), bacia = -(perna[0] - perna[1]) * 0.5f * 0.16f;
+		float peitoYaw = chest + vira * 0.25f + torce, pernaYaw = chest + vira, rl = rola.em(pt) * q + (float) Math.sin(f * 6.2832f) * 2 * q * (1 - k);
+		// Altura: o pé mais baixo encosta no chão, menos no voo entre duas passadas
+		float a = fundo(perna[0], dobra[0]), b = fundo(perna[1], dobra[1]), baixo = Math.max(a, b) + 0.5f * (float) Math.exp(-Math.abs(a - b) * 1.2f) - 0.25f * q;
+		baixo = Math.max(baixo, entre(Math.max(fr, peso), 10.3f, 0));
+		float voo = marchas(m, 0.1f, 2.4f, 3.3f) * q * (1 - fr) * (1 - peso) * (0.5f - 0.5f * (float) Math.cos((f - 0.02f) * 12.5664f));
+		float y = entre(k, 24 - Math.min(12, baixo) - voo, 12), z = -lean * 0.02f, g = 0.0174533f;
+		// Tronco preso no quadril: inclina no rumo do peito e torce em volta da própria coluna (base de eixos do tronco)
+		float rumo = (chest + vira * 0.25f) * g, sl = (float) Math.sin(lean * g), cl = (float) Math.cos(lean * g), st = (float) Math.sin(torce * g), ct = (float) Math.cos(torce * g);
+		float sr = (float) Math.sin(rumo), cr = (float) Math.cos(rumo);
+		float xx = ct * cr - st * cl * sr, xy = st * sl, xz = -ct * sr - st * cl * cr, yx = sl * sr, yy = cl, yz = sl * cr, zz = -st * sr + ct * cl * cr;
+		float nx = -12 * yx + 12 * (float) Math.sin(rl * g), ny = y - 12 * yy, nz = z - 12 * yz;
+		o[TRONCO] = nx;
+		o[TRONCO + 1] = ny;
+		o[TRONCO + 2] = nz;
+		o[TRONCO + 3] = (float) Math.toDegrees(Math.atan2(yz, zz));
+		o[TRONCO + 4] = (float) Math.toDegrees(Math.asin(Math.clamp(-xz, -1f, 1f)));
+		o[TRONCO + 5] = (float) Math.toDegrees(Math.atan2(xy, xx)) + rl;
+		o[CABECA] = lean * 0.3f;
+		o[CABECA + 1] = rl * 0.5f;
+		for (int d = 0; d < 2; d++) {
+			float sinal = d == 0 ? 1 : -1, px = -4.9f * sinal, frenteB = (float) Math.sin(braco[d] * g);
 			int i = d == 0 ? BD : BE;
-			float m = d == 0 ? 1 : -1, g = f + d * 0.5f - 0.03f;
-			switch (estilo) {
-				case 2 -> {
-					float b = ciclo(VELOZ_BRACO, g);
-					o[i] = entre(k, 46 * q - b * 0.42f * q, 26 - up * 30) + solto * 0.5f;
-					o[i + 2] = m * (entre(k, 24 * q + 4 - onda * 6 * q, 58 + up * 12) + Math.abs(solto) * 0.3f);
-					o[i + 3] = entre(k, 30 + b * 0.2f * q, 34);
-				}
-				case 3 -> {
-					// Braços entregues ao vento: só um balanço curto, que vem do ombro
-					o[i] = entre(k, (54 + lean * 0.12f) * q - ciclo(VELOZ_BRACO, g) * 0.1f * q, 50 - up * 18) + solto * 0.3f;
-					o[i + 2] = m * entre(k, 11 * q + 3 + onda * 2 * q, 16);
-					o[i + 3] = 10 + 4 * q * s * m;
-				}
-				case 6 -> {
-					// Abertos e compridos, como quem rema no ar
-					o[i] = entre(k, 10 * q - ciclo(LEVE_BRACO, g) * q, 12 - up * 34) + solto * 0.45f;
-					o[i + 2] = m * (entre(k, 30 * q + 5 + onda * 4 * q, 70 + up * 24) + Math.abs(solto) * 0.2f);
-					o[i + 3] = entre(k, ciclo(LEVE_COTOVELO, g) * q + 6, 16);
-				}
-				default -> {
-					float b = ciclo(VELOZ_BRACO, g), frente = Math.max(0, b) / 58;
-					float arB = estilo == 1 ? -6 - up * 18 : d == 0 ? -128 + 40 * Math.max(0, -up) : 38 - up * 20;
-					o[i] = entre(k, -b * q - lean * 0.25f, arB) + solto * 0.38f;
-					// A mão da frente fecha para o meio do peito
-					o[i + 1] = -m * 16 * frente * q * (1 - k);
-					o[i + 2] = m * (entre(k, 8 - 3 * frente, (estilo == 1 ? 34 : 26) + Math.max(0, -up) * 20) + Math.abs(solto) * 0.15f);
-					o[i + 3] = entre(k, ciclo(VELOZ_COTOVELO, g) * q + 8 * (1 - q), estilo == 1 ? 24 : 38);
-				}
-			}
+			// Ombro preso ao tronco, dois pixels abaixo do pescoço
+			o[i] = nx + px * xx + 2 * yx;
+			o[i + 1] = ny + px * xy + 2 * yy + px * (float) Math.sin(rl * g);
+			o[i + 2] = nz + px * xz + 2 * yz;
+			o[i + 3] = -(braco[d] - cot[d] * 0.25f);
+			o[i + 4] = peitoYaw * 0.7f + sinal * abre[d] * frenteB;
+			o[i + 5] = sinal * abre[d] * (1 - 0.5f * Math.abs(frenteB)) + rl;
+			o[i + 6] = cot[d];
+			i = d == 0 ? PD : PE;
+			float ly = (pernaYaw + bacia) * g, lx = -1.9f * sinal;
+			o[i] = lx * (float) Math.cos(ly);
+			o[i + 1] = y;
+			o[i + 2] = z - lx * (float) Math.sin(ly) + 0.1f;
+			o[i + 3] = -(perna[d] + dobra[d] * 0.5f);
+			o[i + 4] = pernaYaw;
+			o[i + 5] = sinal * entre(q, 3, 1);
+			o[i + 6] = dobra[d];
 		}
 		return o;
+	}
+
+	/** Quanto o pé fica abaixo do quadril, em pixels. */
+	private static float fundo(float perna, float dobra) {
+		return 12 * (float) Math.cos(perna * 0.0174533f) * (float) Math.cos(dobra * 0.00872665f);
 	}
 }

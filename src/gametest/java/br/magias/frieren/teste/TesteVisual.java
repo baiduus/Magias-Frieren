@@ -250,6 +250,48 @@ public class TesteVisual implements FabricClientGameTest {
 		camera(CameraType.THIRD_PERSON_BACK);
 	}
 
+	/** Parado, andando para cada lado e freando, com o corpo do Itadori. */
+	private void passos() {
+		estilo(Magia.ITADORI);
+		preparar(0, 0);
+		c.waitTicks(12);
+		lado(80, 5);
+		c.waitTicks(6);
+		foto("p_parado");
+		c.getInput().holdKey(o -> o.keyUp);
+		c.waitTicks(14);
+		for (int i = 1; i <= 4; i++) {
+			c.waitTicks(2);
+			foto("p_anda" + i);
+		}
+		c.getInput().releaseKey(o -> o.keyUp);
+		lado(20, 15);
+		c.getInput().holdKey(o -> o.keyRight);
+		c.waitTicks(12);
+		foto("p_lado1");
+		c.waitTicks(4);
+		foto("p_lado2");
+		c.getInput().releaseKey(o -> o.keyRight);
+		c.getInput().holdKey(o -> o.keyDown);
+		c.waitTicks(12);
+		foto("p_re1");
+		c.waitTicks(4);
+		foto("p_re2");
+		c.getInput().releaseKey(o -> o.keyDown);
+		lado(80, 5);
+		c.getInput().holdKey(o -> o.keySprint);
+		c.getInput().holdKey(o -> o.keyUp);
+		c.waitTicks(26);
+		c.getInput().releaseKey(o -> o.keyUp);
+		c.getInput().releaseKey(o -> o.keySprint);
+		for (int i = 1; i <= 4; i++) {
+			c.waitTicks(3);
+			foto("p_freia" + i);
+		}
+		c.waitTicks(20);
+		lado(0, 0);
+	}
+
 	/** Com fotos os ticks passam mais devagar que a conta, então quem mede não fotografa. */
 	private double[] corrida(int estilo, String nome) {
 		if (estilo > 0) corrida(estilo, nome, true);
@@ -294,6 +336,7 @@ public class TesteVisual implements FabricClientGameTest {
 	private void corpos() {
 		cmd("time set 1000");
 		cmd("fill -6 -60 -5 6 -50 35 air");
+		passos();
 		double[] comum = corrida(0, "comum"), gojo = corrida(Magia.ILIMITADO, "gojo"), sukuna = corrida(Magia.SANTUARIO_ESTILO, "sukuna"), megumi = corrida(Magia.SOMBRAS, "megumi"), itadori = corrida(Magia.ITADORI, "itadori"), naiara = corrida(Magia.NAIARA, "naiara");
 		for (double[] q : new double[][] {gojo, sukuna, megumi, itadori, naiara}) {
 			exigir(q[0] > comum[0] * 1.15 && q[1] > comum[1] * 1.15 && q[2] > comum[2] * 1.6 && q[3] > comum[3], "todo feiticeiro deveria correr, pular e aguentar mais");
