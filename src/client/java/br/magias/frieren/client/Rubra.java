@@ -183,9 +183,9 @@ final class Rubra {
 			float a = some(t, 8, vida);
 			for (int i = 0; i < 7; i++) {
 				Vec3 d = new Vec3(r.nextGaussian(), r.nextGaussian() * 0.7, r.nextGaussian()).normalize();
-				Vec3 q = c.add(d.scale(raio * 0.35)), z = c.add(d.scale(raio * (0.8 + r.nextDouble() * 0.6)));
+				Vec3 q = c.add(d.scale(raio * 0.5)), z = q.add(new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).scale(raio * 0.22));
 				long s = r.nextLong();
-				EfeitosJujutsu.faisca(p, q, z, new Random(s), raio * (escuro ? 0.008 : 0.017), escuro ? 0x1A0004 : 0xFF3A2A, a, escuro);
+				EfeitosJujutsu.faisca(p, q, z, new Random(s), raio * (escuro ? 0.005 : 0.012), escuro ? 0x1A0004 : 0xFF3A2A, a, escuro);
 			}
 		}
 
