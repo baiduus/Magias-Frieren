@@ -39,6 +39,11 @@ final class FogoCel {
 
 	static void fitaCor(Pincel p, Vec3[] v, double[] w, float t, int s, float a, boolean cheio, int[] tinta) {
 		if (a <= 0.02f) return;
+		// Só o fogo de verdade e a água são pintados em camadas; energia é aura
+		if (tinta != FOGO && tinta != Naiara.AGUA) {
+			Aura.rastro(p, v, w, tinta, a, cheio, false);
+			return;
+		}
 		float q = quadro(t);
 		// Lateral por ponto, dividida entre os dois trechos vizinhos: sem ela as emendas abrem frestas
 		Vec3[] l = new Vec3[v.length];
@@ -138,6 +143,10 @@ final class FogoCel {
 
 	static void linguaCor(Pincel p, Vec3 base, Vec3 dir, double comp, double larg, float t, int s, float a, boolean cheio, int[] tinta) {
 		if (a <= 0.02f || comp <= 0.02) return;
+		if (tinta != FOGO && tinta != Naiara.AGUA) {
+			Aura.sopro(p, base, dir, comp, larg, t, s, tinta, a, cheio);
+			return;
+		}
 		int n = 7;
 		float q = quadro(t);
 		Vec3[] b = Pincel.base(dir), v = new Vec3[n + 1];

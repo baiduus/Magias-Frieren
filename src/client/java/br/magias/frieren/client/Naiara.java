@@ -185,19 +185,12 @@ final class Naiara {
 			p.fita(c, c.add(0, alto, 0), raio * 1.5, raio * 0.8, tinta[4], a * 0.5f, a * 0.3f);
 			p.brilho(c.add(0, alto, 0), raio * 1.4, tinta[5], a * 0.4f);
 		}
-		for (int k = 0; k < 9; k++) {
-			double g = k * Math.TAU / 9 + 0.3;
-			FogoCel.linguaCor(p, c.add(Math.cos(g) * raio * 0.9, alto * 0.94, Math.sin(g) * raio * 0.9), new Vec3(Math.cos(g), 0.35, Math.sin(g)).normalize(), raio * 1.1, raio * 0.13, t, k, a, cheio, tinta);
-		}
+		Aura.cortina(p, c.add(0, alto * 0.86, 0), X.scale(raio), Z.scale(raio), raio * 0.75, 0.6, 9, t, 2, tinta, a, cheio);
 	}
 
 	/** Coroa de respingos em volta de uma pancada na água. */
 	static void coroa(Pincel p, Vec3 c, double raio, double alto, float t, float a, boolean cheio, int quantos) {
-		for (int k = 0; k < quantos; k++) {
-			double g = k * Math.TAU / quantos + acaso(k, 1) * 0.3, s = 0.75 + 0.5 * acaso(k, 2);
-			Vec3 fora = new Vec3(Math.cos(g), 0, Math.sin(g));
-			FogoCel.linguaCor(p, c.add(fora.scale(raio)), fora.scale(0.75).add(0, 1, 0).normalize(), alto * s, alto * 0.11, t, k, a, cheio, AGUA);
-		}
+		Aura.cortina(p, c, X.scale(raio), Z.scale(raio), alto * 1.05, 0.32, quantos, t, 2, AGUA, a, cheio);
 	}
 
 	private static void anelChao(Pincel p, Vec3 c, double r, double larg, int cor, float a) {
@@ -793,10 +786,7 @@ final class Naiara {
 					p.anel(o, b[0], b[1], 1.22, 1.27, 0xFFF4D0, a * 0.8f, a * 0.8f, 0, Math.TAU * falta);
 				}
 			}
-			for (int k = 0; k < 7; k++) {
-				double g = k * Math.TAU / 7 + t * 0.09;
-				FogoCel.linguaCor(p, pes.add(Math.cos(g) * 0.5, 0.05, Math.sin(g) * 0.5), new Vec3(Math.cos(g + 0.8) * 0.25, 1, Math.sin(g + 0.8) * 0.25).normalize(), 1.1 + 0.5 * acaso(k, 2), 0.09, t, k, a * (fp ? 0.4f : 0.9f), cheio, PRATA);
-			}
+			Aura.corpo(p, pes, fp ? 1.2 : 2.5, 0.85, t, 3, PRATA, a * (fp ? 0.3f : 0.8f), cheio);
 			if (!cheio && t < 14) {
 				anelChao(p, pes, 5 * Pincel.suave(t / 12), 0.9, 0xFFF0C0, some(t, 1, 13));
 				centelha(p, o, 3 * some(t, 2, 12), 0xFFFFFF, some(t, 2, 12));
@@ -936,11 +926,7 @@ final class Naiara {
 				}
 				FogoCel.fitaCor(p, v, w, t, k, a, cheio, COROA);
 			}
-			for (int k = 0; k < 12; k++) {
-				double g = k * Math.TAU / 12 + 0.2;
-				Vec3 fora = new Vec3(Math.cos(g), 0, Math.sin(g));
-				FogoCel.linguaCor(p, c.add(fora.scale(larg * 0.75)), fora.add(0, 0.75, 0).normalize(), larg * 0.8, larg * 0.09, t, k, a, cheio, COROA);
-			}
+			Aura.cortina(p, c, X.scale(larg * 0.85), Z.scale(larg * 0.85), larg * 0.9, 0.5, 13, t, 4, COROA, a, cheio);
 		}
 
 		@Override

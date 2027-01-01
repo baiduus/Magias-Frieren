@@ -44,7 +44,7 @@ final class Itadori {
 		int k = (int) (t / 1.5f) * 17 + semente * 31, z = Pincel.cor(cor, a);
 		for (int i = 0; i < pontas; i++) {
 			double g = (i + (acaso(i, k) - 0.5) * 0.5) * Math.TAU / pontas, larg = Math.TAU / pontas * 0.42, comp = r * (0.55 + 0.75 * acaso(i, k + 3));
-			p.quad(c, z, Pincel.ponto(c, b[0], b[1], r * 0.26, g - larg), z, Pincel.ponto(c, b[0], b[1], comp, g), z, Pincel.ponto(c, b[0], b[1], r * 0.26, g + larg), z);
+			p.quad(c, z, Pincel.ponto(c, b[0], b[1], r * 0.26, g - larg), z, Pincel.ponto(c, b[0], b[1], comp, g), Pincel.cor(cor, 0), Pincel.ponto(c, b[0], b[1], r * 0.26, g + larg), z);
 		}
 	}
 
@@ -149,11 +149,8 @@ final class Itadori {
 			Vec3 q = o.add(f.scale(2.6));
 			float a = some(s, 7, 19);
 			double r = Pincel.suave(s / 8);
-			for (int i = 0; i < 18; i++) {
-				double g = i * 2.39996;
-				Vec3 fora = l.scale(Math.cos(g)).add(c.scale(Math.sin(g)));
-				FogoCel.linguaCor(p, q.add(fora.scale(0.3 * r)), fora.add(f.scale(0.5 + acaso(i, 4))).normalize(), (1.3 + 1.7 * acaso(i, 5)) * r, 0.2 + 0.12 * acaso(i, 6), t, i, a, cheio, FogoCel.ENERGIA);
-			}
+			Aura.estouro(p, q.add(f.scale(0.6)), 3.7 * r, t, 6, FogoCel.ENERGIA, a, cheio);
+			Aura.estouro(p, q, 2 * r, t, 2, FogoCel.ENERGIA, a, cheio);
 			if (cheio) return;
 			Vec3[] b = Pincel.base(f);
 			for (int k = 0; k < 3; k++) {
@@ -282,11 +279,8 @@ final class Itadori {
 		private void chamas(Pincel p, float t, boolean cheio) {
 			float a = some(t, 6, 18);
 			if (a <= 0) return;
-			for (int i = 0; i < 16; i++) {
-				double g = i * Math.TAU / 16 + acaso(i, 7) * 0.3;
-				Vec3 d = new Vec3(Math.cos(g), 0, Math.sin(g));
-				FogoCel.linguaCor(p, c.add(d.scale(raio * (0.25 + 0.5 * Pincel.suave(t / 9)))), d.scale(0.75).add(0, 1, 0).normalize(), (0.9 + 1.4 * acaso(i, 8)) * Pincel.suave(t / 5), 0.16, t, i, a, cheio, FogoCel.ENERGIA);
-			}
+			double r = raio * (0.4 + 0.7 * Pincel.suave(t / 9));
+			Aura.cortina(p, c, X.scale(r), Z.scale(r), 2 * Pincel.suave(t / 5), 0.18, 14, t, 5, FogoCel.ENERGIA, a, cheio);
 		}
 
 		/** Lascas de rocha que saltam do chão, com a borda acesa, e afundam de novo. */
@@ -339,7 +333,7 @@ final class Itadori {
 			Vec3 pes = e.getPosition(pt), f = frente(e, pt), l = new Vec3(-f.z, 0, f.x);
 			Vec3 c = pes.add(0, 1.22, 0).add(f.scale(0.52)).add(l.scale(0.05));
 			float a = some(t, PREPARO - 1, vida);
-			for (int j = 0; j < 9; j++) {
+			for (int j = 0; j < 5; j++) {
 				double g = j * 2.39996, vem = Pincel.suave((t - j * 0.5f) / 10);
 				Vec3 fora = l.scale(Math.cos(g)).add(0, Math.sin(g) * 0.9, 0).add(f.scale(0.4 * Math.sin(g * 1.7)));
 				Vec3 lat = fora.cross(f).normalize();
@@ -349,11 +343,12 @@ final class Itadori {
 				for (int k = 0; k < n; k++) {
 					double u = k / (n - 1.0), longe = 0.08 + u * 0.9 * (1 - vem * 0.75);
 					v[k] = c.add(fora.scale(longe)).add(lat.scale(Math.sin(u * 5 + t * 0.6 + j) * 0.1 * u));
-					w[k] = 0.05 * (1 - u) * Pincel.suave(t / 5);
+					w[k] = 0.028 * (1 - u) * Pincel.suave(t / 5);
 				}
 				FogoCel.fitaCor(p, v, w, t, j, a, cheio, FogoCel.RUBRO);
 			}
 			double r = (0.05 + 0.13 * Math.min(1, t / PREPARO)) * (1 + 0.08 * Math.sin(t * 2.2));
+			Aura.estouro(p, c, 0.16 + r * 2, t, 3, FogoCel.RUBRO, a * 0.9f, cheio);
 			if (cheio) {
 				p.brilho(c, r * 1.05, 0x4A000A, a);
 				p.brilho(c.add(0, r * 0.25, 0), r * 0.5, 0xE02840, a);
@@ -425,18 +420,6 @@ final class Itadori {
 				}
 				FogoCel.fitaCor(p, x, y, t, j + 4, a, cheio, FogoCel.RUBRO);
 			}
-			// Lâminas de sangue giram em volta do cano, como uma broca
-			for (int j = 0; j < 4; j++) {
-				int q = 9;
-				Vec3[] x = new Vec3[q];
-				double[] y = new double[q];
-				for (int k = 0; k < q; k++) {
-					double u = k / (q - 1.0);
-					x[k] = Pincel.ponto(o.add(d.scale(0.2 + u * 2.6)), b[0], b[1], 0.75 * Math.sin(Math.PI * (0.15 + u * 0.8)), j * Math.TAU / 4 + u * 2.4 - t * 0.75);
-					y[k] = 0.1 * Math.sin(Math.PI * u) + 0.004;
-				}
-				FogoCel.fitaCor(p, x, y, t, j + 11, a * 0.95f, cheio, FogoCel.RUBRO);
-			}
 			// Gotas soltas pelo caminho
 			for (int i = 0; i < 26; i++) {
 				double u = (acaso(i, 31) + t * 0.05) % 1, g = acaso(i, 32) * Math.TAU, r = 0.15 + 0.6 * acaso(i, 33);
@@ -446,12 +429,8 @@ final class Itadori {
 			if (bateu) estrela(p, o.add(d.scale(comp)), 1.5, 11, t, a, cheio ? 0x8A0014 : SANGUE, 2);
 			estrela(p, o, 0.9 * some(t, 0, 7), 9, t, some(t, 1, 6), cheio ? 0xFFE0E0 : SANGUE, 7);
 			// O tranco na saída e o respingo onde bate
-			for (int i = 0; i < 8; i++) {
-				double g = i * Math.TAU / 8 + t * 0.2;
-				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
-				FogoCel.linguaCor(p, o, fora.add(d.scale(0.5)).normalize(), 0.5, 0.05, t, i, a * some(t, 3, 12), cheio, FogoCel.RUBRO);
-				if (bateu) FogoCel.linguaCor(p, o.add(d.scale(comp)), fora.subtract(d.scale(0.8)).normalize(), 0.8 + 0.7 * acaso(i, (int) (t / 3)), 0.09, t, i + 9, a, cheio, FogoCel.RUBRO);
-			}
+			Aura.estouro(p, o, 0.75 * Pincel.suave((t + 1) / 4), t, 4, FogoCel.RUBRO, a * some(t, 4, 14), cheio);
+			if (bateu) Aura.estouro(p, o.add(d.scale(comp)), 1.5, t, 8, FogoCel.RUBRO, a, cheio);
 			if (cheio) return;
 			for (int k = 0; k < 4; k++) {
 				double u = (t * 0.09 + k / 4.0) % 1, r = 0.25 + u * 0.9;
@@ -606,17 +585,18 @@ final class Itadori {
 			p.anel(c, b[0], b[1], r, r + 0.35, ALMA, some(s, 2, 12), 0, 0, Math.TAU);
 			p.brilho(c, 1.8, 0x50E0D0, some(s, 1, 12) * 0.8f * perto);
 			p.brilho(c, 0.7, BRANCO, some(s, 0, 6) * perto);
-			estrela(p, c, 2.4 * Pincel.suave(s / 4), 13, t, some(s, 2, 8) * 0.7f * perto, ALMA, 6);
+			Aura.estouro(p, c, 2.3 * Pincel.suave(s / 5), t, 6, FogoCel.ESPIRITO, some(s, 3, 11) * perto, false);
 			Random g = new Random(((long) t / 2) * 13L + 3);
 			for (int i = 0; i < 6; i++) {
 				Vec3 d = new Vec3(g.nextGaussian(), g.nextGaussian(), g.nextGaussian()).normalize();
-				EfeitosJujutsu.faisca(p, c, c.add(d.scale(1.2 + g.nextDouble() * 1.6)), g, 0.04 * (0.4 + 0.6 * perto), ALMA, some(s, 3, 13), false);
+				EfeitosJujutsu.faisca(p, c.add(d.scale(1.5)), c.add(d.scale(1.5)).add(new Vec3(g.nextGaussian(), g.nextGaussian(), g.nextGaussian()).scale(0.6)), g, 0.025 * (0.4 + 0.6 * perto), ALMA, some(s, 3, 13), false);
 			}
 		}
 
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			espirito(p, t, some(t, VOLTA, VOLTA + 3) * 0.85f, true);
+			if (t >= VOLTA) Aura.estouro(p, pes.add(0, altura * 0.6, 0), 2.3 * Pincel.suave((t - VOLTA) / 5), t, 6, FogoCel.ESPIRITO, some(t - VOLTA, 3, 11) * (p.cam.distanceTo(pes.add(0, altura * 0.6, 0)) < 3.6 ? 0.3f : 0.9f), true);
 		}
 	}
 
@@ -669,11 +649,13 @@ final class Itadori {
 			Vec3 punho = pes.add(0, 0.95, 0).add(l.scale(0.55)).subtract(f.scale(0.4));
 			float a = some(t, 44, vida) * Pincel.suave(t / 4);
 			Random r = new Random(((long) t / 2) * 57L + 11);
-			for (int i = 0; i < 9; i++) {
-				Vec3 d = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize();
-				Vec3 fim = punho.add(d.scale(0.5 + r.nextDouble() * (0.5 + t * 0.06)));
+			double casca = 0.55 + t * 0.012;
+			Aura.estouro(p, punho, casca * 1.5, t, 3, FogoCel.NEGRO, a * 0.9f, escura);
+			for (int i = 0; i < 6; i++) {
+				// Riscos soltos que correm pela casca, sem sair do punho
+				Vec3 d = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize(), de = punho.add(d.scale(casca * 0.8)), fim = de.add(new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).scale(casca * 0.55));
 				long s = r.nextLong();
-				EfeitosJujutsu.faisca(p, punho, fim, new Random(s), escura ? 0.03 : 0.055, escura ? 0x050003 : 0xFF1020, a, escura);
+				EfeitosJujutsu.faisca(p, de, fim, new Random(s), escura ? 0.016 : 0.035, escura ? 0x050003 : 0xFF1020, a, escura);
 			}
 			if (!escura) p.brilho(punho, 0.9, 0xD00818, a * 0.7f);
 			else p.brilho(punho, 0.28, 0x050003, a);

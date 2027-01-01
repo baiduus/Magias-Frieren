@@ -112,11 +112,8 @@ final class Movimento {
 
 		private void chama(Pincel p, float t, boolean cheio) {
 			float a = some(t, 3, 12);
-			for (int i = 0; i < 8; i++) {
-				double g = i * Math.TAU / 8 + 0.2;
-				Vec3 fora = new Vec3(Math.cos(g), 0, Math.sin(g));
-				FogoCel.linguaCor(p, c.add(fora.scale(0.35)).add(0, 0.05, 0), fora.scale(0.9).add(0, noAr ? -0.5 : 0.6, 0).subtract(dir.scale(0.5)).normalize(), 0.75 * Pincel.suave(t / 4), 0.09, t, i, a, cheio, FogoCel.ENERGIA);
-			}
+			double r = 0.45 + 0.75 * Pincel.suave(t / 8);
+			Aura.cortina(p, c.add(0, 0.03, 0), X.scale(r), Z.scale(r), 0.75 * Pincel.suave(t / 4), 0.25, 9, t, 3, FogoCel.ENERGIA, a, cheio);
 		}
 
 		private void talhos(Pincel p, float t, boolean escuro) {
