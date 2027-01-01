@@ -716,8 +716,8 @@ final class Cortes {
 	// ------------------------------------------------------------------ Corte do Mundo
 
 	/**
-	 * Um único corte, em pé, que corre até o horizonte: no ar é uma linha do chão ao céu e, no mesmo plano, o chão se abre numa fenda
-	 * que começa e termina em ponta.
+	 * Um único corte, em pé, que corre até o horizonte: no ar é uma linha do chão ao céu e, no mesmo plano, um risco
+	 * vermelho fino corre pelo chão.
 	 */
 	static final class Mundo extends Corte {
 		/** Blocos por tick: o mesmo do servidor. O alcance e o porte vêm dele, conforme o nível. */
@@ -729,7 +729,7 @@ final class Cortes {
 		final boolean[] oco;
 
 		Mundo(int dono, Vec3 de, Vec3 dir, int alcance, double porte) {
-			super(104);
+			super(72);
 			this.alcance = alcance;
 			this.porte = porte;
 			this.nos = alcance / 2 + 1;
@@ -758,49 +758,40 @@ final class Cortes {
 				solo[i] = Double.isNaN(y) ? null : new Vec3(q.x, y + 0.04, q.z);
 			}
 			if (idade == 3) Tremor.impacto(de);
-			// Quando o servidor abre o chão, a faixa preta dá lugar ao buraco de verdade
+			// Quando o servidor abre o chão, o risco dá lugar ao buraco de verdade
 			if (idade % 3 == 0) for (int i = 0; i < nos; i++) if (solo[i] != null && i * 2 < idade * PASSO - 10) oco[i] = n.getBlockState(BlockPos.containing(solo[i].x, solo[i].y - 0.6, solo[i].z)).isAir();
 		}
 
-		private void fenda(Pincel p, float t, Camada k) {
-			float q = some(t, 58, 98);
+		/** No chão, só a linha do corte: fina, reta e vermelha, sem preto. Onde o servidor já abriu o buraco, ela some. */
+		private void risco(Pincel p, float t, Camada k) {
+			float q = some(t, 34, 58);
 			if (q <= 0 || k == Camada.NEVOA) return;
 			for (int i = 1; i < nos; i++) {
 				Vec3 a = solo[i - 1], b = solo[i];
 				float quando = i * 2f / PASSO;
-				if (a == null || b == null || t < quando || Math.abs(a.y - b.y) > 3) continue;
-				double abre = Pincel.suave((t - quando - 2) / 9), l0 = boca(i - 1) * abre, l1 = boca(i) * abre;
-				for (int s = -1; s <= 1; s += 2) {
-					Vec3 a1 = a.add(fora.scale(s * l0)), b1 = b.add(fora.scale(s * l1));
-					if (k == Camada.MIOLO) {
-						int c = Pincel.cor(NANQUIM, q);
-						if (!oco[i] && !oco[i - 1]) p.quad(a, c, b, c, b1, c, a1, c);
-					}
-					{
-						// Só a borda acesa, fina
-						if (k == Camada.MIOLO) {
-							int n = Pincel.cor(NANQUIM, q);
-							p.quad(a1, n, b1, n, b1.add(fora.scale(s * 0.3)), n, a1.add(fora.scale(s * 0.3)), n);
-						}
-						Vec3 a2 = a1.add(fora.scale(s * 0.2)), b2 = b1.add(fora.scale(s * 0.2)), h = fora.scale(s * 0.05);
-						int c = Pincel.cor(CARMIM, q * (k == Camada.LUZ ? 0.2f : 1)), z = Pincel.cor(CARMIM, k == Camada.LUZ ? 0 : q), f = Pincel.cor(FIO, k == Camada.LUZ ? 0 : q);
-						p.quad(a1, c, b1, c, b2, z, a2, z);
-						p.quad(a1.subtract(h), f, b1.subtract(h), f, b1.add(h), f, a1.add(h), f);
-					}
+				if (a == null || b == null || t < quando || oco[i] || oco[i - 1] || Math.abs(a.y - b.y) > 3) continue;
+				double calor = 1 - (t - quando) / 30;
+				Vec3 l0 = fora.scale(0.11 * lente((i - 1) * 2.0 / (nos - 1) - 1)), l1 = fora.scale(0.11 * lente(i * 2.0 / (nos - 1) - 1)), h = new Vec3(0, 0.006, 0);
+				if (k == Camada.MIOLO) {
+					int c = Pincel.cor(CARMIM, q), m = Pincel.cor(brasa(Math.max(0.6, calor)), q);
+					p.quad(a.subtract(l0), c, b.subtract(l1), c, b.add(l1), c, a.add(l0), c);
+					p.quad(a.subtract(l0.scale(0.4)).add(h), m, b.subtract(l1.scale(0.4)).add(h), m, b.add(l1.scale(0.4)).add(h), m, a.add(l0.scale(0.4)).add(h), m);
 				}
+				int c = Pincel.cor(CARMIM, q * (k == Camada.LUZ ? 0.12f : 0.4f)), z = Pincel.cor(CARMIM, 0);
+				for (int s = -1; s <= 1; s += 2) p.quad(a, c, b, c, b.add(l1.scale(s * 6)), z, a.add(l0.scale(s * 6)), z);
 			}
 		}
 
 		@Override
 		void forma(Pincel p, float t, Camada k) {
-			fenda(p, t, k);
+			risco(p, t, k);
 			// A linha corre, cresce e para longe, onde fica aberta até apagar
 			double longe = Math.min(alcance * 0.8, 2 + t * PASSO), alto = 5 + longe * 0.8;
 			Vec3 c = de.add(eixo.scale(longe)).add(0, alto - 3, 0);
 			float a = some(t, 40, 56), rastro = some(t, 3, 15) * 0.22f;
 			double fecha = Pincel.suave((t - 34) / 20);
 			rasgo(p, c.subtract(CIMA.scale(alto)), c.add(CIMA.scale(alto)), (0.07 + longe * 0.012) * (1 - 0.85 * fecha), Pincel.suave((t - 2) / 7) * (1 - fecha) * 0.85, 1 - (t - 4) / 26, a, k);
-			// A fenda abre e o ar sai dela, rente ao chão
+			// O ar sai dos dois lados do corte, rente ao chão
 			if (k == Camada.NEVOA) for (int i = 1; i < nos; i++) {
 				if (solo[i] == null) continue;
 				for (int e = -1; e <= 1; e += 2) for (int j = 0; j < 2; j++) varrer(p, solo[i].add(fora.scale(e * boca(i))), fora.scale(e), t - i * 2f / PASSO - 3 - j * 7 - (float) acaso(i, 31 + j) * 4, 2.5 + 3.5 * acaso(i, 33 + e), i * 4 + e + j * 90);
