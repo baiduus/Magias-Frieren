@@ -10,9 +10,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Os cortes do Santuário: linhas de energia retas, finas e afiadas, miolo quase branco, corpo vermelho e borda preta. O corte corre de uma ponta
- * à outra, acende, esfria para vinho e fecha. O que ele atravessa responde: o chão abre uma fenda brilhante, o ponto do golpe solta
- * agulhas e faíscas, e os golpes fortes arrancam lascas de pedra.
+ * Os cortes do Santuário. A ideia de todos: o golpe já aconteceu, só falta aparecer. Primeiro um fio claro quase invisível, depois um
+ * instante parado, e então o corte abre inteiro. O traço é uma pincelada reta: tinta preta por fora, vermelho no corpo e branco só enquanto
+ * está quente; no fim ele se rasga em ilhas e cerdas.
  */
 final class Cortes {
 	private static final int CARMIM = 0xFF0A1E, FIO = 0xFFD8D8, NANQUIM = 0x070003, SANGUE = 0x8A000E, VINHO = 0x2A0004;
@@ -58,30 +58,98 @@ final class Cortes {
 		}
 	}
 
-	/**
-	 * O corte inteiro, de a até b: borda preta, corpo vermelho vivo e miolo claro. "Abre" engrossa o corpo e "calor"
-	 * (1 a 0) diz o quanto o miolo ainda está branco. O vermelho é pintado, não somado: assim ele não vira laranja sobre a grama.
-	 */
-	private static void rasgo(Pincel p, Vec3 a, Vec3 b, double w, double abre, double calor, float alfa, Camada k) {
-		if (alfa <= 0.01f) return;
-		Vec3 u = b.subtract(a);
-		double comp = u.length();
-		if (comp < 0.02) return;
-		// Perto da câmera a linha afina: um corte que passa rente ao rosto continua sendo um fio, não uma parede
-		Vec3 perto = a.add(u.scale(Math.clamp(p.cam.subtract(a).dot(u) / (comp * comp), 0, 1)));
-		w *= Math.clamp(p.cam.distanceTo(perto) / 7, 0.12, 1);
-		w = Math.min(w, comp * 0.02);
-		float q = (float) Math.clamp(calor, 0, 1);
-		if (k == Camada.NEVOA) {
-			agulha(p, a, b, w * 7 + 0.05, NANQUIM, alfa * 0.5f, true);
-		} else if (k == Camada.LUZ) {
-			agulha(p, a, b, w * 7 + 0.03, CARMIM, alfa * (0.08f + 0.16f * q), true);
-		} else {
-			double corpo = w * (0.75 + 0.35 * Math.clamp(abre, 0, 1));
-			agulha(p, a, b, corpo * 2.8 + Math.min(0.02, comp * 0.012), NANQUIM, alfa, false);
-			agulha(p, a, b, corpo * 1.75 + Math.min(0.01, comp * 0.006), Pincel.misturar(SANGUE, CARMIM, Math.min(1, 0.35f + q)), alfa, false);
-			agulha(p, a, b, (corpo * 0.66 + Math.min(0.004, comp * 0.002)) * (0.25 + 0.75 * q), Pincel.misturar(0xFF3A48, ACO, Math.min(1, q * 1.3f)), alfa, false);
+	/** Ruído liso ao longo do traço. Depende só da posição: o desenho nunca treme. */
+	private static double fibra(double x, int s) {
+		double i = Math.floor(x), f = x - i;
+		f = f * f * (3 - 2 * f);
+		return acaso((int) i, s) * (1 - f) + acaso((int) i + 1, s) * f;
+	}
+
+	/** Um fio de cerda: duas pontas e uma barriga, em dois pedaços. */
+	private static void cerda(Pincel p, Vec3 a, Vec3 b, double larg, int cor) {
+		Vec3 m = a.lerp(b, 0.38);
+		p.barra(a, m, 0, larg, cor, 1, 1);
+		p.barra(m, b, larg, 0, cor, 1, 1);
+	}
+
+	/** Uma camada da pincelada: cabeça cheia perto do começo, ponta comprida no fim e bordas levemente irregulares. */
+	private static void camada(Pincel p, Vec3 a, Vec3 b, Vec3 l, double w, double ini, double fim, double rasga, int s, int n, int cor) {
+		if (fim - ini < 0.01 || w < 0.0008) return;
+		Vec3 a0 = a, a1 = a;
+		double comp = a.distanceTo(b), soma0 = 0;
+		int c = Pincel.cor(cor, 1);
+		for (int i = 0; i <= n; i++) {
+			double f = (double) i / n, x = ini + (fim - ini) * f, e = Math.pow(Math.min(1, f / 0.16), 0.8) * Math.pow(Math.min(1, (1 - f) / 0.62), 0.85);
+			// Ao se rasgar, a tinta abre buracos compridos e sobram ilhas com ponta
+			if (rasga > 0) e *= Math.clamp((fibra(x * 9 + s, 131) - rasga * 1.3 + 0.24) / 0.24, 0, 1);
+			double alto = w * e * (0.86 + 0.28 * fibra(x * 17, s % 50 + 132)), baixo = w * e * (0.86 + 0.28 * fibra(x * 13, s % 50 + 183));
+			Vec3 o = a.add(b.subtract(a).scale(x)), q0 = o.add(l.scale(alto)), q1 = o.subtract(l.scale(baixo));
+			if (i > 0 && soma0 + alto + baixo > 0.0012) p.quad(a0, c, q0, c, q1, c, a1, c);
+			a0 = q0;
+			a1 = q1;
+			soma0 = alto + baixo;
 		}
+	}
+
+	/**
+	 * A pincelada inteira: tinta preta por fora, corpo vermelho e, só enquanto está quente, um miolo claro fora do centro. Nas pontas e nas
+	 * bordas sobram cerdas soltas. "ini" e "fim" dizem que parte do caminho de a até b já foi pintada.
+	 */
+	private static void tinta(Pincel p, Vec3 a, Vec3 b, double w, double ini, double fim, double rasga, double calor, int s, int n) {
+		Vec3 l = b.subtract(a).cross(a.lerp(b, 0.5).subtract(p.cam));
+		if (l.lengthSqr() < 1.0e-9 || rasga >= 1 || fim <= ini) return;
+		l = l.normalize();
+		double vai = fim - ini, comp = a.distanceTo(b);
+		Vec3 d = b.subtract(a);
+		camada(p, a, b, l, w, ini, fim, rasga, s, n, NANQUIM);
+		// Cerdas: fios finos que passam do traço, mais numerosos na saída
+		for (int i = 0; i < 7; i++) {
+			double q = rasga * (0.9 + 0.7 * acaso(i + s, 141));
+			if (q >= 1) continue;
+			double x = i < 4 ? -0.05 + 0.1 * acaso(i + s, 142) : 0.2 + 0.5 * acaso(i + s, 142), tam = (0.14 + 0.24 * acaso(i + s, 143)) * (1 - 0.6 * q), lado = (i % 2 == 0 ? 1 : -1) * w * (0.55 + 0.75 * acaso(i + s, 144) + 0.5 * q);
+			x = ini + vai * (x + 0.07 * q);
+			if (x + tam * vai > fim + 0.02) continue;
+			Vec3 z0 = a.add(d.scale(x)).add(l.scale(lado)), z1 = a.add(d.scale(x + tam * vai)).add(l.scale(lado));
+			cerda(p, z0, z1, w * 0.17 * (1 - 0.5 * q) + 0.003, i % 3 == 1 ? SANGUE : NANQUIM);
+		}
+		camada(p, a.add(l.scale(w * 0.06)), b.add(l.scale(w * 0.06)), l, w * 0.6, ini + vai * 0.025, fim - vai * 0.05, rasga * 1.06, s + 3, n, Pincel.misturar(SANGUE, CARMIM, (float) Math.clamp(0.5 + calor, 0, 1)));
+		if (calor <= 0.03) return;
+		Vec3 sobe = l.scale(w * 0.27);
+		double ate = fim - vai * (0.1 + 0.55 * (1 - calor));
+		camada(p, a.add(sobe), b.add(sobe), l, w * 0.17 * (0.45 + 0.55 * calor), ini + vai * 0.05, ate, rasga * 1.1, s + 6, n, Pincel.misturar(0xFF4A58, ACO, (float) Math.min(1, calor * 1.5)));
+	}
+
+	/** Fio quase invisível: o corte antes de abrir. */
+	static void medida(Pincel p, Vec3 a, Vec3 b, double larg, float a1, Camada k) {
+		if (a1 <= 0.02f) return;
+		larg *= Math.pow(longe(p, a, b), 0.6);
+		if (k == Camada.LUZ) agulha(p, a, b, larg * 6 + 0.01, CARMIM, a1 * 0.22f, true);
+		if (k != Camada.MIOLO) return;
+		agulha(p, a, b, larg * 2.4 + 0.002, NANQUIM, a1, false);
+		agulha(p, a, b, larg, ACO, a1, false);
+	}
+
+	/** Afina perto da câmera: um corte que passa rente ao rosto continua sendo um fio, não uma parede. */
+	private static double longe(Pincel p, Vec3 a, Vec3 b) {
+		Vec3 u = b.subtract(a);
+		double q = u.lengthSqr();
+		if (q < 1.0e-6) return 0;
+		return Math.clamp(p.cam.distanceTo(a.add(u.scale(Math.clamp(p.cam.subtract(a).dot(u) / q, 0, 1)))) / 7, 0.12, 1);
+	}
+
+	/**
+	 * Traço já aberto, de a até b. "Abre" engrossa o corpo e "calor" (1 a 0) diz o quanto o miolo ainda está branco. Quando "vivo" cai, ele
+	 * não fica transparente: a tinta se rasga. O vermelho é pintado, não somado: assim ele não vira laranja sobre a grama.
+	 */
+	static void rasgo(Pincel p, Vec3 a, Vec3 b, double w, double abre, double calor, float vivo, int s, Camada k) {
+		if (vivo <= 0.01f) return;
+		double comp = a.distanceTo(b);
+		if (comp < 0.02) return;
+		w = Math.min(w * longe(p, a, b), comp * 0.02);
+		double q = Math.clamp(calor, 0, 1);
+		if (k == Camada.NEVOA) agulha(p, a, b, w * 8 + 0.05, NANQUIM, vivo * 0.5f, true);
+		else if (k == Camada.LUZ) agulha(p, a, b, w * 7 + 0.03, CARMIM, vivo * (float) (0.06 + 0.14 * q), true);
+		else tinta(p, a, b, w * (2 + 0.8 * Math.clamp(abre, 0, 1)) + Math.min(0.012, comp * 0.008), 0, 1, 1 - vivo, q, s, comp > 30 ? 44 : comp > 5 ? 24 : 14);
 	}
 
 	/** Agulhas finas que saem do ponto cortado para todos os lados, crescem num estalo e somem. */
@@ -89,10 +157,10 @@ final class Cortes {
 		if (s < 0 || s > dura || k == Camada.NEVOA) return;
 		float a = 1 - Pincel.suave((s - dura * 0.25f) / (dura * 0.75f)), q = Math.clamp(1 - s / dura, 0f, 1f);
 		if (k == Camada.LUZ) {
-			p.brilho(c, raio * 0.5, CARMIM, a * 0.4f);
+			p.brilho(c, raio * 0.45, CARMIM, a * 0.2f);
 			return;
 		}
-		p.brilho(c, raio * 0.34, CARMIM, a * 0.4f);
+		p.brilho(c, raio * 0.3, CARMIM, a * 0.25f);
 		quantas = quantas / 2;
 		for (int i = 0; i < quantas; i++) {
 			double y = 1 - 2 * (i + 0.5) / quantas, h = Math.sqrt(1 - y * y), g = i * 2.39996 + semente;
@@ -102,9 +170,9 @@ final class Cortes {
 			Vec3 x = c.add(d.scale(comp * (0.06 + 0.5 * Pincel.suave(s / dura)))), z = c.add(d.scale(comp));
 			agulha(p, x, z, 0.009 * raio + 0.012, NANQUIM, a, false);
 			agulha(p, x, z, 0.0045 * raio + 0.006, CARMIM, a, false);
-			if (i % 2 == 0) agulha(p, x, z, 0.0018 * raio + 0.002, Pincel.misturar(CARMIM, ACO, q), a, false);
+			if (i % 4 == 0) agulha(p, x, z, 0.0018 * raio + 0.002, Pincel.misturar(CARMIM, ACO, q), a, false);
 		}
-		p.brilho(c, Math.min(0.24, raio * 0.11), ACO, a);
+		p.brilho(c, Math.min(0.16, raio * 0.08), ACO, a);
 	}
 
 	/** Faíscas: riscos curtos e finos que saem rápido, perdem força e caem. */
@@ -126,11 +194,15 @@ final class Cortes {
 
 	/** Lascas de pedra pontudas e escuras, com a face virada para o corte acesa de vermelho. Sobem devagar, giram e somem. */
 	static void lascas(Pincel p, Vec3 c, double raio, int quantas, float s, float dura, int semente, Camada k) {
+		lascas(p, c, raio, quantas, s, dura, semente, 1, k);
+	}
+
+	static void lascas(Pincel p, Vec3 c, double raio, int quantas, float s, float dura, int semente, double esc, Camada k) {
 		if (k != Camada.MIOLO || s < 0 || s > dura) return;
 		for (int i = 0; i < quantas; i++) {
 			int e = i + semente % 89;
 			double g = i * 2.39996 + semente, sai = raio * (0.35 + 0.65 * acaso(e, 101)) * Pincel.suave(s / (dura * 0.7f)), alto = (0.5 + 1.1 * acaso(e, 102)) * raio * 0.6;
-			double f = s / dura, tam = (0.05 + 0.1 * acaso(e, 103)) * Math.min(1, s / 1.5) * (1 - Pincel.suave((s - dura * 0.65f) / (dura * 0.35f)));
+			double f = s / dura, tam = esc * (0.05 + 0.1 * acaso(e, 103)) * Math.min(1, s / 1.5) * (1 - Pincel.suave((s - dura * 0.65f) / (dura * 0.35f)));
 			if (tam < 0.004) continue;
 			Vec3 o = c.add(Math.cos(g) * sai, alto * 4 * f * (1 - f) * 0.9, Math.sin(g) * sai);
 			double y = g + s * 0.09 * (i % 2 == 0 ? 1 : -1), b = 0.6 + acaso(e, 104) + s * 0.05;
@@ -176,91 +248,55 @@ final class Cortes {
 		}
 	}
 
-	/** Corte em área: um anel enorme que se abre em volta, com o clarão vermelho rente ao chão onde ele passa. */
+	/** Corte em área: dois arcos enormes, um de cada lado, que se abrem girando. Nunca fecham um círculo. */
 	static void anelAberto(Pincel p, Vec3 c, double raio, double alto, double larg, double gira, float a, double calor, Camada k) {
 		if (a <= 0.01f || raio < 0.1) return;
 		Vec3 u = new Vec3(1, 0.05, 0).normalize(), v = new Vec3(0, 0.07, 1).normalize(), o = c.add(0, alto, 0);
-		trilha(p, o, u, v, raio, gira, Math.TAU * 0.98, larg, a, calor, k);
-		trilha(p, o, u, v, raio, gira + Math.PI, Math.TAU * 0.98, larg, a, calor, k);
-		if (k != Camada.NEVOA) return;
-		int m = 48;
-		for (int i = 0; i < m; i++) {
-			Vec3 x = Pincel.ponto(c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), raio, i * Math.TAU / m), z = Pincel.ponto(c, new Vec3(1, 0, 0), new Vec3(0, 0, 1), raio, (i + 1) * Math.TAU / m);
-			int q = Pincel.cor(CARMIM, a * 0.42f), n = Pincel.cor(SANGUE, 0);
-			p.quad(x, q, z, q, z.add(0, 0.5 + raio * 0.1, 0), n, x.add(0, 0.5 + raio * 0.1, 0), n);
-		}
+		trilha(p, o, u, v, raio, gira, Math.TAU * 0.4, larg, a, calor, k);
+		trilha(p, o, u, v, raio * 0.94, gira + Math.PI, Math.TAU * 0.34, larg * 0.8, a, calor, k);
 	}
 
-	/** O pincel do traço: a cabeça larga vem na frente e a cauda afina. z é a distância atrás da ponta, de 0 a 1. */
-	private static double pincelada(double z) {
-		return z <= 0 ? 0 : z < 0.1 ? z / 0.1 : 1 - 0.5 * Math.min(1, (z - 0.1) / 0.9);
-	}
-
-	/** Um trecho do traço inteiro, de ponta a ponta, com a largura dada por lente e pincelada. */
-	private static void corre(Pincel p, Vec3 a, Vec3 b, double larg, double ponta, double ate, int cor, float alfa, boolean macia) {
-		int n = 16;
-		Vec3 antes = a;
-		double l0 = 0;
-		for (int i = 1; i <= n; i++) {
-			double f = (double) i / n, z = ponta - f, l1 = z > ate ? 0 : larg * lente(f * 2 - 1) * pincelada(z) * Math.min(1, (ate - z) / 0.2);
-			Vec3 q = a.lerp(b, f);
-			if (l0 + l1 > 0.0006) {
-				if (macia) p.fita(antes, q, l0, l1, cor, alfa, alfa);
-				else p.barra(antes, q, l0, l1, cor, alfa, alfa);
-			}
-			antes = q;
-			l0 = l1;
-		}
+	/** O corte com o aviso curto de sempre: um fio que aparece dois ticks e meio antes. */
+	static void fio(Pincel p, Vec3 c, Vec3 u, double comp, double larg, float t, float dura, Camada k) {
+		fio(p, c, u, comp, larg, t, dura, 2.5f, k);
 	}
 
 	/**
-	 * Corte aberto no ar, em camadas. Entra em uns 5 ticks: o traço desliza inteiro, com a cabeça larga e branca na frente e vento fino
-	 * por fora. Depois se rasga em uns 7: vira arranhões compridos, na direção do golpe, que somem um a um. Nada se apaga por
-	 * transparência.
+	 * O corte inteiro no tempo. Antes de zero, só um fio quase invisível mostra onde ele já passou. No zero o traço abre de uma vez, em dois
+	 * ticks, passa um pouco da largura, assenta, segura e então se rasga em ilhas e cerdas. Nada se apaga por transparência.
 	 */
-	static void fio(Pincel p, Vec3 c, Vec3 u, double comp, double larg, float t, float dura, Camada k) {
-		if (t < 0 || t > dura) return;
-		float entra = Math.min(5, dura * 0.42f);
-		double x = (t + 0.6) / entra, ponta = x < 1 ? 1 - (1 - x) * (1 - x) : 1 + (x - 1) * 0.55, rasga = Math.clamp((t - entra) / (dura - entra), 0, 1);
-		Vec3 a = c.subtract(u.scale(comp * 0.5)), b = a.add(u.scale(comp)), perto = a.add(u.scale(Math.clamp(p.cam.subtract(a).dot(u), 0, comp)));
-		// Perto da câmera a linha afina: um corte que passa rente ao rosto continua sendo um fio, não uma parede
-		double w = Math.min(larg, comp * 0.02) * Math.clamp(p.cam.distanceTo(perto) / 7, 0.12, 1), corpo = w * (1 - Pincel.suave((float) rasga * 2.2f));
+	static void fio(Pincel p, Vec3 c, Vec3 u, double comp, double larg, float t, float dura, float aviso, Camada k) {
+		if (t < -aviso || t > dura) return;
+		Vec3 a = c.subtract(u.scale(comp * 0.5)), b = a.add(u.scale(comp));
+		double w = Math.min(larg, comp * 0.02) * longe(p, a, b);
+		if (t < 0) {
+			float q = Pincel.suave((t + aviso) / Math.min(2, aviso));
+			medida(p, c.subtract(u.scale(comp * 0.46 * q)), c.add(u.scale(comp * 0.46 * q)), 0.003 + w * 0.12, 0.85f, k);
+			return;
+		}
+		double segura = dura * 0.34, rasga = Math.clamp((t - segura) / (dura - segura), 0, 1), passa = t < 1 ? 0.45 + 0.85 * t : 1 + 0.3 * Math.exp(-(t - 1) * 1.1);
+		double ponta = Math.min(1, 0.55 + 0.45 * Pincel.suave(t / 1.6f)), calor = Math.clamp(1.15 - t / (dura * 0.42), 0, 1);
 		if (k == Camada.NEVOA) {
-			corre(p, a, b, corpo * 7, ponta, 9, NANQUIM, 0.45f, true);
+			// O escuro em volta é o que faz o vermelho saltar
+			agulha(p, a, b, w * 9 * (1 - 0.5 * rasga), NANQUIM, 0.5f * (float) (1 - rasga), true);
 			return;
 		}
 		if (k == Camada.LUZ) {
-			corre(p, a, b, corpo * 7, ponta, 0.5, CARMIM, 0.3f, true);
+			agulha(p, a, b, w * 8, CARMIM, 0.3f * (float) (calor * (1 - rasga)), true);
 			return;
 		}
+		int s = (int) (Math.abs(c.x * 13 + c.y * 29 + c.z * 7) * 10) % 89;
+		Vec3 corre = u.scale(comp * 0.035 * rasga * rasga);
+		tinta(p, a.add(corre), b.add(corre), w * 2.7 * passa + 0.008, 0, ponta, Math.pow(rasga, 1.25), calor, s, comp > 9 ? 30 : comp > 3 ? 20 : 12);
+		// Vento: dois riscos pálidos que correm por fora, um pouco atrasados
 		Vec3 l = u.cross(c.subtract(p.cam));
 		if (l.lengthSqr() < 1.0e-8) return;
 		l = l.normalize();
-		if (corpo > 0.001) {
-			corre(p, a, b, corpo * 2.9 + 0.012, ponta, 9, NANQUIM, 1, false);
-			corre(p, a, b, corpo * 1.8 + 0.006, ponta, 9, CARMIM, 1, false);
-			// Só a frente do traço está quente
-			corre(p, a, b, corpo * 1.1 + 0.003, ponta, 0.34, ACO, 1, false);
-		}
-		int semente = (int) (Math.abs(c.x * 13 + c.y * 29 + c.z * 7) * 10) % 89;
-		// Vento: riscos pálidos que correm por fora, um pouco atrasados
-		for (int i = 0; i < 3; i++) {
-			double f = (t - 0.8 - i * 0.7) / (entra * 1.5);
+		for (int i = 0; i < 2; i++) {
+			double f = (t - 0.6 - i * 0.8) / 6;
 			if (f <= 0 || f >= 1) continue;
-			double fora = (i % 2 == 0 ? 1 : -1) * (w * 4 + comp * (0.012 + 0.02 * acaso(i + semente, 121))), ini = Math.max(0, f * 1.25 - 0.34), fim = Math.min(1, f * 1.25);
-			if (fim > ini) agulha(p, a.lerp(b, ini).add(l.scale(fora)), a.lerp(b, fim).add(l.scale(fora)), 0.012 + w * 0.25, 0xD9CCCC, (float) (0.5 * (1 - f)), true);
-		}
-		if (rasga <= 0) return;
-		for (int i = 0; i < 9; i++) {
-			int e = i + semente;
-			double q = rasga / (0.35 + 0.65 * acaso(e, 122));
-			if (q >= 1) continue;
-			double ini = 0.06 + 0.66 * acaso(e, 123), tam = 0.16 + 0.34 * acaso(e, 124), fim = Math.min(0.97, ini + tam + 0.05 * q);
-			ini += (fim - ini) * Math.pow(q, 1.4);
-			double grosso = w * (0.55 + 0.5 * acaso(e, 125)) * lente((ini + fim) - 1) * (1 - 0.5 * q);
-			Vec3 desvia = l.scale((acaso(e, 126) - 0.5) * w * (2.4 + 2 * q)), z0 = a.lerp(b, ini).add(desvia), z1 = a.lerp(b, fim).add(desvia);
-			agulha(p, z0, z1, grosso * 1.9 + 0.008, NANQUIM, 1, false);
-			agulha(p, z0, z1, grosso + 0.003, q < 0.3 ? 0xFF4A55 : Pincel.misturar(CARMIM, SANGUE, (float) q), 1, false);
+			double fora = (i == 0 ? 1 : -1) * (w * 5 + comp * (0.012 + 0.02 * acaso(i + s, 121))), ini = Math.max(0, f * 1.3 - 0.3), fim = Math.min(1, f * 1.3);
+			if (fim > ini) agulha(p, a.lerp(b, ini).add(l.scale(fora)), a.lerp(b, fim).add(l.scale(fora)), 0.01 + w * 0.2, 0xD9CCCC, (float) (0.5 * (1 - f)), true);
 		}
 	}
 
@@ -282,7 +318,7 @@ final class Cortes {
 				p.barra(q, z0, larg * 0.5 + 0.005, 0.001, CARMIM, a, 0);
 			}
 		}
-		rasgo(p, x, z, larg, 0.7, 1, a, k);
+		rasgo(p, x, z, larg, 0.7, 1, a, 11, k);
 	}
 
 	/** Marca comprida no chão: abre quente quando o corte passa, esfria e se fecha. */
@@ -290,6 +326,8 @@ final class Cortes {
 		final List<Vec3> v = new ArrayList<>();
 		final List<Float> quando = new ArrayList<>();
 		final double larg;
+		/** Tick em que a marca esquenta de novo, do ponto mais antigo ao mais novo; negativo = nunca. */
+		float volta = -1;
 
 		Sulco(double larg) {
 			this.larg = larg;
@@ -311,18 +349,20 @@ final class Cortes {
 				if (l.lengthSqr() < 1.0e-9) continue;
 				l = l.normalize();
 				Vec3 l0 = l.scale(larg * fecha * (0.12 + lente(f0 * 2 - 1))), l1 = l.scale(larg * fecha * (0.12 + lente(f1 * 2 - 1)));
-				double calor = 1 - s / (dura * 0.75);
+				double calor = 1 - s / (dura * 0.75), outra = volta < 0 ? -1 : t - volta - quando.get(i) * 0.5;
+				if (outra >= 0) calor = Math.max(calor, 1.1 - outra / 14);
 				if (k == Camada.MIOLO) {
 					// Fenda de energia: corpo vermelho e miolo claro, que esfria até virar risco escuro
-					int c = Pincel.cor(brasa(calor * 0.55 + 0.08), 1), m = Pincel.cor(calor > 0 ? brasa(calor + 0.15) : VINHO, 1);
+					int c = Pincel.cor(brasa(Math.min(0.55, calor * 0.6 + 0.08)), 1), m = Pincel.cor(brasa(Math.max(outra >= 0 && outra < 5 ? 1 - outra / 6 : 0, Math.max(0.5 * calor, 1 - s / 6))), 1);
 					int z = Pincel.cor(NANQUIM, 1);
 					Vec3 b0 = l0.scale(2.6), b1 = l1.scale(2.6), e = new Vec3(0, -0.005, 0);
 					p.quad(a.subtract(b0).add(e), z, b.subtract(b1).add(e), z, b.add(b1).add(e), z, a.add(b0).add(e), z);
 					p.quad(a.subtract(l0.scale(1.5)), c, b.subtract(l1.scale(1.5)), c, b.add(l1.scale(1.5)), c, a.add(l0.scale(1.5)), c);
 					Vec3 h = new Vec3(0, 0.006, 0);
-					p.quad(a.subtract(l0).add(h), m, b.subtract(l1).add(h), m, b.add(l1).add(h), m, a.add(l0).add(h), m);
+					Vec3 m0 = l0.scale(0.5), m1 = l1.scale(0.5);
+					p.quad(a.subtract(m0.scale(0.3)).add(h), m, b.subtract(m1.scale(0.3)).add(h), m, b.add(m1.scale(1.6)).add(h), m, a.add(m0.scale(1.6)).add(h), m);
 				} else {
-					float q = (float) (Math.clamp(calor, 0, 1) * 0.6 + 0.14 * fecha) * (k == Camada.LUZ ? 0.25f : 0.5f);
+					float q = (float) (Math.clamp(calor, 0, 1) * 0.42 + 0.1 * fecha) * (k == Camada.LUZ ? 0.25f : 0.5f);
 					int c = Pincel.cor(CARMIM, q), z = Pincel.cor(CARMIM, 0);
 					Vec3 g0 = l0.scale(9), g1 = l1.scale(9);
 					p.quad(a, c, b, c, b.add(g1), z, a.add(g0), z);
@@ -408,8 +448,9 @@ final class Cortes {
 	// ------------------------------------------------------------------ Desmantelar
 
 	/**
-	 * 0,00 s sai um fio branco; até 0,15 s voa, com o ar se fechando atrás e um sulco abrindo no chão; no alvo, o corte corre de uma
-	 * ponta à outra, abre, solta um jato fino e fecha. Três seguidos crescem; na Enxurrada, vêm finos e curtos.
+	 * O talho voa em pé, curto e preto, riscando o chão. Um instante antes de ele chegar, um fio claro já marca o alvo; no tick do dano o
+	 * corte abre inteiro. Três seguidos formam um desenho só: um para cada lado e o maior, quase deitado, por cima dos dois. Na Enxurrada,
+	 * vêm finos e curtos.
 	 */
 	static final class Desmantelar extends Corte {
 		private static Desmantelar ultimo;
@@ -439,8 +480,8 @@ final class Cortes {
 			Vec3[] b = Pincel.base(dir);
 			Random r = new Random(semente);
 			// Sempre inclinado: nem deitado como cerca, nem em pé como poste
-			double g = (0.12 + 0.5 * r.nextDouble()) * Math.PI / 2 * (r.nextInt(2) == 0 ? 1 : -1);
-			tam = leve ? 1.5 + r.nextDouble() * 0.8 : 2.3 + ordem * 0.75;
+			double g = leve ? (0.12 + 0.5 * r.nextDouble()) * Math.PI / 2 * (r.nextInt(2) == 0 ? 1 : -1) : (ordem == 0 ? 0.78 : ordem == 1 ? -0.66 : 0.2) + (r.nextDouble() - 0.5) * 0.16;
+			tam = leve ? 1.3 + r.nextDouble() * 0.7 : 1.9 + ordem * 0.85;
 			u = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
 			sulco = new Sulco(leve ? 0.022 : 0.035 + ordem * 0.012);
 			Som.corte(de, 0.8f, 1.05f);
@@ -448,6 +489,7 @@ final class Cortes {
 
 		@Override
 		void tick(ClientLevel n) {
+			if (ordem == 2 && idade == (int) viagem && bateu) Tremor.bater(ate, 0.3, 16);
 			if (idade == 0) bateu = !n.getBlockState(BlockPos.containing(ate.add(dir.scale(0.4)))).isAir();
 			if (idade == 0) riscar(n, sulco, de.add(dir.scale(1.6)), dir, comp - 1.6, 0.7, 1.6f / (float) comp * viagem, comp / viagem, 1.9);
 		}
@@ -457,17 +499,14 @@ final class Cortes {
 			float f = t / viagem;
 			if (f <= 1) {
 				double cresce = tam * (0.35 + 0.65 * Pincel.suave(f * 1.4f));
-				lamina(p, de.add(dir.scale(f * comp)), u, dir, cresce, leve ? 0.018 : 0.03 + ordem * 0.006, Math.min(f * comp + 0.2, 2 + comp * 0.12), Math.min(1, t + 0.3f), k);
+				lamina(p, de.add(dir.scale(f * comp)), u, dir, cresce, leve ? 0.02 : 0.04 + ordem * 0.01, Math.min(f * comp + 0.2, 2 + comp * 0.12), Math.min(1, t + 0.3f), k);
 			}
 			float s = t - viagem;
 			Vec3 o = ate.subtract(dir.scale(0.15));
-			fio(p, o, u, tam * (leve ? 2.4 : 4.4), leve ? 0.026 : 0.05 + ordem * 0.012, s, leve ? 8 : 15 + ordem * 2, k);
-			if (!leve) {
-				// Um segundo risco, bem mais fino, quase paralelo
-				Vec3 l = u.cross(dir);
-				fio(p, o.add(l.scale(0.55 + 0.25 * ordem)), u.add(l.scale(semente % 2 == 0 ? 0.16 : -0.16)).normalize().scale(-1), tam * 3.4, 0.016, s - 1.2f, 10, k);
-				if (bateu) estouro(p, o, dir, 1.3 + ordem * 0.45, 12 + ordem * 4, s, 9 + ordem * 2, (int) (semente & 63), k);
-				if (bateu && ordem == 2) lascas(p, ate.add(0, -0.8, 0), 1.7, 6, s, 24, (int) (semente & 63), k);
+			fio(p, o, u, tam * (leve ? 2.4 : 4.2), leve ? 0.03 : 0.07 + ordem * 0.03, s, leve ? 9 : 16 + ordem * 4, leve ? 1.5f : 2.5f, k);
+			if (!leve && bateu && ordem == 2) {
+				estouro(p, o, dir, 1.1 + ordem * 0.4, 8 + ordem * 3, s, 8 + ordem * 2, (int) (semente & 63), k);
+				lascas(p, ate.add(0, -0.8, 0), 1.9, 8, s, 26, (int) (semente & 63), 1.6, k);
 			}
 			if (bateu) centelhas(p, o, u.add(dir.scale(0.6)), 0.45, leve ? 3 : 10 + ordem * 5, s, 13, 0.4, (int) (semente & 63), k);
 			sulco.desenhar(p, t, leve ? 14 : 28, k);
@@ -478,8 +517,8 @@ final class Cortes {
 	// ------------------------------------------------------------------ Clivar
 
 	/**
-	 * Os cortes caem no corpo cada vez mais depressa e maiores. Nos golpes fortes, tudo para por um instante e um último corte
-	 * divide o alvo.
+	 * No golpe forte, fios finos medem o corpo um a um, tudo para por um instante e, no tick do dano, todos abrem juntos com um corte
+	 * enorme por cima. Nos golpes leves, que são a marca de outro ataque, os cortes abrem na hora.
 	 */
 	static final class Clivar extends Corte {
 		final Vec3 c, u, w, frente;
@@ -496,7 +535,7 @@ final class Cortes {
 			this.tamanho = tamanho;
 			this.cortes = cortes;
 			forte = cortes > 6;
-			junta = cortes * 0.68f;
+			junta = forte ? 5 : cortes * 0.5f;
 			frente = naCamera(c);
 			Vec3[] b = Pincel.base(frente);
 			u = b[0];
@@ -518,7 +557,7 @@ final class Cortes {
 		}
 
 		private float ultimo() {
-			return junta + 2.6f;
+			return 8;
 		}
 
 		@Override
@@ -550,20 +589,24 @@ final class Cortes {
 			Vec3 perto = c.subtract(frente.scale(0.35));
 			for (int i = 0; i < cortes; i++) {
 				Vec3 d = u.scale(Math.cos(giro[i])).add(w.scale(Math.sin(giro[i]))), l = u.scale(-Math.sin(giro[i])).add(w.scale(Math.cos(giro[i])));
-				double f = cortes < 3 ? 0.35 : (double) i / (cortes - 1);
-				float s = t - hora(i), dura = forte ? 7 + ultimo() - hora(i) : 10;
-				fio(p, perto.add(l.scale(desvio[i] * tamanho)), i % 4 < 2 ? d : d.scale(-1), tamanho * (i == 0 ? 3 : i < 3 ? 1.3 + 0.5 * i : 1.9), i == 0 ? 0.012 + tamanho * 0.011 : 0.008 + tamanho * 0.005, s, dura, k);
+				// Forte: todos abrem no mesmo tick, e cada um avisa desde a hora em que mediu o corpo
+				float abre = forte ? ultimo() : hora(i), s = t - abre, aviso = forte ? ultimo() - hora(i) : 1.2f;
+				fio(p, perto.add(l.scale(desvio[i] * tamanho)), i % 4 < 2 ? d : d.scale(-1), tamanho * (cortes == 2 ? 1.1 + 0.3 * i : i == 0 ? 2.4 : 1.2 + 0.9 * acaso(i, 27)), (i == 0 && cortes != 2 ? 0.02 : 0.012) + tamanho * 0.008, s, forte ? 11 + i % 3 * 2 : cortes == 2 ? 7 : 11, aviso, k);
 				if (cortes > 1) centelhas(p, perto, i % 4 < 2 ? d : d.scale(-1), 0.35, 3, s, 9, 0.3, i * 31 + 7, k);
 			}
-			if (cortes > 1) estouro(p, perto, u.scale(Math.cos(giro[0])).add(w.scale(Math.sin(giro[0]))), tamanho * (forte ? 0.7 : 0.45), forte ? 14 : 7, t - 0.5f, forte ? 11 : 7, cortes * 7, k);
-			if (!forte) return;
+			if (!forte) {
+				if (cortes > 2) estouro(p, perto, u.scale(Math.cos(giro[0])).add(w.scale(Math.sin(giro[0]))), tamanho * 0.45, 7, t - 0.5f, 7, cortes * 7, k);
+				return;
+			}
 			float s = t - ultimo();
 			Vec3 o = c.subtract(frente.scale(0.5)), d = fim();
-			fio(p, o, d, tamanho * 4.6, 0.062, s, 18, k);
-			estouro(p, o, d, tamanho * 1.05, 18, s, 12, 31, k);
+			// O silêncio: uma sombra se fecha em volta do alvo e some na hora da soltura
+			if (k == Camada.NEVOA && s < 0) p.brilho(c, tamanho * (2.4 - 1.1 * Pincel.suave(t / 8)), NANQUIM, 0.6f * Pincel.suave(t / 6));
+			fio(p, o, d, tamanho * 4.8, 0.13, s, 22, 1.5f, k);
+			estouro(p, o, d, tamanho * 1.05, 14, s, 10, 31, k);
 			centelhas(p, o, d, 0.4, 16, s, 18, 0.55, 5, k);
 			centelhas(p, o, d.scale(-1), 0.4, 12, s, 18, 0.5, 46, k);
-			lascas(p, c.add(0, -0.9, 0), tamanho, 9, s, 26, 12, k);
+			lascas(p, c.add(0, -0.9, 0), tamanho, 10, s, 26, 12, 1.5, k);
 			sulco.desenhar(p, t, 30, k);
 			if (k == Camada.NEVOA) sulco.vento(p, t, 2.2, 1);
 		}
@@ -572,12 +615,12 @@ final class Cortes {
 	// ------------------------------------------------------------------ Grade
 
 	/**
-	 * A rede nasce num ponto entre as mãos e se abre fio por fio; avança inteira, e cada fio que toca o chão deixa um sulco. No fim, os
-	 * fios se recolhem um depois do outro.
+	 * A rede já nasce do tamanho dela, em fios quase invisíveis; em três ticks cada fio vira uma pincelada de grossura própria. Ela avança
+	 * arrastando as cerdas, risca o chão e, no fim, a tinta se rasga onde a rede parou.
 	 */
 	static final class Grade extends Corte {
 		private static final double LADO = 3.7;
-		private static final int FIOS = 6;
+		private static final int FIOS = 4;
 		final Vec3 de, dir, u, w;
 		final double comp;
 		final int viagem;
@@ -621,23 +664,23 @@ final class Cortes {
 			for (int e = 0; e < 2; e++) {
 				Vec3 x = e == 0 ? u : w, y = e == 0 ? w : u;
 				for (int i = 0; i <= FIOS; i++) {
-					double h = i - FIOS / 2.0;
-					// Os do meio abrem primeiro e fecham por último
-					double abre = Pincel.suave((t - (float) Math.abs(h) * 0.5f) / 3.2f), fecha = Pincel.suave((solta - 1.5f - (3 - (float) Math.abs(h)) * 1.3f - e * 0.8f) / 4.5f);
-					double meio = LADO * 1.12 * abre;
-					if (meio < 0.02 || fecha >= 1) continue;
+					double h = i - FIOS / 2.0, quando = 1 + 2 * acaso(i, 52 + e), grosso = 0.03 + 0.055 * acaso(i, 54 + e);
 					// Cada fio sai do esquadro: a rede fica irregular, com cruzamentos em todo lugar
-					double torto = (acaso(i, 51 + e) - 0.5) * 0.95;
-					Vec3 o = c.add(y.scale(h * passo * nasce)), r = x.scale(Math.cos(torto)).add(y.scale(Math.sin(torto))), a = o.subtract(r.scale(meio)), b = o.add(r.scale(meio));
-					// Recolhe para uma das pontas, alternando o lado
-					if (i % 2 == 0) a = a.lerp(b, fecha);
-					else b = b.lerp(a, fecha);
-					if (k == Camada.NEVOA && tras > 0.05) {
-						int m = Pincel.cor(CARMIM, 0.13f), z = Pincel.cor(CARMIM, 0);
-						p.quad(a, z, o, m, o.subtract(dir.scale(tras)), z, a, z);
-						p.quad(o, m, b, z, b, z, o.subtract(dir.scale(tras)), z);
+					double torto = (acaso(i, 51 + e) - 0.5) * 0.7, meio = LADO * (0.95 + 0.3 * acaso(i, 56 + e));
+					Vec3 o = c.add(y.scale((h + (acaso(i, 57 + e) - 0.5) * 0.5) * passo)), r = x.scale(Math.cos(torto)).add(y.scale(Math.sin(torto))).scale(i % 2 == 0 ? 1 : -1), a = o.subtract(r.scale(meio)), b = o.add(r.scale(meio));
+					if (t < quando) {
+						medida(p, a, b, 0.006, 0.9f, k);
+						continue;
 					}
-					rasgo(p, a, b, (i % 3 == 0 ? 0.046 : 0.026) * (1 - 0.6 * fecha), 0.72, solta < 0 ? (i % 3 == 0 ? 1 : 0.7) : Math.max(0.1, 1 - solta / 7), 1, k);
+					double some = Math.clamp((solta - 2 - 3 * acaso(i, 58 + e)) / 11, 0, 1);
+					if (some >= 1) continue;
+					if (k == Camada.MIOLO && solta < 4) for (int j = 0; j < 4; j++) {
+						// As cerdas que a rede arrasta
+						Vec3 q = a.lerp(b, 0.16 + 0.2 * j + 0.1 * acaso(i * 4 + j, 59 + e));
+						double puxa = tras * (0.3 + 0.7 * acaso(i * 4 + j, 60 + e));
+						if (puxa > 0.1) cerda(p, q, q.subtract(dir.scale(puxa)), 0.014 + grosso * 0.2, j % 2 == 0 ? NANQUIM : SANGUE);
+					}
+					rasgo(p, a, b, grosso * (0.5 + 0.5 * Pincel.suave((float) (t - quando) / 2)), 1, solta < 0 ? 0.75 : 0.75 - solta / 8, (float) (1 - some), i * 7 + e * 31, k);
 				}
 			}
 			if (solta >= 0) {
@@ -654,24 +697,26 @@ final class Cortes {
 	// ------------------------------------------------------------------ Teia
 
 	/**
-	 * A mão toca o chão: rachaduras correm dela para fora, brancas na ponta e escuras atrás, e se ligam numa teia. Duas ondas de lâminas em
-	 * pé seguem pelos raios e, no fim, o chão solta cortes para o alto, do centro para a borda.
+	 * A mão toca o chão e ele aparece riscado como uma tábua de corte: linhas retas e compridas, em três direções, que se abrem do centro para
+	 * a borda na velocidade do dano. Na segunda batida as marcas esquentam de novo e cortes em pé saltam delas.
 	 */
 	static final class Teia extends Corte {
-		private static final int RAIOS = 12, NOS = 6;
-		private static final double CORRE = 1.15;
+		private static final int CORDAS = 17;
+		private static final double CORRE = 1.1;
 		final Vec3 c;
 		final double raio;
-		final Vec3[][] no = new Vec3[RAIOS][NOS + 1];
 		final long semente;
+		final Sulco[] corda = new Sulco[CORDAS];
+		/** Onde saltam os cortes em pé, e a distância de cada um até a mão. */
+		final Vec3[] salta = new Vec3[24];
 		boolean pronto;
 
 		Teia(Vec3 c, double raio, int semente) {
-			super(58);
+			super(64);
 			this.c = c;
 			this.raio = raio;
 			this.semente = semente;
-			Tremor.clarear(c, 0x200004, 0.4f, 14);
+			Tremor.clarear(c, 0x100002, 0.55f, 16);
 			Tremor.bater(c, 0.35, 14);
 			Som.corte(c, 1, 0.75f);
 		}
@@ -679,112 +724,70 @@ final class Cortes {
 		@Override
 		void tick(ClientLevel n) {
 			if (!pronto) {
-				double gira = (semente & 63) / 64.0;
-				for (int i = 0; i < RAIOS; i++) for (int j = 0; j <= NOS; j++) {
-					// Raios e voltas levemente fora de esquadro, como rachadura de verdade
-					double d = raio * j / NOS * (1 + (acaso(i * 7 + j, 21) - 0.5) * 0.14), a = (i + gira + (acaso(i, 22) - 0.5) * 0.35) * Math.TAU / RAIOS;
-					double x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, y = chao(n, x, c.y + 0.6, z, 4);
-					no[i][j] = new Vec3(x, (Double.isNaN(y) ? c.y : y) + 0.04, z);
+				double gira = (semente & 63) / 64.0 * Math.PI;
+				int j = 0;
+				for (int i = 0; i < CORDAS; i++) {
+					// Três direções que não formam estrela: nenhuma linha passa pelo centro
+					double g = gira + (i % 3) * 1.08 + (acaso(i, 21) - 0.5) * 0.16, fora = ((i / 3) - 2.4 + (acaso(i, 22) - 0.5) * 0.7) / 3 * raio;
+					if (Math.abs(fora) < 0.9) fora = fora < 0 ? -0.9 : 0.9;
+					double meio = Math.sqrt(Math.max(1, raio * raio - fora * fora)) * (0.72 + 0.28 * acaso(i, 23)), desliza = (acaso(i, 24) - 0.5) * 0.3 * meio;
+					Vec3 d = new Vec3(Math.cos(g), 0, Math.sin(g)), o = c.add(-d.z * fora, 0, d.x * fora);
+					corda[i] = new Sulco(0.045 + 0.06 * acaso(i, 25) * acaso(i, 26));
+					corda[i].volta = 16;
+					int m = (int) (meio * 2 / 0.55);
+					for (int q = 0; q <= m; q++) {
+						Vec3 x = o.add(d.scale(desliza - meio + 2 * meio * q / m));
+						double y = chao(n, x.x, c.y + 0.6, x.z, 4);
+						if (Double.isNaN(y)) continue;
+						Vec3 z = new Vec3(x.x, y + 0.04, x.z);
+						corda[i].ponto(z, (float) Math.max(0, (z.distanceTo(c) - 1.5) / CORRE));
+						if (j < salta.length && q == (int) (m * (0.2 + 0.6 * acaso(i + j, 27)))) salta[j++] = z;
+					}
 				}
 				pronto = true;
 			}
 			if (idade == 16) {
 				Som.corte(c, 1, 1);
 				Tremor.bater(c, 0.45, 16);
-			}
-		}
-
-		/** Lâmina em pé que corre pelo raio. */
-		private void barbatana(Pincel p, Vec3 o, Vec3 vai, double alto, float a, Camada k) {
-			Vec3 topo = o.add(0, alto, 0).subtract(vai.scale(alto * 0.4)), tras = o.subtract(vai.scale(alto * 1.3));
-			if (k == Camada.LUZ) {
-				int m = Pincel.cor(CARMIM, a * 0.26f), z = Pincel.cor(CARMIM, 0);
-				p.quad(o, m, topo, z, topo, z, tras, z);
-			}
-			rasgo(p, o.subtract(topo.subtract(o).scale(0.25)), topo, 0.036, 0.7, 1, a, k);
-		}
-
-		private void trinca(Pincel p, Vec3 a, Vec3 b, double f0, double f1, double larg, float t, Camada k) {
-			double frente = (1 + t * CORRE) / raio;
-			if (frente <= f0) return;
-			// O tempo desde que a rachadura passou por aqui manda na cor; a ponta que corre é branca
-			double velho = (frente - (f0 + f1) * 0.5) * raio / CORRE;
-			if (frente < f1) b = a.lerp(b, (frente - f0) / (f1 - f0));
-			// A segunda batida reacende a teia do centro para fora
-			double volta = t - 16 - (f0 + f1) * 0.5 * raio / 1.6, calor = Math.max(1 - velho / 16, volta > 0 ? 1 - volta / 16 : 0);
-			double fecha = 1 - Pincel.suave((t - 38 - (float) f0 * 8) / 11);
-			Vec3 l = b.subtract(a).cross(CIMA);
-			if (l.lengthSqr() < 1.0e-8 || fecha <= 0.01) return;
-			l = l.normalize().scale(larg * fecha);
-			if (k == Camada.MIOLO) {
-				int c1 = Pincel.cor(brasa(calor * 0.55 + 0.1), 1), m = Pincel.cor(calor > 0 ? brasa(calor + 0.15) : VINHO, 1);
-				Vec3 g = l.scale(1.55), h = new Vec3(0, 0.006, 0), x = l.scale(2.8), e = new Vec3(0, -0.005, 0);
-				int z = Pincel.cor(NANQUIM, 1);
-				p.quad(a.subtract(x).add(e), z, b.subtract(x).add(e), z, b.add(x).add(e), z, a.add(x).add(e), z);
-				p.quad(a.subtract(g), c1, b.subtract(g), c1, b.add(g), c1, a.add(g), c1);
-				p.quad(a.subtract(l).add(h), m, b.subtract(l).add(h), m, b.add(l).add(h), m, a.add(l).add(h), m);
-			} else {
-				Vec3 g = l.scale(10);
-				int m = Pincel.cor(CARMIM, (float) (0.12 + 0.55 * Math.clamp(calor, 0, 1)) * (k == Camada.LUZ ? 0.25f : 0.5f)), z = Pincel.cor(CARMIM, 0);
-				p.quad(a, m, b, m, b.add(g), z, a.add(g), z);
-				p.quad(a, m, b, m, b.subtract(g), z, a.subtract(g), z);
+				Tremor.clarear(c, 0x000000, 0.4f, 16);
 			}
 		}
 
 		@Override
 		void forma(Pincel p, float t, Camada k) {
 			if (!pronto) return;
-			for (int i = 0; i < RAIOS; i++) {
-				int s = (i + 1) % RAIOS;
-				for (int j = 0; j < NOS; j++) {
-					double f0 = (double) j / NOS, f1 = (j + 1.0) / NOS;
-					trinca(p, no[i][j], no[i][j + 1], f0, f1, 0.03 * (1.1 - 0.6 * f0), t, k);
-					// Fios retos que ligam um raio ao outro; alguns faltam
-					if (acaso(i * 11 + j, 23) < 0.16) continue;
-					Vec3 meio = no[i][j + 1].lerp(no[s][j + 1], 0.5);
-					trinca(p, no[i][j + 1], meio, f1, f1 + 0.1, 0.016, t, k);
-					trinca(p, no[s][j + 1], meio, f1, f1 + 0.1, 0.016, t, k);
-				}
+			for (int i = 0; i < CORDAS; i++) {
+				corda[i].desenhar(p, t, 46, k);
+				if (k == Camada.NEVOA && i % 2 == 0) corda[i].vento(p, t, 1.3, 5);
 			}
-			// Corte em área ampla: na segunda batida, um anel se abre até a borda e fica girando; outro, mais fino, vem atrás
 			float anel = t - 16;
+			for (int i = 0; i < salta.length; i++) {
+				if (salta[i] == null) continue;
+				double longe = salta[i].distanceTo(c), alto = 2.6 + 3.4 * acaso(i, 28);
+				Vec3 d = CIMA.add((acaso(i, 29) - 0.5) * 0.3, 0, (acaso(i, 30) - 0.5) * 0.3).normalize();
+				// Na primeira passada só lâminas baixas; na segunda, as altas
+				if (i % 2 == 0) fio(p, salta[i].add(d.scale(0.55)), d, 1.3, 0.024, t - (float) ((longe - 1.5) / CORRE), 8, 0.5f, k);
+				fio(p, salta[i].add(d.scale(alto * 0.46)), d, alto, 0.045 + 0.03 * acaso(i, 31), anel - (float) longe * 0.28f, 14, 4, k);
+			}
+			// Corte em área ampla: um anel só, que se abre até a borda e se rasga
 			if (anel > 0) {
-				anelAberto(p, c, 1 + (raio * 1.1 - 1) * Pincel.suave(anel / 11), 1 + 1.7 * Pincel.suave(anel / 14), 0.075, t * 0.16, some(anel, 16, 32), 1.3 - anel / 40, k);
-				if (anel > 4) trilha(p, c.add(0, 0.9, 0), new Vec3(1, 0.12, 0).normalize(), new Vec3(0, -0.1, 1).normalize(), raio * 0.72 * Pincel.suave((anel - 4) / 11), -t * 0.2, 4.4, 0.03, some(anel, 15, 30), 0.8, k);
-				lascas(p, c, raio * 0.7, 14, anel, 30, 21, k);
-				centelhas(p, c.add(0, 0.3, 0), CIMA.scale(0.5), 1, 26, anel, 18, 0.55, 33, k);
+				anelAberto(p, c, 1 + (raio * 1.1 - 1) * Pincel.suave(anel / 9), 0.7 + 0.8 * Pincel.suave(anel / 12), 0.06, t * 0.16, some(anel, 9, 20), 1.3 - anel / 20, k);
+				lascas(p, c, raio * 0.7, 16, anel, 32, 21, 2, k);
+				centelhas(p, c.add(0, 0.3, 0), CIMA.scale(0.5), 1, 22, anel, 18, 0.55, 33, k);
 			}
-			for (int onda = 0; onda < 2; onda++) for (int i = 0; i < RAIOS; i++) {
-				float s = t - onda * 14 - 1 - (i % 3) * 0.8f, dura = 12;
-				if (s < 0 || s > dura) continue;
-				double f = Pincel.suave(s / dura) * NOS * 0.98;
-				int j = (int) f;
-				Vec3 o = no[i][j].lerp(no[i][Math.min(NOS, j + 1)], f - j), vai = no[i][Math.min(NOS, j + 1)].subtract(no[i][j]);
-				if (vai.lengthSqr() < 1.0e-6) continue;
-				vai = vai.normalize();
-				double alto = (1.1 + onda * 0.9 + 0.7 * acaso(i, 24)) * Math.sin(Math.PI * Math.min(1, s / dura * 1.05 + 0.1));
-				if (alto > 0.05) barbatana(p, o, vai, alto, some(s, dura - 3, dura), k);
-			}
-			if (k == Camada.NEVOA) for (int b = 0; b < 2; b++) for (int i = 0; i < 26; i++) {
+			if (k == Camada.NEVOA) for (int b = 0; b < 2; b++) for (int i = 0; i < 22; i++) {
 				double g = i * 2.39996 + b;
 				Vec3 d = new Vec3(Math.cos(g), 0, Math.sin(g));
-				varrer(p, c.add(d.scale(0.8)), d, t - b * 15 - (float) acaso(i, 25) * 3, raio * (0.35 + 0.4 * acaso(i, 26)), i + b * 40);
+				varrer(p, c.add(d.scale(0.8)), d, t - b * 16 - (float) acaso(i, 25) * 3, raio * (0.35 + 0.4 * acaso(i, 26)), i + b * 40);
 			}
-			// O chão inteiro solta cortes para o alto, do centro para a borda
-			for (int i = 0; i < 22; i++) {
-				int a = i * 5 % RAIOS, j = 1 + i % (NOS - 1);
-				double alto = 2 + 3.2 * acaso(i, 15);
-				fio(p, no[a][j].add(0, alto * 0.42, 0), CIMA, alto, 0.026, t - 17 - j * 1.6f - (float) acaso(i, 16) * 2, 10, k);
-			}
-			estouro(p, c.add(0, 0.25, 0), CIMA, 2.6, 18, t, 9, 4, k);
 		}
 	}
 
 	// ------------------------------------------------------------------ Corte do Mundo
 
 	/**
-	 * Um único corte, em pé, que corre até o horizonte: no ar é uma linha do chão ao céu e, no mesmo plano, um risco
-	 * vermelho fino corre pelo chão.
+	 * Um único corte, em pé. O quadro de impacto abre a cena; a pincelada corre até o horizonte crescendo até o céu, para ali, aberta, e se
+	 * rasga devagar. No chão fica só o risco vermelho fino. As pedras sobem dos dois lados e demoram a cair.
 	 */
 	static final class Mundo extends Corte {
 		/** Blocos por tick: o mesmo do servidor. O alcance e o porte vêm dele, conforme o nível. */
@@ -796,7 +799,7 @@ final class Cortes {
 		final boolean[] oco;
 
 		Mundo(int dono, Vec3 de, Vec3 dir, int alcance, double porte) {
-			super(72);
+			super(90);
 			this.alcance = alcance;
 			this.porte = porte;
 			this.nos = alcance / 2 + 1;
@@ -806,8 +809,8 @@ final class Cortes {
 			Vec3 d = dir.normalize();
 			fora = Math.abs(d.y) > 0.98 ? new Vec3(1, 0, 0) : d.cross(CIMA).normalize();
 			eixo = CIMA.cross(fora).normalize();
-			Tremor.bater(de, 0.3, 160);
-			Tremor.clarear(de, 0x000000, 0.95f, 90);
+			Tremor.impacto(de, 48);
+			Tremor.bater(de, 0.7, 160);
 			Som.corte(de, 1, 0.5f);
 			Cinematica.comecar(dono, Cinematica.MUNDO, 0);
 		}
@@ -824,14 +827,16 @@ final class Cortes {
 				double y = Cortes.chao(n, q.x, q.y + 1, q.z, 16);
 				solo[i] = Double.isNaN(y) ? null : new Vec3(q.x, y + 0.04, q.z);
 			}
-			if (idade == 3) Tremor.impacto(de);
+			// Depois do quadro branco, a cena volta do preto: o corte aparece antes do resto do mundo
+			if (idade == 3) Tremor.clarear(de, 0x000000, 0.75f, 120);
+			if (idade == 8) Tremor.bater(de, 0.5, 160);
 			// Quando o servidor abre o chão, o risco dá lugar ao buraco de verdade
 			if (idade % 3 == 0) for (int i = 0; i < nos; i++) if (solo[i] != null && i * 2 < idade * PASSO - 10) oco[i] = n.getBlockState(BlockPos.containing(solo[i].x, solo[i].y - 0.6, solo[i].z)).isAir();
 		}
 
 		/** No chão, só a linha do corte: fina, reta e vermelha, sem preto. Onde o servidor já abriu o buraco, ela some. */
 		private void risco(Pincel p, float t, Camada k) {
-			float q = some(t, 34, 58);
+			float q = some(t, 40, 66);
 			if (q <= 0 || k == Camada.NEVOA) return;
 			for (int i = 1; i < nos; i++) {
 				Vec3 a = solo[i - 1], b = solo[i];
@@ -852,31 +857,34 @@ final class Cortes {
 		@Override
 		void forma(Pincel p, float t, Camada k) {
 			risco(p, t, k);
-			// A linha corre, cresce e para longe, onde fica aberta até apagar
-			double longe = Math.min(alcance * 0.8, 2 + t * PASSO), alto = 5 + longe * 0.8;
-			Vec3 c = de.add(eixo.scale(longe)).add(0, alto - 3, 0);
-			float a = some(t, 40, 56), rastro = some(t, 3, 15) * 0.22f;
-			double fecha = Pincel.suave((t - 34) / 20);
-			rasgo(p, c.subtract(CIMA.scale(alto)), c.add(CIMA.scale(alto)), (0.07 + longe * 0.012) * (1 - 0.85 * fecha), Pincel.suave((t - 2) / 7) * (1 - fecha) * 0.85, 1 - (t - 4) / 26, a, k);
-			// O ar sai dos dois lados do corte, rente ao chão
+			double longe = Math.min(alcance * 0.6, 3 + t * PASSO), alto = 6 + longe * 0.85;
+			Vec3 pe = de.add(eixo.scale(longe)).add(0, -3, 0), topo = pe.add(0, alto * 2, 0);
+			// Abre de estalo, segura e se rasga de ponta a ponta
+			double chega = alcance * 0.6 / PASSO, passa = 1 + 0.35 * Math.exp(-Math.max(0, t - chega) * 0.5), some = Pincel.suave((t - 34) / 46);
+			rasgo(p, pe, topo, (0.09 + longe * 0.011) * passa, Pincel.suave(t / 4), 1.1 - t / 32, (float) (1 - some), 23, k);
+			// O ar sai dos dois lados do corte, rente ao chão, e as pedras sobem atrás dele
 			if (k == Camada.NEVOA) for (int i = 1; i < nos; i++) {
 				if (solo[i] == null) continue;
 				for (int e = -1; e <= 1; e += 2) for (int j = 0; j < 2; j++) varrer(p, solo[i].add(fora.scale(e * boca(i))), fora.scale(e), t - i * 2f / PASSO - 3 - j * 7 - (float) acaso(i, 31 + j) * 4, 2.5 + 3.5 * acaso(i, 33 + e), i * 4 + e + j * 90);
 			}
-			if (k == Camada.LUZ && rastro > 0) {
-				// O plano por onde a linha passou, liso e quase transparente
-				int m = Pincel.cor(CARMIM, rastro), z = Pincel.cor(CARMIM, 0);
-				p.quad(c.add(0, -alto, 0), z, c, m, de, z, de.add(0, -1.3, 0), z);
-				p.quad(c, m, c.add(0, alto, 0), z, de.add(0, 1, 0), z, de, z);
-			}
+			for (int i = 3; i < nos; i += 4) if (solo[i] != null) lascas(p, solo[i], 2.6 + i * 0.13, 6, t - i * 2f / PASSO - 1, 58, i * 7, 2.6 + i * 0.17, k);
 		}
 	}
 
-	/** Enquanto o Corte do Mundo é preparado, uma única linha fina nasce em pé à frente dele e esquenta até ficar branca. */
+	/** Enquanto o Corte do Mundo é preparado, fios em pé espalhados à frente dele se juntam, um a um, numa linha só. */
 	static void anuncio(Pincel p, Vec3 pes, Vec3 olhar, float t, float preparo, Camada k) {
-		float q = Pincel.suave(t / preparo);
-		Vec3 c = pes.add(olhar.x * 1.6, 1.4, olhar.z * 1.6);
-		rasgo(p, c.subtract(CIMA.scale(2.6 * q)), c.add(CIMA.scale(2.6 * q)), 0.012 + 0.014 * q, 0.6, t / preparo, Pincel.suave(t / 8) * Efeito.some(t, preparo - 1, preparo + 1), k);
+		if (t > preparo) return;
+		Vec3 f = new Vec3(olhar.x, 0, olhar.z);
+		f = f.lengthSqr() < 1.0e-6 ? new Vec3(0, 0, 1) : f.normalize();
+		Vec3 l = new Vec3(-f.z, 0, f.x), c = pes.add(f.scale(1.7)).add(0, 1.4, 0);
+		for (int i = -3; i <= 3; i++) {
+			float nasce = Math.abs(i) * 3 + (i > 0 ? 2 : 0), q = Pincel.suave((t - nasce) / 9);
+			if (q <= 0) continue;
+			double junta = Pincel.suave((t - preparo * 0.45f - (3 - Math.abs(i)) * 2) / (preparo * 0.4f)), alto = (i == 0 ? 2.6 : 1.1 + 0.9 * acaso(i + 3, 47)) * q;
+			if (i != 0 && junta >= 0.995) continue;
+			Vec3 o = c.add(l.scale(i * 0.62 * (1 - junta))).add(0, i == 0 ? 0 : (acaso(i + 3, 48) - 0.5) * 1.2 * (1 - junta), 0);
+			medida(p, o.subtract(CIMA.scale(alto)), o.add(CIMA.scale(alto)), i == 0 ? 0.005 + 0.012 * Math.pow(t / preparo, 3) : 0.004, 1, k);
+		}
 	}
 
 	/** Energia do Santuário no corpo: chamas baixas, escuras e carmim, que sobem dos pés e deixam o corpo à mostra. */

@@ -103,6 +103,7 @@ final class EfeitosJujutsu {
 			super(m.preparo + 6);
 			this.dono = dono;
 			this.m = m;
+			if (m == Magia.MUNDO) Cinematica.comecar(dono, Cinematica.MUNDO_PREPARO, 40);
 		}
 
 		@Override
@@ -110,8 +111,10 @@ final class EfeitosJujutsu {
 			Entity e = entidade(dono);
 			if (e == null) return;
 			if (m == Magia.MUNDO) {
-				Tremor.vinheta(0x140002, 0.55f * Math.min(1, idade / 20f));
-				if (idade > 16) Tremor.bater(e.position(), 0.07, 20);
+				Tremor.vinheta(0x080001, 0.9f * Math.min(1, idade / 26f));
+				if (idade > 16 && idade < 42) Tremor.bater(e.position(), 0.07, 20);
+				// Silêncio antes do pico: o tremor para e o mundo apaga
+				if (idade >= 44 && idade < 50) Tremor.clarear(e.position(), 0x000000, 0.2f + 0.14f * (idade - 44), 40);
 			}
 			if (m == Magia.ROXO && idade > 20) Tremor.bater(e.position(), 0.05, 20);
 		}
@@ -119,7 +122,7 @@ final class EfeitosJujutsu {
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
-			if (e != null && m.estilo == Magia.SANTUARIO_ESTILO) Cortes.aura(p, e.getPosition(pt), t, m == Magia.MUNDO ? 0.9 + 0.7 * Math.min(1, t / m.preparo) : 1, some(t, m.preparo, vida) * Pincel.suave(t / 5), true);
+			if (e != null && m.estilo == Magia.SANTUARIO_ESTILO) Cortes.aura(p, e.getPosition(pt), t, m == Magia.MUNDO ? 0.75 + 0.3 * Math.min(1, t / m.preparo) : 1, some(t, m.preparo, vida) * Pincel.suave(t / 5), true);
 			if (e != null && m == Magia.MUNDO) Cortes.anuncio(p, e.getPosition(pt), e.getViewVector(pt), t, m.preparo, Cortes.Camada.MIOLO);
 			if (e != null && m == Magia.VERMELHO) vermelho(p, e, t, pt, true);
 		}
@@ -172,7 +175,7 @@ final class EfeitosJujutsu {
 				}
 				case MUNDO -> {
 					Cortes.anuncio(p, pes, e.getViewVector(pt), t, m.preparo, Cortes.Camada.LUZ);
-					Cortes.aura(p, pes, t, 0.9 + 0.7 * q, a, false);
+					Cortes.aura(p, pes, t, 0.75 + 0.3 * q, a, false);
 				}
 				case VERMELHO -> vermelho(p, e, t, pt, false);
 				default -> {

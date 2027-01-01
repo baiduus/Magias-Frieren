@@ -265,10 +265,10 @@ final class Fuga {
 				Vec3 centro = d.lerp(m, 0.5);
 				for (int k = 0; k < 3; k++) {
 					double r = Pincel.suave((s - k * 2) / 14) * (3.2 - k * 0.8);
-					if (s > k * 2) p.anel(centro, l, CIMA, r, r + 0.12, k == 0 ? 0xFFF0C0 : 0xFF6A1C, some(s, 2, 16), 0, 0, Math.TAU);
+					if (s > k * 2) p.onda(centro, l, CIMA, r, r + 0.12, k == 0 ? 0xFFF0C0 : 0xFF6A1C, some(s, 2, 16), 0);
 				}
 				double g = Pincel.suave(s / 20) * 6;
-				p.anel(pes.add(0, 0.08, 0), X, Z, g, g + 0.8, 0xFF7A28, some(s, 2, 20), 0, 0, Math.TAU);
+				p.onda(pes.add(0, 0.08, 0), X, Z, g, g + 0.8, 0xFF7A28, some(s, 2, 20), 0);
 			}
 			float tensao = fase(t, 160, 194);
 			if (tensao > 0) {
@@ -276,7 +276,7 @@ final class Fuga {
 				Vec3[] b = Pincel.base(olhar);
 				for (int k = 0; k < 3; k++) {
 					double h = (t * 0.06 + k / 3.0) % 1;
-					p.anel(bico.subtract(olhar.scale(h * 0.5)), b[0], b[1], 1.4 * (1 - h), 1.4 * (1 - h) + 0.05, 0xFF9A40, a * tensao * (float) h * 0.7f, 0, 0, Math.TAU);
+					p.onda(bico.subtract(olhar.scale(h * 0.5)), b[0], b[1], 1.4 * (1 - h), 1.4 * (1 - h) + 0.05, 0xFF9A40, a * tensao * (float) h * 0.7f, 0);
 				}
 			}
 		}
@@ -346,8 +346,8 @@ final class Fuga {
 			}
 			// O disparo: um aro fino de pressão e o ar jogado para trás
 			double r = 0.3 + Pincel.suave(t / 9) * 2.6;
-			p.anel(de, b[0], b[1], r, r + 0.05, 0xFFE0A0, some(t, 1, 9), 0, 0, Math.TAU);
-			p.anel(de, b[0], b[1], r * 0.7, r, 0xFF5A18, 0, 0.35f * some(t, 0, 8), 0, Math.TAU);
+			p.onda(de, b[0], b[1], r, r + 0.05, 0xFFE0A0, some(t, 1, 9), 0);
+			p.onda(de, b[0], b[1], r * 0.7, r, 0xFF5A18, 0, 0.35f * some(t, 0, 8));
 			for (int i = 0; i < 16; i++) {
 				double g = i * 2.39996, vai = Pincel.suave(t / 10) * (1.6 + 2.4 * acaso(i, 51));
 				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g))).scale(0.9).subtract(dir.scale(0.75)).normalize();
@@ -397,11 +397,13 @@ final class Fuga {
 	/** Esfera que incha engolindo tudo, estoura em coluna e depois recolhe. */
 	static final class Impacto extends Efeito {
 		static final int ESFERA = 80, RECUO = 225, FIM = 305;
+		final int dono;
 		final Vec3 c;
 		final double raio;
 
-		Impacto(Vec3 c, double raio) {
+		Impacto(int dono, Vec3 c, double raio) {
 			super(FIM + 70);
+			this.dono = dono;
 			this.c = c;
 			this.raio = raio;
 			Som.tocar("fuga.fim", c, 110);
@@ -412,14 +414,21 @@ final class Fuga {
 		@Override
 		void tick(ClientLevel n) {
 			var r = n.getRandom();
+			if (idade == ESFERA - 16) {
+				var eu = Minecraft.getInstance().player;
+				if (eu != null && eu.position().distanceTo(c) > 18) Cinematica.comecar(dono, Cinematica.FUGA_FIM, 0, c);
+			}
 			if (idade < ESFERA) {
-				Tremor.bater(c, 0.05 + 0.09 * idade / ESFERA, 45);
+				// Nos últimos ticks tudo cala e escurece; é o escuro que dá força ao estouro
+				if (idade < ESFERA - 10) Tremor.bater(c, 0.05 + 0.09 * idade / ESFERA, 45);
+				else Tremor.clarear(c, 0x000000, 0.25f + 0.07f * (idade - ESFERA + 10), 110);
 				return;
 			}
 			if (idade == ESFERA) {
 				Tremor.bater(c, 1, 90);
-				Tremor.clarear(c, 0xFFE0B0, 0.95f, 90);
+				Tremor.impacto(c, 110);
 			}
+			if (idade == ESFERA + 4) Tremor.clarear(c, 0xFFC890, 0.6f, 110);
 			if (idade < RECUO) {
 				Tremor.bater(c, 0.12, 55);
 			}
@@ -477,7 +486,7 @@ final class Fuga {
 				}
 				for (int k = 0; k < 4; k++) {
 					double f = 1 - (t * 0.035 + k / 4.0) % 1;
-					p.anel(c.add(0, 0.1, 0), X, Z, raio * 1.2 * f, raio * 1.2 * f + 0.7, 0xFF5A18, 0.7f * (float) (1 - f), 0, 0, Math.TAU);
+					p.onda(c.add(0, 0.1, 0), X, Z, raio * 1.2 * f, raio * 1.2 * f + 0.7, 0xFF5A18, 0.7f * (float) (1 - f), 0);
 				}
 				return;
 			}
@@ -507,12 +516,24 @@ final class Fuga {
 			}
 			for (int k = 0; k < 3; k++) {
 				double onda = Pincel.suave((s - k * 4) / 34) * raio * (3.4 - k * 0.7);
-				if (s > k * 4) p.anel(c.add(0, 0.14 + k * 0.05, 0), X, Z, onda, onda + (k == 0 ? 0.35 : 0.7), k == 0 ? 0xFFF0C8 : 0xFF6A1C, some(s, 4, 36), 0, 0, Math.TAU);
+				if (s > k * 4) p.onda(c.add(0, 0.14 + k * 0.05, 0), X, Z, onda, onda + (k == 0 ? 0.35 : 0.7), k == 0 ? 0xFFF0C8 : 0xFF6A1C, some(s, 4, 36), 0);
 			}
 			frente(p, s, t, false);
 			resto(p, t, false);
-			if (s < 14) p.fita(c, c.add(0, 150, 0), 2.6 * (1 - s / 14), 1.2 * (1 - s / 14), 0xFFFFFF, 1, 0.6f);
+			if (s < 14) p.fita(c, c.add(0, 150, 0), 2.6 * (1 - s / 14), 1.2 * (1 - s / 14), 0xFFD9A0, 1, 0.3f);
 			p.brilho(c.add(0, 4, 0), r * 2.6, 0xFF5A14, 0.4f * a);
+		}
+
+		/** O miolo escuro do estouro: por meio segundo a coluna é quase só fumaça e pedra, com o fogo vazando pelas frestas. */
+		private void escuro(Pincel p, float s, float t) {
+			float a = some(s, 16, 40);
+			if (s < 1 || a <= 0) return;
+			for (int i = 0; i < 30; i++) {
+				double g = i * 2.39996, r = raio * (0.5 + 0.75 * Pincel.suave(s / 26)) * (0.6 + 0.5 * acaso(i, 71)), sobe = (3 + 26 * acaso(i, 72)) * Pincel.suave(s / 20);
+				Vec3 fora = new Vec3(Math.cos(g), 0, Math.sin(g));
+				FogoCel.linguaCor(p, c.add(fora.scale(r)).add(0, sobe * 0.7, 0), fora.scale(0.5).add(0, 1, 0).normalize(), (7 + 8 * acaso(i, 73)) * Pincel.suave(s / 8), raio * (0.16 + 0.1 * acaso(i, 74)), t, i + 500, a, true, FogoCel.CARVAO);
+			}
+			Cortes.lascas(p, c, raio * 1.5, 40, s, 70, 17, 9, Cortes.Camada.MIOLO);
 		}
 
 		/** A frente de fogo que corre pelo chão quando a esfera estoura: alta no começo, morre longe. */
@@ -568,6 +589,7 @@ final class Fuga {
 				Vec3 d = new Vec3(Math.cos(g), 0, Math.sin(g));
 				FogoCel.lingua(p, c.add(d.scale(r * 1.06)), d.scale(0.5).add(0, 1, 0).normalize(), 2.4 + 2.6 * acaso(i, 7), 0.5, t, i + 60, a, true);
 			}
+			escuro(p, t - ESFERA, t);
 		}
 	}
 }

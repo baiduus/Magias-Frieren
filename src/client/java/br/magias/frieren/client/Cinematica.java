@@ -29,13 +29,23 @@ public final class Cinematica {
 	private static float yawAntes;
 	private static float pitch;
 	private static CameraType antes;
+	/** Para onde a cena olha quando não é para onde o jogador olha. */
+	private static Vec3 mira;
+	/** Uma cena que emenda na outra não fecha e abre as faixas de novo. */
+	private static boolean emenda;
+	/** Quem pulou uma cena com Shift não é puxado para a continuação dela. */
+	private static int pulou;
 
+	/**
+	 * Santuário, em cinco atos presos ao áudio: o sinal (0), o sino abre o céu (59), a pedra sobe (112), o nome (212), um instante parado e o
+	 * corte (237). A câmera fica baixa e o personagem pequeno, com a pedra enorme atrás.
+	 */
 	static final Plano[] SANTUARIO = {
-			new Plano(0, 18, 3.4, 1.5, 1.35, 0), new Plano(30, 6, 1.9, 1.5, 1.45, 0), new Plano(58, 0, 1.35, 1.35, 1.35, 0),
-			new Plano(58, 0, 1.0, 1.6, 1.6, 0), new Plano(63, 0, 2.6, 1.3, 1.3, 0), new Plano(84, -24, 4.6, 0.7, 1.4, 0), new Plano(111, -34, 6, 0.5, 1.6, 0),
-			new Plano(111, 14, 5.5, 2.7, 2.6, -8), new Plano(165, -10, 8, 3.2, 5, -12), new Plano(212, -4, 11, 4.2, 6.5, -14),
-			new Plano(212, 22, 2.0, 1.75, 1.5, 0), new Plano(235, 8, 1.5, 1.45, 1.5, 0),
-			new Plano(235, 6, 6, 2.6, 2.8, -2), new Plano(262, 0, 13, 5, 6.5, -14)};
+			new Plano(0, 26, 3.2, 0.8, 1.25, 0), new Plano(30, 12, 2.0, 1.1, 1.35, 0), new Plano(57, 4, 1.3, 1.3, 1.36, 0),
+			new Plano(57, -14, 3.6, 0.45, 3.2, -6), new Plano(66, -14, 4.4, 0.45, 4.6, -8), new Plano(111, -26, 6.5, 0.6, 6.0, -12),
+			new Plano(111, 34, 5.2, 0.45, 3.6, -9), new Plano(165, 20, 6.4, 0.45, 7.0, -13), new Plano(211, 9, 7.4, 0.5, 9.0, -15),
+			new Plano(211, 30, 1.9, 1.35, 1.5, 0), new Plano(230, 16, 1.35, 1.45, 1.55, 0),
+			new Plano(230, -7, 7.2, 0.45, 9.5, -16), new Plano(241, -7, 7.2, 0.45, 9.5, -16), new Plano(284, -15, 8.4, 0.9, 9.5, -14)};
 	static final Plano[] VAZIO = {
 			new Plano(0, -30, 2.8, 1.5, 1.45, 0), new Plano(38, -6, 1.5, 1.6, 1.6, 0),
 			new Plano(38, 40, 1.15, 1.62, 1.6, 0), new Plano(70, 14, 1.3, 1.6, 1.6, 0), new Plano(104, 0, 2.2, 1.35, 1.45, 0),
@@ -57,9 +67,18 @@ public final class Cinematica {
 			new Plano(91, 14, 1.5, 1.2, 1.06, 0.4, 0), new Plano(104, 10, 1.6, 1.16, 1.06, 0.4, 0), new Plano(143, -8, 2.0, 1.2, 1.12, 0.4, 0),
 			new Plano(143, -76, 2.7, 1.35, 1.36, 1.0, 0), new Plano(172, -62, 3.1, 1.3, 1.36, 0.8, 0), new Plano(187, -56, 2.9, 1.3, 1.38, 0.7, 0),
 			new Plano(187, 156, 3.4, 1.95, 1.75, 5, 0), new Plano(200, 166, 3.0, 1.9, 1.75, 6, 0)};
-	/** Corte do Mundo: por trás e do alto, para ver o que sobrou. */
+	/** Preparo do Corte do Mundo: o sinal de baixo, a mão que sobe, e a mira por cima do ombro já com o mouse livre. */
+	static final Plano[] MUNDO_PREPARO = {
+			new Plano(0, 24, 2.9, 0.7, 1.25, 0), new Plano(23, 10, 1.75, 1.05, 1.35, 0),
+			new Plano(23, -58, 3.6, 1.0, 1.6, 0), new Plano(40, -42, 3.2, 0.9, 1.8, 0),
+			new Plano(40, 156, 4.2, 1.9, 1.7, 6, 0.35), new Plano(62, 163, 3.5, 1.75, 1.8, 8, 0.35)};
+	/** Corte do Mundo: de baixo e por trás, com o corte enorme à frente, e depois do alto, para ver o que sobrou. */
 	static final Plano[] MUNDO = {
-			new Plano(0, 172, 3.4, 1.9, 1.5, 12), new Plano(7, 170, 6, 3.4, 0.4, 22), new Plano(30, 166, 13, 10, -3, 34), new Plano(62, 163, 15, 12.5, -4, 36)};
+			new Plano(0, 166, 3.6, 0.75, 4, 14), new Plano(9, 167, 5.2, 0.7, 9, 24), new Plano(36, 168, 6.4, 0.9, 10.5, 26), new Plano(62, 165, 13, 9, 1, 34), new Plano(84, 163, 15, 12.5, -3, 36)};
+	/** Fuga, a explosão: de longe, baixo, com quem atirou pequeno na frente do fogo. Começa 16 ticks antes de a esfera estourar. */
+	static final Plano[] FUGA_FIM = {
+			new Plano(0, 172, 3.4, 1.3, 2.6, 16, 1.1), new Plano(15, 173, 3.0, 1.2, 2.8, 16, 1.1),
+			new Plano(15, 173, 4.6, 0.7, 9, 24, 1.1), new Plano(30, 174, 6.4, 0.8, 14, 28, 1.1), new Plano(58, 176, 8.0, 1.2, 15, 28, 1.1)};
 	/** Vazio Roxo a 200%: de baixo, na hora em que a esfera encolhe, e de longe quando ela apaga tudo. */
 	static final Plano[] ROXO_CEU = {
 			new Plano(0, 28, 5.2, -0.6, 3.4, 0), new Plano(10, 12, 4.2, -1.0, 4.2, 0),
@@ -69,15 +88,30 @@ public final class Cinematica {
 	}
 
 	static void comecar(int dono, Plano[] lista, int trava) {
+		comecar(dono, lista, trava, null);
+	}
+
+	static void comecar(int dono, Plano[] lista, int trava, Vec3 onde) {
 		LocalPlayer p = Minecraft.getInstance().player;
 		if (p == null || p.getId() != dono || !permitida) return;
+		if (pulou > 0 && (lista == MUNDO || lista == FUGA_FIM)) return;
+		// A explosão da Fuga não interrompe outra cena
+		if (lista == FUGA_FIM && planos != null) return;
+		emenda = planos != null;
+		mira = onde;
 		if (antes == null) antes = Minecraft.getInstance().options.getCameraType();
 		planos = lista;
 		idade = 0;
 		travaAte = trava;
-		yaw = yawAntes = p.getYRot();
+		yaw = yawAntes = giro(p);
 		pitch = lista == FUGA ? p.getXRot() : 0;
 		Minecraft.getInstance().options.setCameraType(CameraType.THIRD_PERSON_BACK);
+	}
+
+	private static float giro(LocalPlayer p) {
+		if (mira == null) return p.getYRot();
+		Vec3 d = mira.subtract(p.position());
+		return (float) Math.toDegrees(Math.atan2(-d.x, d.z));
 	}
 
 	static void parar() {
@@ -88,8 +122,10 @@ public final class Cinematica {
 	}
 
 	static void tick(Minecraft mc) {
+		if (pulou > 0) pulou--;
 		if (planos == null) return;
 		LocalPlayer p = mc.player;
+		if (mc.options.keyShift.isDown()) pulou = 260;
 		if (p == null || !p.isAlive() || mc.options.keyShift.isDown() || ++idade >= planos[planos.length - 1].t) {
 			parar();
 			return;
@@ -103,8 +139,9 @@ public final class Cinematica {
 			p.xRotO = pitch;
 			p.yHeadRot = p.yHeadRotO = yaw;
 		} else {
-			yaw = p.getYRot();
+			yaw = giro(p);
 		}
+		if (mira != null) return;
 		p.yBodyRotO = yawAntes;
 		p.yBodyRot = yaw;
 	}
@@ -122,7 +159,7 @@ public final class Cinematica {
 	static float faixas(float pt) {
 		if (planos == null) return 0;
 		float t = idade + pt;
-		return Math.min(Pincel.suave(t / 10), Efeito.some(t, planos[planos.length - 1].t - 8, planos[planos.length - 1].t));
+		return Math.min(emenda ? 1 : Pincel.suave(t / 10), Efeito.some(t, planos[planos.length - 1].t - 8, planos[planos.length - 1].t));
 	}
 
 	private static double valor(double a, double b, double f) {

@@ -46,8 +46,12 @@ public final class Tremor {
 
 	/** Quadro de impacto preto e branco, usado no Kokusen. */
 	static void impacto(Vec3 onde) {
+		impacto(onde, 14);
+	}
+
+	static void impacto(Vec3 onde, double alcance) {
 		var p = Minecraft.getInstance().player;
-		if (p != null && !calmo() && onde.distanceTo(p.getEyePosition()) < 14 && quadro <= 0) {
+		if (p != null && !calmo() && onde.distanceTo(p.getEyePosition()) < alcance && quadro <= 0) {
 			quadro = 1.05f;
 			raiz = p.getRandom().nextFloat() * 360;
 		}

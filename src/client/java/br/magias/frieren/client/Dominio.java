@@ -58,6 +58,11 @@ final class Dominio extends Efeito {
 		Cinematica.comecar(dono, tipo == Magia.VAZIO ? Cinematica.VAZIO : tipo == Magia.SANTUARIO ? Cinematica.SANTUARIO : tipo == Magia.PLENILUNIO ? Cinematica.PLENILUNIO : Cinematica.JARDIM, tipo.preparo);
 	}
 
+	/** Ticks de saída: no Santuário, as pedras precisam de tempo para cair até sumir no chão. */
+	int saida() {
+		return tipo == Magia.SANTUARIO ? 40 : SAIDA;
+	}
+
 	void acabar() {
 		fim = idade;
 		if (som != null) som.parar();
@@ -112,22 +117,22 @@ final class Dominio extends Efeito {
 				if (t == SINO) {
 					Tremor.bater(c, 0.55, raio * 2);
 					Tremor.clarear(c, 0x000000, 0.9f, raio * 2);
+					Som.corte(c, 1, 0.5f);
 				}
-				if (t > SOBE && t < DE_PE) {
-					Tremor.bater(c, 0.07 + 0.05 * fase(t, SOBE, DE_PE), raio * 2);
-					Vec3 b = c.subtract(f.scale(18));
-				}
+				if (t > SOBE && t < DE_PE) Tremor.bater(c, 0.07 + 0.05 * fase(t, SOBE, DE_PE), raio * 2);
+				// Um instante de nada, e então o quadro de impacto
+				if (t >= CORTES - 6 && t < CORTES) Tremor.clarear(c, 0x000000, 0.3f + 0.1f * (t - CORTES + 6), raio * 3);
 				if (t == CORTES) {
 					Tremor.bater(c, 1, raio * 3);
-					Tremor.impacto(c);
-					Tremor.clarear(c, 0xFF3020, 0.8f, raio * 3);
+					Tremor.impacto(c, raio * 1.6);
 				}
-				if (t > CORTES) {
+				if (t == CORTES + 3) Tremor.clarear(c, 0x000000, 0.7f, raio * 3);
+				if (t > CORTES + 2) {
 					if (aqui && t % 5 == 0) Tremor.bater(p.position(), 0.15, 10);
 					double a = r.nextDouble() * Math.TAU, d = 3 + r.nextDouble() * (raio - 3);
 					Vec3 q = c.add(Math.cos(a) * d, 0.6 + r.nextDouble() * 4, Math.sin(a) * d);
-					Visual.somar(new Cortes.Clivar(q, 3.6, 2));
-					if (t % 3 == 0) Visual.somar(new Cortes.Clivar(q.add(0, 1.5, 0), 11, 1));
+					if (t % 2 == 0) Visual.somar(new Cortes.Clivar(q, 3.2, 2));
+					if (t % 5 == 0) Visual.somar(new Cortes.Clivar(q.add(0, 1.5, 0), 11, 1));
 				}
 			}
 			case VAZIO -> {
@@ -219,7 +224,11 @@ final class Dominio extends Efeito {
 	@Override
 	void sombra(Pincel p, float t, float pt) {
 		float v = vivo(t);
-		if (v <= 0.01f) return;
+		if (v <= 0.01f) {
+			// O resto já apagou, mas as pedras ainda estão caindo
+			if (tipo == Magia.SANTUARIO) pedras(p, t);
+			return;
+		}
 		switch (tipo) {
 			case VAZIO -> {
 				// Antes de abrir, o chão já vai virando céu
@@ -259,15 +268,12 @@ final class Dominio extends Efeito {
 				float ceu = fase(t, SINO, SINO + 26) * v;
 				var cam = Minecraft.getInstance().gameRenderer.mainCamera().position();
 				float perto = (float) Math.clamp((44 - cam.distanceTo(c)) / 10, 0, 1);
-				if (ceu * perto > 0.01f) cupula(p, 48, 0x0B0002, 0x4A060B, 0.86f * ceu * perto, 1, 0);
-				// Lua de sangue, desenhada antes do templo para ficar atrás dele
-				float lua = fase(t, SINO + 10, SOBE) * v;
-				Vec3 o = c.subtract(f.scale(42)).add(l.scale(14)).add(0, 23, 0);
-				p.brilho(o, 15, 0xC00C16, 0.45f * lua);
-				Vec3[] cara = Pincel.base(o.subtract(c).normalize());
-				Astros.luaRubra(p, o, 5.6, p.cam.subtract(o).normalize().add(cara[0].scale(0.7)).add(0, 0.5, 0).normalize(), lua, t * 0.002);
-				chao(p, raio * fase(t, SINO + 4, SOBE + 14), 0x1C0003, 0.86f * v, 0);
-				if (t > SOBE) templo(p, t, fase(t, SOBE, DE_PE) * v);
+				if (ceu * perto > 0.01f) cupula(p, 48, 0x0B0002, 0x70090F, 0.9f * ceu * perto, 1, 0);
+				ceuAberto(p, t, v * perto, Cortes.Camada.NEVOA);
+				ceuAberto(p, t, v * perto, Cortes.Camada.MIOLO);
+				chao(p, 46 * fase(t, SINO + 2, SOBE), 0x140003, 0.92f * v * Math.max(0.35f, perto), 0.92f * v * perto);
+				piso(p, t, v);
+				if (t > SOBE) pedras(p, t);
 				// O ar foge do centro quando os cortes começam
 				if (t > CORTES && t < CORTES + 30) for (int i = 0; i < 44; i++) {
 					double g = i * 2.39996, d = 1.5 + 5 * Naiara.acaso(i, 81);
@@ -354,99 +360,137 @@ final class Dominio extends Efeito {
 		}
 	}
 
-	// ------------------------------------------------------------------ templo
+	// ------------------------------------------------------------------ santuário de pedra
 
-	/** Santuário original: templo de pedra e osso, com uma bocarra no lugar do altar. */
-	private void templo(Pincel p, float t, float q) {
-		double esc = 1.5;
-		double treme = t < DE_PE ? Math.sin(t * 2.3) * 0.07 : 0;
-		Vec3 lx = l.scale(esc), fx = f.scale(esc);
-		Vec3 b = c.subtract(f.scale(19)).add(l.scale(treme)).add(0, -17 * (1 - q), 0);
-		int pedra = 0x1B1216, claro = 0x35242A, osso = 0x9A8D7C, brasa = 0x6A0C14;
-		for (int i = 0; i < 4; i++) caixa(p, b, lx, fx, 0, i * 0.5, 0, 5.6 - i * 0.6, 0.5, 3.9 - i * 0.45, i % 2 == 0 ? pedra : claro, esc);
-		for (int s = -1; s <= 1; s += 2) {
-			for (int k = 0; k < 3; k++) {
-				double x = s * (3.4 - k * 1.1), z = 1.7 - k * 1.5;
-				caixa(p, b, lx, fx, x, 2, z, 0.32, 4.4, 0.32, claro, esc);
-				caixa(p, b, lx, fx, x, 2, z, 0.5, 0.35, 0.5, brasa, esc);
-				caixa(p, b, lx, fx, x, 5.9, z, 0.5, 0.3, 0.5, brasa, esc);
+	private static final int LADOS = 6;
+	/** Lugar (direita e atrás), raio, altura e número de fatias de cada pedra. A primeira é a grande. */
+	private static final double[][] PEDRAS = {{0, 22, 5.6, 32, 6}, {10.5, 15, 1.9, 13, 3}, {-10.5, 15.5, 2.0, 14.5, 3}, {13.5, 21, 2.4, 20, 4}, {-13.8, 20, 2.3, 18, 4}, {8.6, 27, 2.5, 25, 4}, {-9, 27, 2.6, 23.5, 4}};
+
+	/** O céu se abre num corte só, atrás da pedra: a única fonte de luz do lugar. */
+	private void ceuAberto(Pincel p, float t, float v, Cortes.Camada k) {
+		if (t < SINO || v <= 0.01f) return;
+		Vec3 o = c.subtract(f.scale(40)).add(0, 21, 0), u = l.scale(0.95).add(0, 0.31, 0).normalize();
+		float abre = 0.28f * Pincel.suave((t - SINO) / 5) + 0.3f * fase(t, SINO + 20, DE_PE) + 0.5f * Pincel.suave((t - CORTES) / 4);
+		double meio = 30 * Pincel.suave((t - SINO + 1) / 5);
+		if (k == Cortes.Camada.LUZ) {
+			for (int i = -3; i <= 3; i++) p.brilho(o.add(u.scale(i * 7)), 11 * (1 - 0.1 * Math.abs(i)), 0xC00812, 0.2f * abre * v);
+			return;
+		}
+		Cortes.rasgo(p, o.subtract(u.scale(meio)), o.add(u.scale(meio)), 1.5 * abre, 1, 0.62 + 0.3 * abre, v, 41, k);
+	}
+
+	/** O chão já está todo riscado: linhas retas e finas que acendem com o sino e ficam brancas quando tudo é cortado. */
+	private void piso(Pincel p, float t, float v) {
+		float corre = Pincel.suave((t - SINO) / 30), acende = Math.max(0.25f * fase(t, SINO, SOBE), some(t, CORTES + 2, CORTES + 40) * fase(t, CORTES, CORTES + 1));
+		if (corre <= 0) return;
+		for (int i = 0; i < 21; i++) {
+			double g = (i % 3) * 1.08 + (Naiara.acaso(i, 161) - 0.5) * 0.14 + 0.3, fora = ((i / 3) - 3 + (Naiara.acaso(i, 162) - 0.5) * 0.7) / 3.6 * raio;
+			double meio = Math.sqrt(Math.max(1, raio * raio * 0.9 - fora * fora)) * corre, larg = (0.02 + 0.05 * Naiara.acaso(i, 163)) * v;
+			Vec3 d = new Vec3(Math.cos(g), 0, Math.sin(g)), x = new Vec3(-d.z, 0, d.x), o = c.add(x.scale(fora)).add(0, 0.06, 0);
+			int q = Pincel.cor(Cortes.brasa(0.16 + 0.7 * acende), 1), z = Pincel.cor(0xFF0A1E, 0), h = Pincel.cor(0xFF0A1E, 0.28f * acende);
+			Vec3 a = o.subtract(d.scale(meio)), b = o.add(d.scale(meio)), w = x.scale(larg), y = x.scale(larg * 9);
+			for (int e = -1; e <= 1; e += 2) p.quad(a, z, o, h, o.add(y.scale(e)), z, a, z);
+			for (int e = -1; e <= 1; e += 2) p.quad(b, z, o, h, o.add(y.scale(e)), z, b, z);
+			p.quad(a, q, o.subtract(w), q, b, q, o.add(w), q);
+		}
+	}
+
+	private Vec3 lugar(int i) {
+		return c.add(l.scale(PEDRAS[i][0])).subtract(f.scale(PEDRAS[i][1]));
+	}
+
+	/** As sete pedras, da mais longe para a mais perta da câmera. */
+	private void pedras(Pincel p, float t) {
+		int n = PEDRAS.length;
+		int[] ordem = new int[n];
+		for (int i = 0; i < n; i++) {
+			int j = i;
+			double d = lugar(i).distanceToSqr(p.cam);
+			for (int m = i - 1; m >= 0 && lugar(ordem[m]).distanceToSqr(p.cam) < d; m--) {
+				ordem[m + 1] = ordem[m];
+				j = m;
 			}
-			// Costelas saindo dos lados, curvas como garras
-			for (int k = 0; k < 6; k++) {
-				Vec3 o = em(b, lx, fx, s * 4.3, 1.2 * esc, 1.8 - k * 0.8);
-				Vec3 m = em(b, lx, fx, s * (6.3 + k * 0.12), (3.2 + (k % 3) * 0.4) * esc, 1.8 - k * 0.8);
-				p.barra(o, m, 0.34, 0.24, osso, 1, 1);
-				p.barra(m, em(b, lx, fx, s * 5.4, (5.4 + (k % 3) * 0.5) * esc, 1.8 - k * 0.8), 0.24, 0.015, osso, 1, 1);
-			}
-			// Chifres no alto
-			Vec3 h0 = em(b, lx, fx, s * 1.7, 12.2 * esc, 0), h1 = em(b, lx, fx, s * 3.1, 13.4 * esc, 0.3);
-			p.barra(h0, h1, 0.5, 0.34, osso, 1, 1);
-			p.barra(h1, em(b, lx, fx, s * 2.7, 15.4 * esc, 0.9), 0.34, 0.02, osso, 1, 1);
+			ordem[j] = i;
 		}
-		// A bocarra: fundo preto, dentes em cima e embaixo
-		caixa(p, b, lx, fx, 0, 2, -1.2, 2.3, 4.1, 1.2, 0x070002, esc);
-		double abre = 0.35 * Math.sin(t * 0.09) + 0.35;
-		for (int k = -5; k <= 5; k++) {
-			double x = k * 0.42, cur = 0.09 * k * k * 0.25;
-			Vec3 cimaD = em(b, lx, fx, x, (5.9 - cur) * esc, 0.12), baixoD = em(b, lx, fx, x, (2.1 + cur) * esc, 0.12);
-			p.barra(cimaD, cimaD.add(0, -(1.5 - abre) * esc * (k % 2 == 0 ? 1 : 0.7), 0), 0.3, 0.015, osso, 1, 1);
-			p.barra(baixoD, baixoD.add(0, (1.3 - abre) * esc * (k % 2 == 0 ? 0.75 : 1), 0), 0.3, 0.015, osso, 1, 1);
+		for (int i = 0; i < n; i++) pedra(p, ordem[i], t);
+	}
+
+	/** Altura do plano que separa as fatias "i - 1" e "i", num ponto da seção. Os planos são tortos; o do topo também. */
+	private static double plano(int s, int i, int fatias, double alto, double raio, double x, double z) {
+		if (i == 0) return 0;
+		double h = alto * (i == fatias ? 1 : (i + (Naiara.acaso(s * 9 + i, 171) - 0.5) * 0.4) / fatias), lado = (i + s) % 2 == 0 ? 1 : -1;
+		return h + lado * (0.16 + 0.34 * Naiara.acaso(s * 9 + i, 172)) * x + (Naiara.acaso(s * 9 + i, 173) - 0.5) * 0.4 * z;
+	}
+
+	/**
+	 * Uma pedra lascada, em pé. Ela sobe inteira, com linhas finas acesas; no corte, aparece fatiada: cada pedaço escorrega para um lado e a
+	 * face cortada brilha. Quando o domínio acaba, os pedaços caem.
+	 */
+	private void pedra(Pincel p, int s, float t) {
+		double raio = PEDRAS[s][2], alto = PEDRAS[s][3];
+		int fatias = (int) PEDRAS[s][4];
+		float sai = s == 0 ? SOBE + 24 : SOBE + (s - 1) * 9, q = Pincel.suave((t - sai) / (s == 0 ? DE_PE - sai : 46));
+		if (q <= 0) return;
+		float corta = Pincel.suave((t - CORTES - 3 - (s == 0 ? 0 : s * 1.5f)) / 30), acesa = 0.5f * fase(t, sai + 20, DE_PE) + 0.5f * fase(t, NOME_S, CORTES - 6), cai = fim < 0 ? 0 : Math.max(0, t - fim - 2);
+		Vec3 pe = lugar(s).add(0, -(alto + 3) * (1 - q), 0);
+		// De cima para baixo nas que estão acima da câmera, de baixo para cima nas outras
+		int meio = 0;
+		for (int i = 1; i < fatias; i++) if (pe.y + plano(s, i, fatias, alto, raio, 0, 0) < p.cam.y) meio = i;
+		for (int i = fatias - 1; i > meio; i--) fatia(p, s, i, fatias, raio, alto, pe, corta, acesa, cai, t);
+		for (int i = 0; i <= meio; i++) fatia(p, s, i, fatias, raio, alto, pe, corta, acesa, cai, t);
+	}
+
+	private void fatia(Pincel p, int s, int i, int fatias, double raio, double alto, Vec3 pe, float corta, float acesa, double cai, float t) {
+		double vai = i == 0 ? 0 : ((i + s) % 2 == 0 ? -1 : 1) * raio * (0.14 + 0.24 * Naiara.acaso(s * 9 + i, 174)) * corta, sobe = i * (0.1 + 0.022 * raio) * corta;
+		double queda = i == 0 ? 0.05 * cai * cai : 0.05 * cai * cai * (0.7 + 0.6 * Naiara.acaso(s * 9 + i, 175));
+		Vec3 o = pe.add(l.scale(vai * (1 + cai * 0.06))).add(0, sobe - queda, 0);
+		Vec3[] b = new Vec3[LADOS], a = new Vec3[LADOS];
+		Vec3 cb = o, ca = o;
+		for (int j = 0; j < LADOS; j++) {
+			double g = (j + 0.5 + (Naiara.acaso(s * 7 + j, 176) - 0.5) * 0.5) * Math.TAU / LADOS, r = raio * (0.86 + 0.24 * Naiara.acaso(s * 7 + j, 177));
+			double r0 = r * (1 - 0.34 * i / fatias), r1 = r * (1 - 0.34 * (i + 1) / fatias);
+			double x0 = Math.cos(g) * r0, z0 = Math.sin(g) * r0 * 0.62, x1 = Math.cos(g) * r1, z1 = Math.sin(g) * r1 * 0.62;
+			b[j] = o.add(l.scale(x0)).add(f.scale(z0)).add(0, plano(s, i, fatias, alto, raio, x0, z0), 0);
+			a[j] = o.add(l.scale(x1)).add(f.scale(z1)).add(0, plano(s, i + 1, fatias, alto, raio, x1, z1), 0);
+			cb = cb.add(b[j].subtract(o).scale(1.0 / LADOS));
+			ca = ca.add(a[j].subtract(o).scale(1.0 / LADOS));
 		}
-		telhado(p, b, lx, fx, 6.2, 6, 4.1, 1.6, pedra, claro, esc);
-		caixa(p, b, lx, fx, 0, 7.4, 0, 2.7, 1.5, 1.8, pedra, esc);
-		telhado(p, b, lx, fx, 8.9, 4.3, 3, 1.5, pedra, claro, esc);
-		caixa(p, b, lx, fx, 0, 10, 0, 1.7, 1.1, 1.2, claro, esc);
-		telhado(p, b, lx, fx, 11, 2.9, 2.1, 1.5, pedra, claro, esc);
-		for (int k = -7; k <= 7; k++) {
-			Vec3 o = em(b, lx, fx, k * 0.76, 6.95 * esc, 4);
-			p.barra(o, o.add(0, -1.1 - 0.4 * Math.abs(k % 2), 0), 0.2, 0.01, osso, 1, 1);
+		Vec3 miolo = ca.lerp(cb, 0.5);
+		float quente = corta * (0.62f + 0.38f * some(t, CORTES + 3, CORTES + 30));
+		for (int j = 0; j < LADOS; j++) {
+			int m = (j + 1) % LADOS;
+			Vec3 n = b[m].subtract(b[j]).cross(a[j].subtract(b[j]));
+			if (n.lengthSqr() < 1.0e-9) continue;
+			n = n.normalize();
+			if (n.dot(b[j].subtract(miolo)) < 0) n = n.scale(-1);
+			if (n.dot(p.cam.subtract(b[j])) <= 0) continue;
+			// Claro só na quina voltada para o corte do céu; o resto é quase preto, com o pé avermelhado pelo chão aceso
+			float luz = (float) Math.clamp(0.5 * Math.abs(n.dot(l)) + 0.35 * Math.max(0, -n.dot(f)), 0, 1), tom = 0.5f + 0.5f * (float) Naiara.acaso(s * 7 + j, 178);
+			int alta = Pincel.cor(Pincel.misturar(0x0E090E, 0x5A2029, luz * 0.8f * tom + 0.08f), 1), baixa = Pincel.cor(Pincel.misturar(0x0E090E, i == 0 ? 0x4A0A12 : 0x33141C, luz * 0.6f + (i == 0 ? 0.3f : 0.08f)), 1);
+			p.quad(b[j], baixa, b[m], baixa, a[m], alta, a[j], alta);
+			p.barra(b[j], a[j], 0.02 + raio * 0.008, 0.02 + raio * 0.006, 0x6A2A34, 1, 1);
+			// Antes do corte, a linha; depois, a borda acesa das duas faces
+			if (i > 0) p.barra(b[j], b[m], 0.02 + 0.012 * raio * (acesa + corta), 0.02 + 0.012 * raio * (acesa + corta), Cortes.brasa(0.1 + 0.5 * acesa + 0.4 * quente), 1, 1);
+			if (i < fatias - 1 && corta > 0.02f) p.barra(a[j], a[m], 0.02 + 0.014 * raio * corta, 0.02 + 0.014 * raio * corta, Cortes.brasa(0.3 + 0.6 * quente), 1, 1);
 		}
-		// Monte de crânios
-		Random g = new Random(8);
-		for (int i = 0; i < 34; i++) {
-			double a = Math.PI * (0.06 + 0.88 * i / 33.0);
-			double d = 5.3 + g.nextDouble() * 1.5;
-			cranio(p, b, lx, fx, Math.cos(a) * d * 1.1, g.nextDouble() * 0.35, Math.sin(a) * d * 0.95, 0.34 + g.nextDouble() * 0.2, osso, esc);
+		// Tampas: só aparecem quando a fatia se solta
+		for (int e = 0; e < 2; e++) {
+			Vec3[] q = e == 0 ? b : a;
+			Vec3 o1 = e == 0 ? cb : ca, n = q[2].subtract(q[0]).cross(q[4].subtract(q[0])).normalize();
+			if (n.dot(o1.subtract(miolo)) < 0) n = n.scale(-1);
+			if (n.dot(p.cam.subtract(o1)) <= 0 || e == 0 && i == 0) continue;
+			boolean topo = e == 1 && i == fatias - 1;
+			int fora = Pincel.cor(topo ? 0x3A161E : Cortes.brasa(0.18 + 0.4 * quente), 1), dentro = Pincel.cor(topo ? 0x1A0C12 : Cortes.brasa(0.05 + 0.25 * quente), 1);
+			for (int j = 0; j < LADOS; j++) p.quad(o1, dentro, q[j], fora, q[(j + 1) % LADOS], fora, o1, dentro);
 		}
 	}
 
-	private static Vec3 em(Vec3 b, Vec3 l, Vec3 f, double x, double y, double z) {
-		return b.add(l.x * x + f.x * z, y, l.z * x + f.z * z);
-	}
-
-	private static void cranio(Pincel p, Vec3 b, Vec3 l, Vec3 f, double x, double y, double z, double s, int cor, double esc) {
-		caixa(p, b, l, f, x, y + s * 0.5, z, s, s * 1.5, s, cor, esc);
-		caixa(p, b, l, f, x, y, z + s * 0.2, s * 0.65, s * 0.6, s * 0.7, Pincel.misturar(cor, 0, 0.25f), esc);
-		for (int k = -1; k <= 1; k += 2) {
-			Vec3 o = em(b, l, f, x + k * s * 0.45, (y + s * 1.15) * esc, z + s * 1.04);
-			p.quad(o.add(l.scale(-s * 0.24)), 0xFF080203, o.add(l.scale(s * 0.24)), 0xFF080203, o.add(l.scale(s * 0.2)).add(0, s * 0.6, 0), 0xFF080203, o.add(l.scale(-s * 0.2)).add(0, s * 0.6, 0), 0xFF080203);
-		}
-	}
-
-	private static void caixa(Pincel p, Vec3 b, Vec3 l, Vec3 f, double x, double y, double z, double mx, double alto, double mz, int cor, double esc) {
-		Vec3[] v = new Vec3[8];
-		for (int i = 0; i < 8; i++) v[i] = em(b, l, f, x + ((i & 1) == 0 ? -mx : mx), (y + ((i & 2) == 0 ? 0 : alto)) * esc, z + ((i & 4) == 0 ? -mz : mz));
-		int fr = Pincel.cor(cor, 1), pe = Pincel.cor(Pincel.misturar(cor, 0, 0.45f), 1), la = Pincel.cor(Pincel.misturar(cor, 0, 0.35f), 1), to = Pincel.cor(Pincel.misturar(cor, 0xFF5040, 0.10f), 1);
-		p.quad(v[0], la, v[1], la, v[3], la, v[2], la);
-		p.quad(v[0], pe, v[4], pe, v[6], la, v[2], la);
-		p.quad(v[1], pe, v[5], pe, v[7], la, v[3], la);
-		p.quad(v[2], to, v[3], to, v[7], to, v[6], to);
-		p.quad(v[4], pe, v[5], pe, v[7], fr, v[6], fr);
-	}
-
-	private static void telhado(Pincel p, Vec3 b, Vec3 l, Vec3 f, double y, double mx, double mz, double alto, int cor, int claro, double esc) {
-		int n = 10;
-		for (int s = -1; s <= 1; s += 2) {
-			for (int i = 0; i < n; i++) {
-				double u0 = -1 + 2.0 * i / n, u1 = -1 + 2.0 * (i + 1) / n;
-				double h0 = 0.9 * u0 * u0 * u0 * u0, h1 = 0.9 * u1 * u1 * u1 * u1;
-				Vec3 a0 = em(b, l, f, u0 * mx, (y + h0) * esc, s * mz), a1 = em(b, l, f, u1 * mx, (y + h1) * esc, s * mz);
-				Vec3 t0 = em(b, l, f, u0 * mx * 0.7, (y + alto + h0 * 0.5) * esc, 0), t1 = em(b, l, f, u1 * mx * 0.7, (y + alto + h1 * 0.5) * esc, 0);
-				int k0 = Pincel.cor(i % 2 == 0 ? cor : claro, 1), k1 = Pincel.cor(Pincel.misturar(cor, 0x6A0C14, 0.4f), 1);
-				p.quad(a0, k0, a1, k0, t1, k1, t0, k1);
-				int borda = Pincel.cor(0x5A0A10, 1);
-				p.quad(a0, borda, a1, borda, a1.add(0, -0.22, 0), k0, a0.add(0, -0.22, 0), k0);
-			}
+	/** Pedras soltas que pulam do chão enquanto as grandes sobem, e de novo quando elas são cortadas. */
+	private void poeira(Pincel p, float t) {
+		for (int i = 0; i < PEDRAS.length; i++) {
+			float sai = i == 0 ? SOBE + 24 : SOBE + (i - 1) * 9;
+			for (int k = 0; k < 2; k++) Cortes.lascas(p, lugar(i), PEDRAS[i][2] * 1.5, i == 0 ? 16 : 7, t - sai - k * 17, 34, i * 11 + k * 5, 1.6 + PEDRAS[i][2] * 0.5, Cortes.Camada.MIOLO);
+			Cortes.lascas(p, lugar(i).add(0, PEDRAS[i][3] * 0.35, 0), PEDRAS[i][2] * 1.9, i == 0 ? 18 : 6, t - CORTES - 2, 60, i * 13, 1.4 + PEDRAS[i][2] * 0.5, Cortes.Camada.MIOLO);
 		}
 	}
 
@@ -471,66 +515,39 @@ final class Dominio extends Efeito {
 	private void luzSantuario(Pincel p, float t, float pt, float v) {
 		Entity e = quem();
 		if (e != null) Cortes.aura(p, e.getPosition(pt), t, 1 + 0.7 * fase(t, SINO, DE_PE), fase(t, 4, 24) * some(t, CORTES + 6, CORTES + 30) * v, false);
-		// O sino: três ondas que correm pelo chão e pelo ar
-		if (t > SINO && t < SINO + 50) {
-			for (int k = 0; k < 3; k++) {
-				float s = t - SINO - k * 6;
-				if (s < 0) continue;
-				double r = Pincel.suave(s / 40) * raio;
-				anelChao(p, r, 0.7, k == 0 ? 0xFFD0C0 : 0xFF3028, some(s, 4, 36) * v);
-				Vec3[] cam = Pincel.base(c.add(0, 1.4, 0).subtract(p.cam).normalize());
-				p.anel(c.add(0, 1.4, 0), cam[0], cam[1], r * 0.4, r * 0.4 + 0.12, 0xFFB0A0, some(s, 0, 22) * 0.8f * v, 0, 0, Math.TAU);
-			}
+		// O sino: duas ondas desiguais que correm pelo chão
+		if (t > SINO && t < SINO + 46) for (int k = 0; k < 2; k++) {
+			float s = t - SINO - k * 8;
+			if (s < 0) continue;
+			double r = Pincel.suave(s / 34) * raio;
+			p.onda(c.add(0, 0.09 + k * 0.02, 0), X, Z, r, r + 0.8, k == 0 ? 0xFF6A60 : 0xC00A18, some(s, 4, 32) * v * 0.8f, 0);
 		}
+		float perto = (float) Math.clamp((44 - p.cam.distanceTo(c)) / 10, 0, 1);
 		if (t > SINO) {
-			for (int k = 0; k < 4; k++) {
-				double q = (t * 0.014 + k / 4.0) % 1;
-				anelChao(p, raio * q, 0.35, 0xC00A14, 0.45f * (float) (1 - q) * fase(t, SINO + 20, SOBE) * v);
+			ceuAberto(p, t, v * perto, Cortes.Camada.LUZ);
+			// Cinza acesa que sobe devagar
+			for (int i = 0; i < 46; i++) {
+				double a = i * 2.39996, d = raio * Math.sqrt((i + 0.5) / 46), h = (t * 0.009 + i * 0.137) % 1;
+				Vec3 q = c.add(Math.cos(a + h) * d, h * 11, Math.sin(a + h) * d);
+				p.fita(q, q.add(0.04, 0.22, 0.02), 0.008, 0.035, 0xFF3A28, 0, (float) Math.sin(h * Math.PI) * 0.8f * v);
 			}
-			// Brasas flutuando
-			for (int i = 0; i < 40; i++) {
-				double a = i * 2.39996, d = raio * Math.sqrt((i + 0.5) / 40), h = (t * 0.012 + i * 0.137) % 1;
-				p.brilho(c.add(Math.cos(a + h) * d, h * 9, Math.sin(a + h) * d), 0.09, 0xFF4A20, (float) Math.sin(h * Math.PI) * 0.8f * v);
-			}
-		}
-		if (t > SOBE) {
-			float q = fase(t, SOBE, DE_PE) * v;
-			Vec3 boca = c.subtract(f.scale(17.2)).add(0, 6 - 17 * (1 - q), 0);
-			p.brilho(boca, 5.2, 0xC00C14, 0.5f * q * (0.8f + 0.2f * (float) Math.sin(t * 0.2)));
-			p.brilho(boca, 2.2, 0xFF6040, 0.35f * q);
-			// Fendas de luz no chão de onde o templo sai
-			fogueira(p, t, v, false);
-		}
-		if (t > SOBE) {
-			float ceu = fase(t, SOBE, DE_PE) * v * (float) Math.clamp((44 - p.cam.distanceTo(c)) / 10, 0, 1);
-			Astros.estrelas(p, c, 46, t, ceu * 0.8f, 70, 0xFF8A70, 0xFFD0A0);
-			Astros.cadentes(p, c, 45, t, ceu, 6, 0xFF7040);
 		}
 		if (t > CORTES) {
 			float s = t - CORTES;
-			for (int k = 0; k < 3; k++) {
-				double r = Pincel.suave((s - k * 3) / 26) * raio * 1.9;
-				if (s > k * 3) anelChao(p, r, k == 0 ? 0.35 : 0.9, k == 0 ? 0xFFE0D0 : 0xE0202A, some(s, 4, 28) * (k == 0 ? 1 : 0.6f) * v);
+			for (int k = 0; k < 2; k++) {
+				double r = Pincel.suave((s - k * 4) / 26) * raio * 1.7;
+				if (s > k * 4) p.onda(c.add(0, 0.1 + k * 0.02, 0), X, Z, r, r + 1.1, k == 0 ? 0xFF8078 : 0xC00A18, some(s, 4, 26) * (k == 0 ? 0.9f : 0.6f) * v, 0);
 			}
-			if (s < 10) p.fita(c, c.add(0, 60, 0), 3 * (1 - s / 10), 1, 0xFF6A58, 1 - s / 10, 0);
-			cortesLongos(p, t, Cortes.Camada.LUZ);
-		}
-	}
-
-	/** O templo rasga o chão ao subir: chamas escuras saem de toda a volta dele. */
-	private void fogueira(Pincel p, float t, float v, boolean cheio) {
-		float a = v * fase(t, SOBE, SOBE + 12) * some(t, DE_PE - 20, DE_PE + 20);
-		for (int i = 0; i < 34 && a > 0.02f; i++) {
-			double g = i * Math.TAU / 34;
-			Vec3 fora = l.scale(Math.cos(g)).add(f.scale(Math.sin(g)));
-			FogoCel.linguaCor(p, c.subtract(f.scale(19)).add(l.scale(Math.cos(g) * 8.6)).add(f.scale(Math.sin(g) * 6.4)), fora.scale(0.12).add(0, 1, 0).normalize(), (1.8 + 2.6 * Naiara.acaso(i, 84)) * a, 0.72, t, i + 400, a, cheio, FogoCel.RUBRO);
+			if (fim < 0) cortesLongos(p, t, Cortes.Camada.LUZ);
 		}
 	}
 
 	/** Cortes longos que atravessam a área inteira, em levas que vão ficando mais cheias. */
 	private void cortesLongos(Pincel p, float t, Cortes.Camada k) {
+		// Primeiro se vê a pedra fatiada; só depois a área inteira é cortada
+		if (t < CORTES + 16) return;
 		// Anel de corte que se abre no primeiro golpe e continua girando no alto, em volta do templo
-		float abre = Pincel.suave((t - CORTES) / 24);
+		float abre = Pincel.suave((t - CORTES - 16) / 24);
 		Cortes.anelAberto(p, c, 2 + (raio * 0.92 - 2) * abre, 1.5 + raio * 0.3 * abre, 0.12, t * 0.05, 1, 1, k);
 		Cortes.trilha(p, c.add(0, raio * 0.2 * abre + 1, 0), new Vec3(1, 0.16, 0).normalize(), new Vec3(0, -0.14, 1).normalize(), raio * 0.7 * abre, -t * 0.07, 4.2, 0.06, 0.9f, 0.9, k);
 		int cheias = 3 + (int) Math.min(2, (t - CORTES) / 45);
@@ -541,7 +558,7 @@ final class Dominio extends Efeito {
 				double a = g.nextDouble() * Math.TAU, d = (0.25 + 0.6 * g.nextDouble()) * raio;
 				Vec3 o = c.add(Math.cos(a) * d, 1.5 + g.nextDouble() * 6, Math.sin(a) * d);
 				Vec3 dir = new Vec3(g.nextGaussian(), g.nextGaussian() * 0.7, g.nextGaussian()).normalize();
-				Cortes.fio(p, o, dir, 17 + g.nextDouble() * 15, 0.055, s % 10 - i * 0.8f, 9, k);
+				Cortes.fio(p, o, dir, 17 + g.nextDouble() * 15, 0.1, s % 10 - i * 0.8f, 9, 1, k);
 			}
 		}
 		// O chão também é cortado: sulcos retos que abrem quentes e esfriam
@@ -553,10 +570,7 @@ final class Dominio extends Efeito {
 			Cortes.Sulco sulco = new Cortes.Sulco(0.075);
 			for (int j = 0; j <= 8; j++) sulco.ponto(o.add(Math.cos(vai) * comp * (j / 8.0 - 0.5), 0, Math.sin(vai) * comp * (j / 8.0 - 0.5)), j * 0.3f);
 			sulco.desenhar(p, s, 42, k);
-			if (k == Cortes.Camada.LUZ && s < 26) for (int j = 0; j < 2; j++) {
-				double r = Pincel.suave((s - j * 5) / 24) * (3.4 - j);
-				if (r > 0.05) p.anel(o, X, Z, r, r + 0.09, 0xFF1A2A, some(s - j * 5, 2, 20) * 0.75f, 0, 0, Math.TAU);
-			}
+			if (k == Cortes.Camada.MIOLO) Cortes.lascas(p, o, 1.6, 4, s, 30, i * 9, 1.6, k);
 		}
 	}
 
@@ -696,7 +710,7 @@ final class Dominio extends Efeito {
 		if (tipo == Magia.SANTUARIO) {
 			Entity e = quem();
 			if (e != null) Cortes.aura(p, e.getPosition(pt), t, 1 + 0.7 * fase(t, SINO, DE_PE), fase(t, 4, 24) * some(t, CORTES + 6, CORTES + 30) * vivo(t), true);
-			if (t > SOBE) fogueira(p, t, vivo(t), true);
+			if (t > SOBE && fim < 0) poeira(p, t);
 			if (t > CORTES && fim < 0) cortesLongos(p, t, Cortes.Camada.MIOLO);
 		}
 		if (tipo != Magia.VAZIO || t < ABRE_V || fim >= 0) return;

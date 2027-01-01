@@ -71,7 +71,7 @@ final class Visual {
 			case Rede.Efeito.DESMANTELAR -> ATIVOS.add(new Cortes.Desmantelar(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.CLIVAR -> ATIVOS.add(new Cortes.Clivar(e.de(), e.ate().x, e.extra()));
 			case Rede.Efeito.FUGA -> ATIVOS.add(new Fuga.Flecha(e.de(), e.ate(), e.extra()));
-			case Rede.Efeito.FUGA_IMPACTO -> ATIVOS.add(new Fuga.Impacto(e.de(), e.ate().x));
+			case Rede.Efeito.FUGA_IMPACTO -> ATIVOS.add(new Fuga.Impacto(e.entidade(), e.de(), e.ate().x));
 			case Rede.Efeito.SOMBRA -> ATIVOS.add(new EfeitosJujutsu.Sombra(e.de(), e.extra()));
 			case Rede.Efeito.ESPINHO -> ATIVOS.add(new EfeitosJujutsu.Espinho(e.de()));
 			case Rede.Efeito.SOCO -> {
@@ -187,7 +187,7 @@ final class Visual {
 		}
 		ATIVOS.addAll(NOVOS);
 		NOVOS.clear();
-		ATIVOS.removeIf(e -> e.acabou() || e instanceof Dominio d && d.fim >= 0 && d.idade > d.fim + Dominio.SAIDA);
+		ATIVOS.removeIf(e -> e.acabou() || e instanceof Dominio d && d.fim >= 0 && d.idade > d.fim + d.saida());
 
 		for (Player p : mc.level.players()) {
 			if (Anexos.tem(p, Anexos.ESCUDO)) ESCUDOS.computeIfAbsent(p.getId(), k -> new Escudo());

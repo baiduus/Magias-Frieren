@@ -78,6 +78,25 @@ public class TesteVisual implements FabricClientGameTest {
 		});
 	}
 
+	/** Shift fecha a cena sem cancelar o golpe, e a continuação dela não puxa a câmera de volta. */
+	private void pularCena() {
+		preparar(0, 4);
+		alvos();
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.MUNDO.ordinal())));
+		c.waitTicks(4);
+		c.getInput().pressKey(InputConstants.KEY_X);
+		c.waitTicks(12);
+		exigir(c.computeOnClient(mc -> br.magias.frieren.client.Cinematica.ativa()), "o preparo do Corte do Mundo deveria abrir a cena");
+		c.getInput().holdKey(InputConstants.KEY_LSHIFT);
+		c.waitTicks(4);
+		c.getInput().releaseKey(InputConstants.KEY_LSHIFT);
+		exigir(c.computeOnClient(mc -> !br.magias.frieren.client.Cinematica.ativa()), "Shift deveria fechar a cena");
+		c.waitTicks(46);
+		exigir(c.computeOnClient(mc -> !br.magias.frieren.client.Cinematica.ativa()), "a cena pulada não deveria voltar");
+		foto("j_corte_do_mundo_pulado");
+		c.waitTicks(80);
+	}
+
 	/** Nenhuma animação pode ficar presa no corpo depois de acabar. */
 	private void solto(String quem) {
 		exigir(c.computeOnClient(mc -> br.magias.frieren.client.Animador.parado(mc.player)), quem + ": a animação ficou presa no corpo");
@@ -1029,7 +1048,8 @@ public class TesteVisual implements FabricClientGameTest {
 		tecnica(Magia.ENXURRADA, 50, 9, 20, 36);
 		tecnica(Magia.GRADE, 40, 15, 18, 22);
 		tecnica(Magia.TEIA, 50, 13, 19, 28, 42);
-		tecnica(Magia.MUNDO, 70, 20, 45, 54, 58, 64, 80, 96);
+		tecnica(Magia.MUNDO, 90, 20, 32, 45, 51, 55, 58, 64, 80, 96, 112);
+		pularCena();
 		filmar(Magia.ENXURRADA, 50, 5, 40, 8, 13, 18, 30);
 		filmar(Magia.GRADE, 70, 8, 40, 6, 11, 14, 18, 23);
 		filmar(Magia.TEIA, 40, 8, 50, 6, 12, 18, 28);
@@ -1037,7 +1057,7 @@ public class TesteVisual implements FabricClientGameTest {
 		fuga();
 		filmar(Magia.DESMANTELAR, 50, 4, 30, 2, 4, 7);
 		filmar(Magia.CLIVAR, 70, 4, 30, 3, 6, 10);
-		tecnica(Magia.SANTUARIO, 60, 14, 50, 60, 75, 105, 120, 150, 180, 205, 218, 232, 238, 243, 256, 300, 400, 440, 450);
+		tecnica(Magia.SANTUARIO, 60, 14, 50, 60, 75, 105, 120, 150, 180, 205, 218, 232, 240, 246, 252, 262, 276, 300, 400, 440, 450);
 
 		terrenoAberto();
 		botaoDireito();
