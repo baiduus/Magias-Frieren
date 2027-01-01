@@ -529,6 +529,10 @@ final class Dominio extends Efeito {
 
 	/** Cortes longos que atravessam a área inteira, em levas que vão ficando mais cheias. */
 	private void cortesLongos(Pincel p, float t, Cortes.Camada k) {
+		// Anel de corte que se abre no primeiro golpe e continua girando no alto, em volta do templo
+		float abre = Pincel.suave((t - CORTES) / 24);
+		Cortes.anelAberto(p, c, 2 + (raio * 0.92 - 2) * abre, 1.5 + raio * 0.3 * abre, 0.12, t * 0.05, 1, 1, k);
+		Cortes.trilha(p, c.add(0, raio * 0.2 * abre + 1, 0), new Vec3(1, 0.16, 0).normalize(), new Vec3(0, -0.14, 1).normalize(), raio * 0.7 * abre, -t * 0.07, 4.2, 0.06, 0.9f, 0.9, k);
 		int cheias = 3 + (int) Math.min(2, (t - CORTES) / 45);
 		for (int onda = 0; onda < 2; onda++) {
 			float s = t + onda * 5;
@@ -551,7 +555,7 @@ final class Dominio extends Efeito {
 			sulco.desenhar(p, s, 42, k);
 			if (k == Cortes.Camada.LUZ && s < 26) for (int j = 0; j < 2; j++) {
 				double r = Pincel.suave((s - j * 5) / 24) * (3.4 - j);
-				if (r > 0.05) p.anel(o, X, Z, r, r + 0.09, 0xE0303A, some(s - j * 5, 2, 20) * 0.75f, 0, 0, Math.TAU);
+				if (r > 0.05) p.anel(o, X, Z, r, r + 0.09, 0xFF1A2A, some(s - j * 5, 2, 20) * 0.75f, 0, 0, Math.TAU);
 			}
 		}
 	}

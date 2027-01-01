@@ -115,6 +115,6 @@ Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
 - Naiara: servidor em `Mares`, efeitos em `Naiara` e `Plenilunio`. Os tempos do domínio estão repetidos nos dois lados; mude juntos.
 - Efeitos adaptados de projetos abertos (`CREDITOS.md`): `Vidro` (cacos), `Choque` (faíscas e ondas), `Agua` (ondas que reagem, esfera, coluna, bolha) e `Astros` (sol, luas, planeta, galáxia e estrelas).
 - Pausa no acerto: `Animador.prender` segura a pose por 2 a 6 ticks de quem bateu.
-- Nenhum efeito solta partículas ou pedaços de bloco: tudo é desenhado com `Pincel`.
+- Nenhum efeito solta partículas ou pedaços de bloco do jogo: tudo é desenhado com `Pincel`.
 - Animações (`tools/animacoes.py`): `trajetos` liga as poses numa curva contínua (só golpe é salto seco), `na_curva` abre um arco para as mãos e `vida` mantém o corpo respirando. No jogo, `Animador.Peso` mistura os giros pelo caminho mais curto (quatérnios); nunca some ângulos crus.
-- Santuário (0.13.0): todo corte passa por `Cortes.rasgo` (nasce branco, corre de ponta a ponta, abre preto, esfria e fecha). `Sulco` risca o chão, `varrer` levanta a poeira e `aura` faz as chamas do corpo. Proibido: quadrado, bola de fumaça, curva, tremor e vidro nos cortes; Corte do Mundo é um corte só.
+- Santuário (0.15.0): todo corte passa por `Cortes.rasgo` (reto, halo vermelho, corpo vivo e miolo quase branco, pintado e não somado para não virar laranja sobre a grama). `Sulco` é a fenda brilhante, `estouro` as agulhas do impacto, `centelhas` as faíscas, `lascas` as pedras pontudas dos golpes fortes, `trilha` e `anelAberto` os anéis da Teia e do domínio. Proibido: quadrado, bola de fumaça, tremor e vidro; Corte do Mundo é um corte só.

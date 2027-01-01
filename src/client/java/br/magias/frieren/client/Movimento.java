@@ -13,7 +13,7 @@ final class Movimento {
 	}
 
 	private static int cor(int estilo) {
-		return estilo == 2 ? 0xE01830 : estilo == 3 ? 0x5A78D8 : estilo == 5 ? 0x4F9BFF : estilo == 6 ? 0xB8C8FF : 0x8FD0FF;
+		return estilo == 2 ? 0xFF1426 : estilo == 3 ? 0x5A78D8 : estilo == 5 ? 0x4F9BFF : estilo == 6 ? 0xB8C8FF : 0x8FD0FF;
 	}
 
 	/** Um passo da corrida. */
@@ -130,8 +130,8 @@ final class Movimento {
 					p.barra(m.subtract(z), m, 0, 0.05, PRETO, a, a);
 					p.barra(m, m.add(z), 0.05, 0, PRETO, a, a);
 				} else {
-					p.fita(m.subtract(z), m, 0.01, 0.2, 0xE01830, a, a);
-					p.fita(m, m.add(z), 0.2, 0.01, 0xE01830, a, a);
+					p.fita(m.subtract(z), m, 0.01, 0.2, 0xFF1426, a, a);
+					p.fita(m, m.add(z), 0.2, 0.01, 0xFF1426, a, a);
 				}
 			}
 		}
