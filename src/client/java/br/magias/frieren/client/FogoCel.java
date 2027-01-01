@@ -137,6 +137,8 @@ final class FogoCel {
 	}
 
 	static void linguaCor(Pincel p, Vec3 base, Vec3 dir, double comp, double larg, float t, int s, float a, boolean cheio, int[] tinta) {
+		// Perto do rosto ela se apaga: um golpe colado na câmera não pode tampar a tela
+		if (tinta != FOGO) a *= (float) Math.clamp((p.cam.distanceTo(base.add(dir.scale(comp * 0.5))) - 0.5 - comp * 0.5) / 1.8, 0, 1);
 		if (a <= 0.02f || comp <= 0.02) return;
 		int n = 7;
 		float q = quadro(t);
