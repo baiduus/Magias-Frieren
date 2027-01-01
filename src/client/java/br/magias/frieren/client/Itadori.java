@@ -236,23 +236,40 @@ final class Itadori {
 			Tremor.bater(c, 0.9, 16);
 		}
 
+		/** Ponto da malha de placas em que o chão quebra: voltas tortas em torno do calcanhar. */
+		private Vec3 quina(int i, int j) {
+			int k = (i + 13) % 13;
+			double g = (k + j % 2 * 0.5 + (acaso(k * 5 + j + semente % 50, 61) - 0.5) * 0.55) * Math.TAU / 13, r = raio * (0.12 + 0.24 * j) * (0.88 + 0.24 * acaso(k * 7 + j + semente % 50, 62));
+			return c.add(Math.cos(g) * r, 0, Math.sin(g) * r);
+		}
+
+		private void trinca(Pincel p, Vec3 q, Vec3 z, double larg, int cor, float a, boolean escura) {
+			Vec3 l = z.subtract(q).cross(CIMA);
+			if (l.lengthSqr() < 1.0e-8) return;
+			l = l.normalize().scale(larg);
+			int d = Pincel.cor(cor, a), f = escura ? d : Pincel.cor(cor, 0);
+			p.quad(q, d, z, d, z.add(l), f, q.add(l), f);
+			p.quad(q, d, z, d, z.subtract(l), f, q.subtract(l), f);
+		}
+
+		/** O chão parte em placas: trincas finas e retas, com luz azul dentro. Nunca raízes grossas saindo do centro. */
 		private void fendas(Pincel p, float t, boolean escura) {
-			Random r = new Random(semente * 31L + 7);
-			float a = some(t, 22, vida);
-			for (int i = 0; i < 11; i++) {
-				double g = i * Math.TAU / 11 + r.nextDouble() * 0.4, vai = g;
-				Vec3 q = c;
-				double comp = raio * (0.7 + r.nextDouble() * 0.6) * Pincel.suave(t / 4) / 6;
-				for (int k = 0; k < 6; k++) {
-					vai += (r.nextDouble() - 0.5) * 1.1;
-					Vec3 z = q.add(Math.cos(vai) * comp, 0, Math.sin(vai) * comp), l = z.subtract(q).cross(CIMA);
-					if (l.lengthSqr() < 1.0e-8) continue;
-					l = l.normalize();
-					double w0 = (0.17 - k * 0.026) * (escura ? 1 : 2.6), w1 = (0.17 - (k + 1) * 0.026) * (escura ? 1 : 2.6);
-					int d = Pincel.cor(escura ? 0x05060C : AZUL, a * (escura ? 0.95f : 0.75f)), f = escura ? d : Pincel.cor(AZUL, 0);
-					p.quad(q, d, z, d, z.add(l.scale(w1)), f, q.add(l.scale(w0)), f);
-					p.quad(q, d, z, d, z.subtract(l.scale(w1)), f, q.subtract(l.scale(w0)), f);
-					q = z;
+			float a = some(t, 20, vida), quente = some(t, 6, 30);
+			for (int j = 0; j < 5; j++) {
+				float abre = Pincel.suave((t - j * 0.7f) / 2);
+				if (abre <= 0 || a <= 0.02f) continue;
+				for (int i = 0; i < 13; i++) {
+					Vec3 q = quina(i, j);
+					for (int e = 0; e < 2; e++) {
+						if (acaso(i * 3 + j * 17 + e, 63) < 0.3) continue;
+						Vec3 z = e == 0 ? quina(i + 1, j) : j < 4 ? quina(i, j + 1) : null;
+						if (z == null) continue;
+						z = q.lerp(z, abre);
+						if (escura) {
+							trinca(p, q, z, 0.034, 0x0A1030, a * 0.9f, true);
+							trinca(p, q.add(0, 0.006, 0), z.add(0, 0.006, 0), 0.016, Pincel.misturar(0x1B3A9C, 0xDDEEFF, quente), a, true);
+						} else trinca(p, q, z, 0.3, AZUL, a * (0.15f + 0.55f * quente), false);
+					}
 				}
 			}
 		}
