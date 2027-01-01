@@ -124,19 +124,21 @@ final class Gojo {
 					double[] w = new double[n];
 					for (int k = 0; k < n; k++) {
 						double u = k / (n - 1.0);
-						v[k] = Pincel.ponto(c.add(vai.scale(u * sobra)), b[0], b[1], 0.1 + 0.4 * Math.sin(u * Math.PI * 0.9), j * Math.TAU / 6 + u * 3 + t * 0.7);
-						w[k] = 0.035 * Math.sin(Math.PI * (0.1 + 0.9 * (1 - u)));
+						v[k] = Pincel.ponto(c.add(vai.scale(u * sobra)), b[0], b[1], 0.08 + 0.3 * Math.sin(u * Math.PI * 0.9), j * Math.TAU / 6 + u * 3 + t * 0.7);
+						w[k] = 0.05 * Math.sin(Math.PI * (0.1 + 0.9 * (1 - u)));
 					}
 					FogoCel.fitaCor(p, v, w, t, j * 3, a, cheio, FogoCel.ENERGIA);
 				}
-				Aura.estouro(p, c, 0.55 + 0.5 * t / GOLPE, t, 3, FogoCel.ENERGIA, a * 0.9f, cheio);
 				if (!cheio) EfeitosJujutsu.orbe(p, c, 0.1 + 0.2 * t / GOLPE, 0x2F8CFF, 0xBFE2FF, a, t, 6, 2.6);
 				return;
 			}
 			float s = t - GOLPE, a = some(s, 4, 13);
 			Vec3[] b = Pincel.base(f);
-			Aura.estouro(p, c.add(f.scale(0.9)), 2.8 * Pincel.suave(s / 6), t, 5, FogoCel.ENERGIA, a, cheio);
-			Aura.estouro(p, c.add(f.scale(0.3)), 1.5 * Pincel.suave(s / 4), t, 1, FogoCel.ENERGIA, a, cheio);
+			for (int i = 0; i < 16; i++) {
+				double g = i * 2.39996;
+				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+				FogoCel.linguaCor(p, c.add(fora.scale(0.25 + 0.4 * acaso(i, 5))), fora.scale(0.22).add(f.scale(1.1)).add(0, 0.35, 0).normalize(), (1.5 + 1.7 * acaso(i, 4)) * Pincel.suave(s / 5), 0.2, t, i, a, cheio, FogoCel.ENERGIA);
+			}
 			if (cheio) return;
 			for (int k = 0; k < 4; k++) {
 				double r = Pincel.suave((s - k) / 9) * (2.6 - k * 0.35);

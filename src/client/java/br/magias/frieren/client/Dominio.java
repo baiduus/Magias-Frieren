@@ -204,8 +204,14 @@ final class Dominio extends Efeito {
 		Entity e = quem();
 		if (e == null || a <= 0.02f) return;
 		Vec3 pes = e.getPosition(pt);
-		Aura.corpo(p, pes, 3, 1, t, 4, Aura.tons(cor), a, false);
-		Aura.corpo(p, pes, 2.4, 0.8, t, 7, Aura.tons(claro), a * 0.7f, false);
+		for (int i = 0; i < 16; i++) {
+			double g = i * Math.TAU / 16 + t * 0.05;
+			double h = 1.5 + 0.9 * Math.sin(t * 0.4 + i * 2.1);
+			Vec3 b = pes.add(Math.cos(g) * 0.55, 0.03, Math.sin(g) * 0.55);
+			Vec3 m = pes.add(Math.cos(g + 0.5) * 0.62, h * 0.55, Math.sin(g + 0.5) * 0.62);
+			p.fita(b, m, 0.2, 0.16, cor, a * 0.55f, a * 0.45f);
+			p.fita(m, pes.add(Math.cos(g + 1) * 0.36, h + 0.5, Math.sin(g + 1) * 0.36), 0.16, 0.01, claro, a * 0.45f, 0);
+		}
 	}
 
 	// ------------------------------------------------------------------ camada escura
@@ -514,9 +520,11 @@ final class Dominio extends Efeito {
 	/** O templo rasga o chão ao subir: chamas escuras saem de toda a volta dele. */
 	private void fogueira(Pincel p, float t, float v, boolean cheio) {
 		float a = v * fase(t, SOBE, SOBE + 12) * some(t, DE_PE - 20, DE_PE + 20);
-		Vec3 o = c.subtract(f.scale(19));
-		Aura.cortina(p, o, l.scale(8.6), f.scale(6.4), 4.6 * a, 0.14, 22, t, 5, FogoCel.RUBRO, a, cheio);
-		Aura.cortina(p, o, l.scale(9.6), f.scale(7.4), 2.6 * a, 0.2, 27, t, 9, FogoCel.VINHO, a, cheio);
+		for (int i = 0; i < 34 && a > 0.02f; i++) {
+			double g = i * Math.TAU / 34;
+			Vec3 fora = l.scale(Math.cos(g)).add(f.scale(Math.sin(g)));
+			FogoCel.linguaCor(p, c.subtract(f.scale(19)).add(l.scale(Math.cos(g) * 8.6)).add(f.scale(Math.sin(g) * 6.4)), fora.scale(0.12).add(0, 1, 0).normalize(), (1.8 + 2.6 * Naiara.acaso(i, 84)) * a, 0.72, t, i + 400, a, cheio, FogoCel.RUBRO);
+		}
 	}
 
 	/** Cortes longos que atravessam a área inteira, em levas que vão ficando mais cheias. */

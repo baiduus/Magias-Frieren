@@ -23,8 +23,13 @@ final class Rubra {
 		if (a <= 0.02f || r <= 0.005) return;
 		Vec3 para = p.cam.subtract(c).normalize();
 		Vec3[] b = Pincel.base(para);
-		// Casca de energia que ferve em volta da esfera
-		Aura.estouro(p, c, r * (2.1 + 0.9 * q), t * 1.4f, 3, FogoCel.VIVO, a * 0.9f, cheio);
+		// Labaredas que saem girando, como lâminas de um redemoinho ao contrário
+		int n = 11;
+		for (int i = 0; i < n; i++) {
+			double g = i * Math.TAU / n - t * (0.32 + 0.2 * q);
+			Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g))), gira = b[0].scale(-Math.sin(g)).add(b[1].scale(Math.cos(g)));
+			FogoCel.linguaCor(p, c.add(fora.scale(r * 0.55)), fora.scale(0.6).add(gira.scale(-0.9)).normalize(), r * (0.9 + 0.6 * acaso(i, (int) (t / 3))) * (0.8 + 0.4 * q), r * 0.36, t, i, a, cheio, FogoCel.VIVO);
+		}
 		if (cheio) {
 			int m = 20;
 			double[] raio = {1.06, 0.92, 0.62, 0.3};
@@ -111,17 +116,16 @@ final class Rubra {
 			float a = some(t, viagem, viagem + 4);
 			Vec3 c = de.add(dir.scale(longe * f));
 			double cauda = Math.min(longe * f, 5 + 5 * tam);
-			// Uma cauda só, larga e macia, com um segundo fio colado nela
-			for (int j = 0; j < 2; j++) {
+			for (int j = 0; j < 5; j++) {
 				int n = 15;
 				Vec3[] v = new Vec3[n];
 				double[] w = new double[n];
 				for (int k = 0; k < n; k++) {
 					double u = k / (n - 1.0);
-					v[k] = Pincel.ponto(c.subtract(dir.scale(u * cauda)), base[0], base[1], j * 0.13 * Math.sin(Math.PI * u) * tam, u * 7 - t * 0.9);
-					w[k] = (j == 0 ? 0.42 : 0.16) * tam * Math.pow(1 - u, 0.8) + 0.004;
+					v[k] = Pincel.ponto(c.subtract(dir.scale(u * cauda)), base[0], base[1], (0.1 + 0.1 * u) * tam, j * Math.TAU / 5 + u * 4 - t * 0.9);
+					w[k] = 0.2 * tam * Math.pow(1 - u, 0.8) + 0.004;
 				}
-				Aura.rastro(p, v, w, FogoCel.VIVO, a * 0.9f, cheio, true);
+				FogoCel.fitaCor(p, v, w, t, j * 5, a, cheio, FogoCel.VIVO);
 			}
 			if (f < 1) nucleo(p, c, 0.34 * tam, t, a, 1, cheio);
 		}
@@ -174,8 +178,12 @@ final class Rubra {
 			float a = some(t, 5, 19);
 			double r = raio * 0.52 * Pincel.suave(t / 5);
 			if (a <= 0) return;
-			Aura.estouro(p, c, raio * 1.05 * Pincel.suave(t / 6), t, semente & 15, FogoCel.VIVO, a, cheio);
-			Aura.estouro(p, c, r * 1.15, t, 2, FogoCel.VIVO, a, cheio);
+			for (int i = 0; i < 24; i++) {
+				double el = Math.asin(1 - 2 * (i + 0.5) / 24), g = i * 2.39996 - t * 0.05;
+				Vec3 d = new Vec3(Math.cos(g) * Math.cos(el), Math.sin(el), Math.sin(g) * Math.cos(el));
+				Vec3 gira = d.cross(CIMA);
+				FogoCel.linguaCor(p, c.add(d.scale(r * 0.75)), d.scale(0.45).add(gira.scale(0.2)).add(0, 1, 0).normalize(), raio * (0.5 + 0.6 * acaso(i, 4)) * Pincel.suave(t / 6), raio * 0.11, t, i, a, cheio, FogoCel.VIVO);
+			}
 		}
 
 		private void raios(Pincel p, float t, boolean escuro) {
@@ -185,7 +193,7 @@ final class Rubra {
 				Vec3 d = new Vec3(r.nextGaussian(), r.nextGaussian() * 0.7, r.nextGaussian()).normalize();
 				Vec3 q = c.add(d.scale(raio * 0.5)), z = q.add(new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).scale(raio * 0.22));
 				long s = r.nextLong();
-				EfeitosJujutsu.faisca(p, q, z, new Random(s), raio * (escuro ? 0.005 : 0.012), escuro ? 0x1A0004 : 0xFF3A2A, a, escuro);
+				EfeitosJujutsu.faisca(p, q, z, new Random(s), raio * (escuro ? 0.008 : 0.017), escuro ? 0x1A0004 : 0xFF3A2A, a, escuro);
 			}
 		}
 

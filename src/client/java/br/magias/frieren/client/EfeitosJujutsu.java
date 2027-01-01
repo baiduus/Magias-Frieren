@@ -122,7 +122,6 @@ final class EfeitosJujutsu {
 			if (e != null && m.estilo == Magia.SANTUARIO_ESTILO) Cortes.aura(p, e.getPosition(pt), t, m == Magia.MUNDO ? 0.9 + 0.7 * Math.min(1, t / m.preparo) : 1, some(t, m.preparo, vida) * Pincel.suave(t / 5), true);
 			if (e != null && m == Magia.MUNDO) Cortes.anuncio(p, e.getPosition(pt), e.getViewVector(pt), t, m.preparo, Cortes.Camada.MIOLO);
 			if (e != null && m == Magia.VERMELHO) vermelho(p, e, t, pt, true);
-			if (e != null && m != Magia.ROXO && m != Magia.VERMELHO && m.estilo != Magia.SANTUARIO_ESTILO) Aura.corpo(p, e.getPosition(pt), primeiraPessoa(e) ? 1.2 : 2.5, 0.85, t, 4, Aura.tons(m.cor), some(t, m.preparo, vida) * Pincel.suave(t / 5) * (primeiraPessoa(e) ? 0.35f : 0.85f), true);
 		}
 
 		@Override
@@ -187,7 +186,13 @@ final class EfeitosJujutsu {
 						return;
 					}
 					// Aura de energia subindo pelo corpo
-					Aura.corpo(p, pes, fp ? 1.2 : 2.5, 0.85, t, 4, Aura.tons(m.cor), a * (fp ? 0.4f : 1), false);
+					for (int i = 0; i < 9; i++) {
+						double g = i * Math.TAU / 9 + t * 0.1;
+						double pulso = 0.5 + 0.5 * Math.sin(t * 0.7 + i * 2.1);
+						Vec3 base = pes.add(Math.cos(g) * 0.45, 0.1, Math.sin(g) * 0.45);
+						Vec3 topo = base.add(Math.cos(g + 0.6) * 0.18, 1.3 + pulso * 0.9, Math.sin(g + 0.6) * 0.18);
+						p.fita(base, topo, 0.2, 0.01, m.cor, a * 0.55f, 0);
+					}
 				}
 			}
 		}
@@ -817,7 +822,12 @@ final class EfeitosJujutsu {
 			if (forca < 2) return;
 			float a = some(t, 5, vida);
 			Itadori.estrela(p, c, 1.1 * Pincel.suave(t / 3), 9, t, some(t, 1, 6), 0xF0F8FF, 6);
-			Aura.estouro(p, c.add(dir.scale(0.3)), 1.7 * Pincel.suave(t / 5), t, 3, FogoCel.ENERGIA, a, true);
+			Vec3[] b = Pincel.base(dir);
+			for (int i = 0; i < 9; i++) {
+				double g = i * Math.TAU / 9;
+				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+				FogoCel.linguaCor(p, c.add(fora.scale(0.3)), fora.scale(0.3).add(dir.scale(0.7)).add(0, 0.8, 0).normalize(), (0.9 + 0.5 * (i % 3)) * Pincel.suave(t / 4), 0.17, t, i, a, true, FogoCel.ENERGIA);
+			}
 		}
 	}
 
@@ -842,10 +852,10 @@ final class EfeitosJujutsu {
 			float a = some(t, 8, vida);
 			for (int i = 0; i < 9; i++) {
 				Vec3 d = aleatorio(r).add(dir.scale(0.5)).normalize();
-				// Cada raio nasce num ponto diferente da casca e corre pela volta dela: nunca patas saindo do centro
+				// Cada raio nasce num ponto diferente em volta do golpe: nunca patas saindo do centro
 				Vec3 de = c.add(d.scale(0.9 + r.nextDouble() * 1.2)), fim = de.add(d.scale(0.5 + r.nextDouble())).add(aleatorio(r).scale(1.5));
 				long s = r.nextLong();
-				faisca(p, de, fim, new Random(s), escura ? 0.03 : 0.065, escura ? 0x050003 : 0xFF1020, escura ? a : a * 0.95f, escura);
+				faisca(p, de, fim, new Random(s), escura ? 0.045 : 0.09, escura ? 0x050003 : 0xFF1020, escura ? a : a * 0.95f, escura);
 			}
 		}
 
@@ -882,8 +892,13 @@ final class EfeitosJujutsu {
 		/** Chamas pretas de borda vermelha, jogadas na direção do soco. */
 		private void chamas(Pincel p, float t, boolean cheio) {
 			float a = some(t, 6, 17);
-			Aura.estouro(p, c.add(dir.scale(0.3)), 3.1 * Pincel.suave(t / 5), t, 7, FogoCel.NEGRO, a, cheio);
-			Aura.estouro(p, c, 1.7 * Pincel.suave(t / 3), t, 2, FogoCel.VIVO, a * 0.9f, cheio);
+			Vec3[] b = Pincel.base(dir);
+			for (int i = 0; i < 15 && a > 0; i++) {
+				double g = i * 2.39996;
+				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
+				// Todas lambem para a frente e para cima, como fogo no vento; nunca para todos os lados
+				FogoCel.linguaCor(p, c.add(fora.scale(0.35 + 0.45 * ((i * 5) % 4) / 4.0)), fora.scale(0.3).add(dir.scale(0.55)).add(0, 1, 0).normalize(), (1.6 + 1.9 * ((i * 3) % 4) / 4.0) * Pincel.suave(t / 5), 0.25, t, i, a, cheio, FogoCel.NEGRO);
+			}
 		}
 	}
 
@@ -907,15 +922,14 @@ final class EfeitosJujutsu {
 			if (e == null) return;
 			Vec3 pes = e.getPosition(pt);
 			float a = some(t, 18, vida);
-			Aura.corpo(p, pes, 3.3 * Pincel.suave(t / 6), 1.05, t, 4, Aura.tons(cor), a, false);
+			for (int i = 0; i < 16; i++) {
+				double g = i * Math.TAU / 16 + t * 0.05;
+				double h = (1.6 + 1.7 * Math.abs(Math.sin(i * 1.9 + t * 0.4))) * Pincel.suave(t / 5);
+				Vec3 b = pes.add(Math.cos(g) * 0.6, 0, Math.sin(g) * 0.6);
+				p.fita(b, b.add(Math.cos(g) * 0.35, h, Math.sin(g) * 0.35), 0.28, 0.01, i % 3 == 0 ? BRANCO : cor, a * 0.6f, 0);
+			}
 			double r = Pincel.suave(t / 16) * 5;
 			p.anel(pes.add(0, 0.08, 0), X, Z, r, r + 0.7, cor, some(t, 4, 18), 0, 0, Math.TAU);
-		}
-
-		@Override
-		void sombraDepois(Pincel p, float t, float pt) {
-			Entity e = entidade(dono);
-			if (e != null) Aura.corpo(p, e.getPosition(pt), 3.3 * Pincel.suave(t / 6), 1.05, t, 4, Aura.tons(cor), some(t, 18, vida) * (primeiraPessoa(e) ? 0.35f : 0.9f), true);
 		}
 	}
 }

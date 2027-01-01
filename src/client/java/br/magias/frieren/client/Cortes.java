@@ -84,7 +84,7 @@ final class Cortes {
 		}
 	}
 
-	/** A energia que sobra no ponto cortado: uma aura curta que incha e some, com poucos riscos finos. */
+	/** Agulhas finas que saem do ponto cortado para todos os lados, crescem num estalo e somem. */
 	static void estouro(Pincel p, Vec3 c, Vec3 eixo, double raio, int quantas, float s, float dura, int semente, Camada k) {
 		if (s < 0 || s > dura || k == Camada.NEVOA) return;
 		float a = 1 - Pincel.suave((s - dura * 0.25f) / (dura * 0.75f)), q = Math.clamp(1 - s / dura, 0f, 1f);
@@ -92,16 +92,16 @@ final class Cortes {
 			p.brilho(c, raio * 0.5, CARMIM, a * 0.4f);
 			return;
 		}
-		Aura.estouro(p, c, raio * 0.85 * Pincel.suave((s + 1) / 5), s, semente, MALDICAO, a * 0.9f, true);
-		quantas = quantas / 5;
+		p.brilho(c, raio * 0.34, CARMIM, a * 0.4f);
+		quantas = quantas / 2;
 		for (int i = 0; i < quantas; i++) {
 			double y = 1 - 2 * (i + 0.5) / quantas, h = Math.sqrt(1 - y * y), g = i * 2.39996 + semente;
 			Vec3 d = new Vec3(Math.cos(g) * h, y, Math.sin(g) * h).add(eixo.scale(0.25)).normalize();
 			double comp = raio * (0.35 + 0.85 * acaso(i + semente % 50, 81)) * Pincel.suave((s + 0.6f) / 2.2f);
 			Vec3 x = c.add(d.scale(comp * (0.06 + 0.5 * Pincel.suave(s / dura)))), z = c.add(d.scale(comp));
-			agulha(p, x, z, 0.006 * raio + 0.012, NANQUIM, a, false);
-			agulha(p, x, z, 0.003 * raio + 0.006, CARMIM, a, false);
-			if (i % 2 == 0) agulha(p, x, z, 0.001 * raio + 0.002, Pincel.misturar(CARMIM, ACO, q), a, false);
+			agulha(p, x, z, 0.009 * raio + 0.012, NANQUIM, a, false);
+			agulha(p, x, z, 0.0045 * raio + 0.006, CARMIM, a, false);
+			if (i % 2 == 0) agulha(p, x, z, 0.0018 * raio + 0.002, Pincel.misturar(CARMIM, ACO, q), a, false);
 		}
 		p.brilho(c, Math.min(0.24, raio * 0.11), ACO, a);
 	}
@@ -813,12 +813,14 @@ final class Cortes {
 		rasgo(p, c.subtract(CIMA.scale(2.6 * q)), c.add(CIMA.scale(2.6 * q)), 0.012 + 0.014 * q, 0.6, t / preparo, Pincel.suave(t / 8) * Efeito.some(t, preparo - 1, preparo + 1), k);
 	}
 
-	private static final int[] MALDICAO = Aura.MALDITA;
-
-	/** Energia do Santuário no corpo: uma aura vermelha de contorno escuro, que deixa o corpo à mostra. */
+	/** Energia do Santuário no corpo: chamas baixas, escuras e carmim, que sobem dos pés e deixam o corpo à mostra. */
 	static void aura(Pincel p, Vec3 pes, float t, double alto, float a, boolean cheio) {
 		if (a <= 0.02f) return;
-		Aura.corpo(p, pes, 2.35 * alto, 0.9 + 0.1 * alto, t, 2, MALDICAO, a * 0.95f, cheio);
+		for (int i = 0; i < 13; i++) {
+			double g = i * Math.TAU / 13 + t * 0.03, r = 0.5 + 0.12 * acaso(i, 41);
+			Vec3 d = new Vec3(Math.cos(g), 0, Math.sin(g));
+			FogoCel.linguaCor(p, pes.add(d.scale(r)).add(0, 0.02, 0), d.scale(0.1).add(0, 1, 0).normalize(), alto * (0.4 + 0.65 * acaso(i, 42)) * a, 0.15 + 0.06 * acaso(i, 43), t, i + 200, a, cheio, FogoCel.VINHO);
+		}
 		// Agulhas finas que sobem e somem
 		if (cheio) for (int i = 0; i < 9; i++) {
 			double f = (t * 0.045 + acaso(i, 44)) % 1, g = i * 2.39996 + Math.floor(t * 0.045 + acaso(i, 44)), r = 0.55 + 0.4 * acaso(i, 45);
