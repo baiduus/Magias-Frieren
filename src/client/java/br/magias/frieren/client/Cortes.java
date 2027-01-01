@@ -10,7 +10,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Os cortes do Santuário: linhas de energia retas, finas e afiadas, vermelho intenso com o miolo quase branco. O corte corre de uma ponta
+ * Os cortes do Santuário: linhas de energia retas, finas e afiadas, miolo quase branco, corpo vermelho e borda preta. O corte corre de uma ponta
  * à outra, acende, esfria para vinho e fecha. O que ele atravessa responde: o chão abre uma fenda brilhante, o ponto do golpe solta
  * agulhas e faíscas, e os golpes fortes arrancam lascas de pedra.
  */
@@ -59,7 +59,7 @@ final class Cortes {
 	}
 
 	/**
-	 * O corte inteiro, de a até b: halo vermelho que escurece em volta, corpo vivo e miolo claro. "Abre" engrossa o corpo e "calor"
+	 * O corte inteiro, de a até b: borda preta, corpo vermelho vivo e miolo claro. "Abre" engrossa o corpo e "calor"
 	 * (1 a 0) diz o quanto o miolo ainda está branco. O vermelho é pintado, não somado: assim ele não vira laranja sobre a grama.
 	 */
 	private static void rasgo(Pincel p, Vec3 a, Vec3 b, double w, double abre, double calor, float alfa, Camada k) {
@@ -70,16 +70,17 @@ final class Cortes {
 		// Perto da câmera a linha afina: um corte que passa rente ao rosto continua sendo um fio, não uma parede
 		Vec3 perto = a.add(u.scale(Math.clamp(p.cam.subtract(a).dot(u) / (comp * comp), 0, 1)));
 		w *= Math.clamp(p.cam.distanceTo(perto) / 7, 0.12, 1);
+		w = Math.min(w, comp * 0.02);
 		float q = (float) Math.clamp(calor, 0, 1);
 		if (k == Camada.NEVOA) {
-			agulha(p, a, b, w * 9 + 0.05, VINHO, alfa * (0.25f + 0.2f * q), true);
+			agulha(p, a, b, w * 7 + 0.05, NANQUIM, alfa * 0.5f, true);
 		} else if (k == Camada.LUZ) {
-			agulha(p, a, b, w * 5 + 0.03, CARMIM, alfa * (0.1f + 0.3f * q), true);
+			agulha(p, a, b, w * 7 + 0.03, CARMIM, alfa * (0.08f + 0.16f * q), true);
 		} else {
 			double corpo = w * (0.75 + 0.35 * Math.clamp(abre, 0, 1));
-			agulha(p, a, b, w * 4.6 + 0.03, CARMIM, alfa * (0.3f + 0.3f * q), true);
-			agulha(p, a, b, corpo * 1.5 + 0.008, Pincel.misturar(SANGUE, CARMIM, Math.min(1, 0.35f + q)), alfa, false);
-			agulha(p, a, b, (corpo * 0.85 + 0.004) * (0.25 + 0.75 * q), Pincel.misturar(0xFF3A48, ACO, Math.min(1, q * 1.3f)), alfa, false);
+			agulha(p, a, b, corpo * 2.8 + Math.min(0.02, comp * 0.012), NANQUIM, alfa, false);
+			agulha(p, a, b, corpo * 1.75 + Math.min(0.01, comp * 0.006), Pincel.misturar(SANGUE, CARMIM, Math.min(1, 0.35f + q)), alfa, false);
+			agulha(p, a, b, (corpo * 0.66 + Math.min(0.004, comp * 0.002)) * (0.25 + 0.75 * q), Pincel.misturar(0xFF3A48, ACO, Math.min(1, q * 1.3f)), alfa, false);
 		}
 	}
 
@@ -97,8 +98,9 @@ final class Cortes {
 			Vec3 d = new Vec3(Math.cos(g) * h, y, Math.sin(g) * h).add(eixo.scale(0.25)).normalize();
 			double comp = raio * (0.35 + 0.85 * acaso(i + semente % 50, 81)) * Pincel.suave((s + 0.6f) / 2.2f);
 			Vec3 x = c.add(d.scale(comp * (0.06 + 0.5 * Pincel.suave(s / dura)))), z = c.add(d.scale(comp));
-			agulha(p, x, z, 0.018 * raio + 0.012, CARMIM, a * 0.7f, true);
-			if (i % 2 == 0) agulha(p, x, z, 0.004 * raio + 0.003, Pincel.misturar(CARMIM, ACO, q), a, false);
+			agulha(p, x, z, 0.017 * raio + 0.014, NANQUIM, a, false);
+			agulha(p, x, z, 0.008 * raio + 0.007, CARMIM, a, false);
+			if (i % 2 == 0) agulha(p, x, z, 0.0035 * raio + 0.003, Pincel.misturar(CARMIM, ACO, q), a, false);
 		}
 		p.brilho(c, Math.min(0.24, raio * 0.11), ACO, a);
 	}
@@ -114,8 +116,9 @@ final class Cortes {
 			double f1 = (1 - Math.exp(-0.14 * s)) / 0.14, f0 = (1 - Math.exp(-0.14 * Math.max(0, s - 1.1))) / 0.14, cai = 0.011;
 			Vec3 z = c.add(d.scale(vel * f1)).add(0, -cai * s * s, 0), x = c.add(d.scale(vel * f0)).add(0, -cai * Math.max(0, s - 1.1) * Math.max(0, s - 1.1), 0);
 			float q = (float) (1 - s / vive);
-			agulha(p, x, z, 0.03, CARMIM, q * 0.8f, true);
-			agulha(p, x, z, 0.009, Pincel.misturar(CARMIM, ACO, q), q, false);
+			double g = Math.min(1, x.distanceTo(z) / 0.45);
+			agulha(p, x, z, 0.026 * g, NANQUIM, q, false);
+			agulha(p, x, z, 0.014 * g, Pincel.misturar(CARMIM, ACO, q), q, false);
 		}
 	}
 
@@ -162,7 +165,7 @@ final class Cortes {
 			if (k == Camada.LUZ) {
 				p.fita(antes, q, l0 * 6, l1 * 6, CARMIM, b * 0.25f, b * 0.25f);
 			} else {
-				p.fita(antes, q, l0 * 4.5, l1 * 4.5, CARMIM, b * 0.6f, b * 0.6f);
+				p.barra(antes, q, l0 * 2.5, l1 * 2.5, NANQUIM, b, b);
 				p.barra(antes, q, l0 * 1.3, l1 * 1.3, CARMIM, b, b);
 				p.barra(antes, q, l0 * 0.65, l1 * 0.65, brasa(calor * f), b, b);
 			}
@@ -210,7 +213,9 @@ final class Cortes {
 			for (int i = -2; i <= 2; i++) {
 				double h = i / 3.0;
 				Vec3 q = c.add(u.scale(raio * h));
-				p.fita(q, q.subtract(v.scale(cauda * (1 - Math.abs(h)) * (i % 2 == 0 ? 1.5 : 0.9))), larg * 0.9 + 0.01, 0.002, CARMIM, a * 0.85f, 0);
+				Vec3 z0 = q.subtract(v.scale(cauda * (1 - Math.abs(h)) * (i % 2 == 0 ? 1.5 : 0.9)));
+				p.barra(q, z0, larg * 1.1 + 0.014, 0.003, NANQUIM, a, 0);
+				p.barra(q, z0, larg * 0.5 + 0.005, 0.001, CARMIM, a, 0);
 			}
 		}
 		rasgo(p, x, z, larg, 0.7, 1, a, k);
@@ -246,11 +251,14 @@ final class Cortes {
 				if (k == Camada.MIOLO) {
 					// Fenda de energia: corpo vermelho e miolo claro, que esfria até virar risco escuro
 					int c = Pincel.cor(brasa(calor * 0.55 + 0.08), 1), m = Pincel.cor(calor > 0 ? brasa(calor + 0.15) : VINHO, 1);
+					int z = Pincel.cor(NANQUIM, 1);
+					Vec3 b0 = l0.scale(2.6), b1 = l1.scale(2.6), e = new Vec3(0, -0.005, 0);
+					p.quad(a.subtract(b0).add(e), z, b.subtract(b1).add(e), z, b.add(b1).add(e), z, a.add(b0).add(e), z);
 					p.quad(a.subtract(l0.scale(1.5)), c, b.subtract(l1.scale(1.5)), c, b.add(l1.scale(1.5)), c, a.add(l0.scale(1.5)), c);
 					Vec3 h = new Vec3(0, 0.006, 0);
 					p.quad(a.subtract(l0).add(h), m, b.subtract(l1).add(h), m, b.add(l1).add(h), m, a.add(l0).add(h), m);
 				} else {
-					float q = (float) (Math.clamp(calor, 0, 1) * 0.6 + 0.14 * fecha) * (k == Camada.LUZ ? 0.35f : 1);
+					float q = (float) (Math.clamp(calor, 0, 1) * 0.6 + 0.14 * fecha) * (k == Camada.LUZ ? 0.25f : 0.5f);
 					int c = Pincel.cor(CARMIM, q), z = Pincel.cor(CARMIM, 0);
 					Vec3 g0 = l0.scale(9), g1 = l1.scale(9);
 					p.quad(a, c, b, c, b.add(g1), z, a.add(g0), z);
@@ -643,12 +651,14 @@ final class Cortes {
 			l = l.normalize().scale(larg * fecha);
 			if (k == Camada.MIOLO) {
 				int c1 = Pincel.cor(brasa(calor * 0.55 + 0.1), 1), m = Pincel.cor(calor > 0 ? brasa(calor + 0.15) : VINHO, 1);
-				Vec3 g = l.scale(1.55), h = new Vec3(0, 0.006, 0);
+				Vec3 g = l.scale(1.55), h = new Vec3(0, 0.006, 0), x = l.scale(2.8), e = new Vec3(0, -0.005, 0);
+				int z = Pincel.cor(NANQUIM, 1);
+				p.quad(a.subtract(x).add(e), z, b.subtract(x).add(e), z, b.add(x).add(e), z, a.add(x).add(e), z);
 				p.quad(a.subtract(g), c1, b.subtract(g), c1, b.add(g), c1, a.add(g), c1);
 				p.quad(a.subtract(l).add(h), m, b.subtract(l).add(h), m, b.add(l).add(h), m, a.add(l).add(h), m);
 			} else {
 				Vec3 g = l.scale(10);
-				int m = Pincel.cor(CARMIM, (float) (0.12 + 0.55 * Math.clamp(calor, 0, 1)) * (k == Camada.LUZ ? 0.35f : 1)), z = Pincel.cor(CARMIM, 0);
+				int m = Pincel.cor(CARMIM, (float) (0.12 + 0.55 * Math.clamp(calor, 0, 1)) * (k == Camada.LUZ ? 0.25f : 0.5f)), z = Pincel.cor(CARMIM, 0);
 				p.quad(a, m, b, m, b.add(g), z, a.add(g), z);
 				p.quad(a, m, b, m, b.subtract(g), z, a.subtract(g), z);
 			}
@@ -768,8 +778,12 @@ final class Cortes {
 					}
 					{
 						// Só a borda acesa, fina
-						Vec3 a2 = a1.add(fora.scale(s * 0.4)), b2 = b1.add(fora.scale(s * 0.4)), h = fora.scale(s * 0.05);
-						int c = Pincel.cor(CARMIM, q * (k == Camada.LUZ ? 0.25f : 0.8f)), z = Pincel.cor(CARMIM, 0), f = Pincel.cor(FIO, k == Camada.LUZ ? 0 : q);
+						if (k == Camada.MIOLO) {
+							int n = Pincel.cor(NANQUIM, q);
+							p.quad(a1, n, b1, n, b1.add(fora.scale(s * 0.3)), n, a1.add(fora.scale(s * 0.3)), n);
+						}
+						Vec3 a2 = a1.add(fora.scale(s * 0.2)), b2 = b1.add(fora.scale(s * 0.2)), h = fora.scale(s * 0.05);
+						int c = Pincel.cor(CARMIM, q * (k == Camada.LUZ ? 0.2f : 1)), z = Pincel.cor(CARMIM, k == Camada.LUZ ? 0 : q), f = Pincel.cor(FIO, k == Camada.LUZ ? 0 : q);
 						p.quad(a1, c, b1, c, b2, z, a2, z);
 						p.quad(a1.subtract(h), f, b1.subtract(h), f, b1.add(h), f, a1.add(h), f);
 					}
