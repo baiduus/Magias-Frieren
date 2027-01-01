@@ -77,6 +77,21 @@ public final class Pincel {
 		disco(c, b[0], b[1], raio, rgb, alfa, 0);
 	}
 
+	/** Clarão de impacto: um brilho que se achata no chão, que fica "desce" blocos abaixo do centro, em vez de ser cortado por ele. */
+	public void clarao(Vec3 c, double raio, double desce, int rgb, float alfa) {
+		Vec3 n = c.subtract(cam);
+		if (n.lengthSqr() < 1.0e-6) return;
+		Vec3[] b = base(n.normalize());
+		int m = 32, cc = cor(rgb, alfa), cb = cor(rgb, 0);
+		Vec3 antes = null;
+		for (int i = 0; i <= m; i++) {
+			double g = i % m * Math.TAU / m, cai = -(b[0].y * Math.cos(g) + b[1].y * Math.sin(g));
+			Vec3 q = ponto(c, b[0], b[1], cai * raio > desce ? desce / cai : raio, g);
+			if (antes != null) quad(c, cc, antes, cb, q, cb, q, cb);
+			antes = q;
+		}
+	}
+
 	public void disco(Vec3 c, Vec3 u, Vec3 v, double raio, int rgb, float centro, float borda) {
 		int n = 16;
 		int cc = cor(rgb, centro);
@@ -114,6 +129,31 @@ public final class Pincel {
 		}
 	}
 
+	/** Onda de choque: um anel vivo, de grossura desigual e com uma abertura, como uma pincelada. */
+	public void onda(Vec3 c, Vec3 u, Vec3 v, double r0, double r1, int rgb, float a0, float a1) {
+		if (r0 < 0.02) {
+			anel(c, u, v, r0, r1, rgb, a0, a1, 0, Math.TAU);
+			return;
+		}
+		int n = 64;
+		double s = (rgb % 97) * 0.37 + Math.abs(c.x + c.z) % 7, vao = s * 2.1 % Math.TAU;
+		Vec3 p0 = null, p1 = null;
+		int c0 = 0, c1 = 0;
+		for (int i = 0; i <= n; i++) {
+			double g = i % n * Math.TAU / n, q = 0.5 + 0.28 * Math.sin(g * 2 + s) + 0.22 * Math.sin(g * 5 - s * 2), longe = Math.abs(g - vao);
+			longe = Math.min(longe, Math.TAU - longe);
+			double larg = (r1 - r0) * (0.4 + 1.1 * q) * Math.clamp((longe - 0.16) / 0.5, 0, 1), r = r0 * (1 + 0.02 * Math.sin(g * 3 + s));
+			float f = (float) (0.45 + 0.55 * q);
+			Vec3 q0 = ponto(c, u, v, r, g), q1 = ponto(c, u, v, r + larg, g);
+			int k0 = cor(rgb, a0 * f), k1 = cor(rgb, a1 * f);
+			if (p0 != null) quad(p0, c0, q0, k0, q1, k1, p1, c1);
+			p0 = q0;
+			p1 = q1;
+			c0 = k0;
+			c1 = k1;
+		}
+	}
+
 	/** Traço dentro do plano do círculo. */
 	private void traco(Vec3 a, Vec3 b, Vec3 n, double largura, int cor) {
 		Vec3 l = b.subtract(a).cross(n);
@@ -132,7 +172,13 @@ public final class Pincel {
 		Vec3 u = b[0];
 		Vec3 v = b[1];
 		int claro = misturar(rgb, 0xFFFFFF, 0.55f);
-		double arco = Math.TAU * Math.min(1, progresso * 1.3);
+		// O círculo nunca fecha: sobra uma abertura, com um selo pequeno fora de alinhamento nela
+		double arco = Math.TAU * Math.min(0.94, progresso * 1.25);
+		if (progresso > 0.8f) {
+			Vec3 selo = ponto(c, u, v, raio * 1.02, giro - Math.TAU * 0.03);
+			anel(selo, u, v, raio * 0.035, raio * 0.05, claro, alfa, alfa, giro * 2, Math.TAU * 0.8);
+			traco(ponto(selo, u, v, raio * 0.085, giro + 0.7), ponto(selo, u, v, raio * 0.085, giro + 3.5), n, raio * 0.007, cor(claro, alfa));
+		}
 		// Anéis externos com halo
 		anel(c, u, v, raio * 0.965, raio, claro, alfa, alfa, giro, arco);
 		anel(c, u, v, raio, raio * 1.12, rgb, alfa * 0.55f, 0, giro, arco);

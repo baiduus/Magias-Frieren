@@ -43,7 +43,7 @@ final class Itadori {
 		Vec3[] b = Pincel.base(n.normalize());
 		int k = (int) (t / 1.5f) * 17 + semente * 31, z = Pincel.cor(cor, a);
 		for (int i = 0; i < pontas; i++) {
-			double g = (i + (acaso(i, k) - 0.5) * 0.5) * Math.TAU / pontas, larg = Math.TAU / pontas * 0.42, comp = r * (0.55 + 0.75 * acaso(i, k + 3));
+			double g = (i + (acaso(i, k) - 0.5) * 0.5) * Math.TAU / pontas, larg = Math.TAU / pontas * 0.42, comp = r * (0.3 + 1.1 * Math.pow(acaso(i, k + 3), 2.2));
 			p.quad(c, z, Pincel.ponto(c, b[0], b[1], r * 0.26, g - larg), z, Pincel.ponto(c, b[0], b[1], comp, g), z, Pincel.ponto(c, b[0], b[1], r * 0.26, g + larg), z);
 		}
 	}
@@ -134,7 +134,7 @@ final class Itadori {
 				if (!cheio) {
 					double r = 0.2 + Pincel.suave(s / 5) * 0.75;
 					Vec3[] b = Pincel.base(f);
-					p.anel(ate, b[0], b[1], r, r + 0.09, 0xBFE0FF, a, 0, 0, Math.TAU);
+					p.onda(ate, b[0], b[1], r, r + 0.09, 0xBFE0FF, a, 0);
 					p.brilho(ate, 0.5, AZUL, a * 0.8f);
 				}
 			}
@@ -158,9 +158,9 @@ final class Itadori {
 			Vec3[] b = Pincel.base(f);
 			for (int k = 0; k < 3; k++) {
 				double e1 = Pincel.suave((s - k * 2) / 11) * (3.8 - k * 0.8);
-				if (s > k * 2) p.anel(q.add(f.scale(k * 0.8)), b[0], b[1], e1, e1 + 0.3, k == 0 ? BRANCO : AZUL, some(s, 3, 15), 0, 0, Math.TAU);
+				if (s > k * 2) p.onda(q.add(f.scale(k * 0.8)), b[0], b[1], e1, e1 + 0.3, k == 0 ? BRANCO : AZUL, some(s, 3, 15), 0);
 			}
-			p.brilho(q, 2.6, AZUL, a * 0.7f);
+			p.clarao(q, 2.6, 1.05, AZUL, a * 0.7f);
 			estrela(p, q, 3.6 * Pincel.suave(s / 4), 13, t, some(s, 3, 9) * 0.8f, AZUL, 4);
 			// Riscos de velocidade fechando no alvo
 			for (int i = 0; i < 22; i++) {
@@ -282,9 +282,9 @@ final class Itadori {
 			fendas(p, t, false);
 			for (int k = 0; k < 2; k++) {
 				double e = Pincel.suave((t - k * 3) / 12) * raio * (1.5 - k * 0.4);
-				if (t > k * 3) p.anel(c, X, Z, e, e + 0.55, k == 0 ? 0xDDEEFF : AZUL, some(t, 2, 14), 0, 0, Math.TAU);
+				if (t > k * 3) p.onda(c, X, Z, e, e + 0.55, k == 0 ? 0xDDEEFF : AZUL, some(t, 2, 14), 0);
 			}
-			p.brilho(c.add(0, 0.4, 0), raio * 0.8, AZUL, some(t, 1, 12) * 0.8f);
+			p.clarao(c.add(0, 0.4, 0), raio * 0.8, 0.4, AZUL, some(t, 1, 12) * 0.8f);
 			p.brilho(c.add(0, 0.3, 0), raio * 0.3, BRANCO, some(t, 0, 7));
 			rochas(p, t, false);
 			// Cortina de poeira luminosa em volta da cratera
@@ -460,7 +460,7 @@ final class Itadori {
 			if (cheio) return;
 			for (int k = 0; k < 4; k++) {
 				double u = (t * 0.09 + k / 4.0) % 1, r = 0.25 + u * 0.9;
-				p.anel(o.add(d.scale(1 + u * Math.min(14, comp))), b[0], b[1], r, r + 0.06, 0xFF4058, a * (float) (1 - u), 0, 0, Math.TAU);
+				p.onda(o.add(d.scale(1 + u * Math.min(14, comp))), b[0], b[1], r, r + 0.06, 0xFF4058, a * (float) (1 - u), 0);
 			}
 			p.brilho(o, 0.8, SANGUE, a * 0.8f);
 			if (bateu) p.brilho(o.add(d.scale(comp)), 1.3, SANGUE, a * 0.8f);
@@ -604,11 +604,11 @@ final class Itadori {
 			}
 			Vec3[] b = Pincel.base(dir);
 			double r0 = Pincel.suave(t / 8) * 1.8;
-			p.anel(c, b[0], b[1], r0, r0 + 0.16, 0xD8FFF8, some(t, 1, 9), 0, 0, Math.TAU);
+			p.onda(c, b[0], b[1], r0, r0 + 0.16, 0xD8FFF8, some(t, 1, 9), 0);
 			float s = t - VOLTA;
 			if (s < 0) return;
 			double r = Pincel.suave(s / 10) * 3.4;
-			p.anel(c, b[0], b[1], r, r + 0.35, ALMA, some(s, 2, 12), 0, 0, Math.TAU);
+			p.onda(c, b[0], b[1], r, r + 0.35, ALMA, some(s, 2, 12), 0);
 			p.brilho(c, 1.8, 0x50E0D0, some(s, 1, 12) * 0.8f * perto);
 			p.brilho(c, 0.7, BRANCO, some(s, 0, 6) * perto);
 			estrela(p, c, 2.4 * Pincel.suave(s / 4), 13, t, some(s, 2, 8) * 0.7f * perto, ALMA, 6);

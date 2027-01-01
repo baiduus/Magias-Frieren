@@ -44,7 +44,7 @@ final class Movimento {
 			}
 			if (estilo != 3) {
 				double r = 0.15 + Pincel.suave(t / vida) * 0.55;
-				p.anel(c, X, Z, r, r + 0.07, cor(estilo), a * 0.7f, 0, 0, Math.TAU);
+				p.onda(c, X, Z, r, r + 0.07, cor(estilo), a * 0.7f, 0);
 			}
 		}
 	}
@@ -85,7 +85,7 @@ final class Movimento {
 			Vec3 o = c.add(0, 0.06, 0);
 			for (int k = 0; k < (estilo == 1 ? 3 : 2); k++) {
 				double r = Pincel.suave((t - k * 2) / 11) * (estilo == 2 ? 2.4 : 1.8) * (1 - k * 0.28);
-				if (t > k * 2) p.anel(o.add(0, -k * 0.22, 0), X, Z, r, r + 0.13, k == 0 ? 0xE8F4FF : cor, a, 0, 0, Math.TAU);
+				if (t > k * 2) p.onda(o.add(0, -k * 0.22, 0), X, Z, r, r + 0.13, k == 0 ? 0xE8F4FF : cor, a, 0);
 			}
 			p.brilho(o, 0.9, cor, a * 0.6f);
 			if (estilo == 5) chama(p, t, false);

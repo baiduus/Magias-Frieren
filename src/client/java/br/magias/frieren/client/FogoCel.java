@@ -39,6 +39,14 @@ final class FogoCel {
 
 	static void fitaCor(Pincel p, Vec3[] v, double[] w, float t, int s, float a, boolean cheio, int[] tinta) {
 		if (a <= 0.02f) return;
+		if (tinta != FOGO && a < 0.75f) {
+			// A chama que acaba se solta da base e vai afinando até a ponta, em vez de ficar transparente
+			double resta = a / 0.75;
+			double[] fina = new double[w.length];
+			for (int i = 0; i < w.length; i++) fina[i] = w[i] * (0.45 + 0.55 * resta) * Math.clamp(((double) i / (w.length - 1) - (1 - resta) * 1.1) / 0.25 + 1, 0, 1);
+			w = fina;
+			a = (float) Math.min(1, resta * 2.5);
+		}
 		float q = quadro(t);
 		// Lateral por ponto, dividida entre os dois trechos vizinhos: sem ela as emendas abrem frestas
 		Vec3[] l = new Vec3[v.length];

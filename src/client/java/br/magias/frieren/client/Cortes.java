@@ -96,7 +96,8 @@ final class Cortes {
 		quantas = quantas / 2;
 		for (int i = 0; i < quantas; i++) {
 			double y = 1 - 2 * (i + 0.5) / quantas, h = Math.sqrt(1 - y * y), g = i * 2.39996 + semente;
-			Vec3 d = new Vec3(Math.cos(g) * h, y, Math.sin(g) * h).add(eixo.scale(0.25)).normalize();
+			// Saem para os dois lados do golpe, num feixe estreito: em todas as direções vira ouriço
+			Vec3 d = new Vec3(Math.cos(g) * h, y, Math.sin(g) * h).scale(0.42).add(eixo.scale(i % 3 == 0 ? -1 : 1)).normalize();
 			double comp = raio * (0.35 + 0.85 * acaso(i + semente % 50, 81)) * Pincel.suave((s + 0.6f) / 2.2f);
 			Vec3 x = c.add(d.scale(comp * (0.06 + 0.5 * Pincel.suave(s / dura)))), z = c.add(d.scale(comp));
 			agulha(p, x, z, 0.009 * raio + 0.012, NANQUIM, a, false);
@@ -190,15 +191,77 @@ final class Cortes {
 		}
 	}
 
-	/** Corte aberto no ar, na linha do tempo completa: corre, abre, esfria e fecha. */
+	/** O pincel do traço: a cabeça larga vem na frente e a cauda afina. z é a distância atrás da ponta, de 0 a 1. */
+	private static double pincelada(double z) {
+		return z <= 0 ? 0 : z < 0.1 ? z / 0.1 : 1 - 0.5 * Math.min(1, (z - 0.1) / 0.9);
+	}
+
+	/** Um trecho do traço inteiro, de ponta a ponta, com a largura dada por lente e pincelada. */
+	private static void corre(Pincel p, Vec3 a, Vec3 b, double larg, double ponta, double ate, int cor, float alfa, boolean macia) {
+		int n = 16;
+		Vec3 antes = a;
+		double l0 = 0;
+		for (int i = 1; i <= n; i++) {
+			double f = (double) i / n, z = ponta - f, l1 = z > ate ? 0 : larg * lente(f * 2 - 1) * pincelada(z) * Math.min(1, (ate - z) / 0.2);
+			Vec3 q = a.lerp(b, f);
+			if (l0 + l1 > 0.0006) {
+				if (macia) p.fita(antes, q, l0, l1, cor, alfa, alfa);
+				else p.barra(antes, q, l0, l1, cor, alfa, alfa);
+			}
+			antes = q;
+			l0 = l1;
+		}
+	}
+
+	/**
+	 * Corte aberto no ar, em camadas. Entra em uns 5 ticks: o traço desliza inteiro, com a cabeça larga e branca na frente e vento fino
+	 * por fora. Depois se rasga em uns 7: vira arranhões compridos, na direção do golpe, que somem um a um. Nada se apaga por
+	 * transparência.
+	 */
 	static void fio(Pincel p, Vec3 c, Vec3 u, double comp, double larg, float t, float dura, Camada k) {
 		if (t < 0 || t > dura) return;
-		double corre = Pincel.suave((t + 0.35f) / 1.9f), abre = Pincel.suave((t - 0.9f) / 2.2f), fecha = Math.clamp((t - dura * 0.5) / (dura * 0.5), 0, 1);
-		Vec3 a = c.subtract(u.scale(comp * 0.5)), b = a.add(u.scale(comp * corre));
-		// Fecha das pontas para o meio
-		Vec3 m = a.lerp(b, 0.5);
-		double fica = 1 - 0.55 * fecha * fecha;
-		rasgo(p, m.lerp(a, fica), m.lerp(b, fica), larg * (0.4 + 0.6 * abre) * (1 - fecha * fecha), abre * (1 - fecha) * 0.86, 1 - (t - 0.8) / (dura * 0.55), 1 - Pincel.suave((t - dura * 0.8f) / (dura * 0.2f)), k);
+		float entra = Math.min(5, dura * 0.42f);
+		double x = (t + 0.6) / entra, ponta = x < 1 ? 1 - (1 - x) * (1 - x) : 1 + (x - 1) * 0.55, rasga = Math.clamp((t - entra) / (dura - entra), 0, 1);
+		Vec3 a = c.subtract(u.scale(comp * 0.5)), b = a.add(u.scale(comp)), perto = a.add(u.scale(Math.clamp(p.cam.subtract(a).dot(u), 0, comp)));
+		// Perto da câmera a linha afina: um corte que passa rente ao rosto continua sendo um fio, não uma parede
+		double w = Math.min(larg, comp * 0.02) * Math.clamp(p.cam.distanceTo(perto) / 7, 0.12, 1), corpo = w * (1 - Pincel.suave((float) rasga * 2.2f));
+		if (k == Camada.NEVOA) {
+			corre(p, a, b, corpo * 7, ponta, 9, NANQUIM, 0.45f, true);
+			return;
+		}
+		if (k == Camada.LUZ) {
+			corre(p, a, b, corpo * 7, ponta, 0.5, CARMIM, 0.3f, true);
+			return;
+		}
+		Vec3 l = u.cross(c.subtract(p.cam));
+		if (l.lengthSqr() < 1.0e-8) return;
+		l = l.normalize();
+		if (corpo > 0.001) {
+			corre(p, a, b, corpo * 2.9 + 0.012, ponta, 9, NANQUIM, 1, false);
+			corre(p, a, b, corpo * 1.8 + 0.006, ponta, 9, CARMIM, 1, false);
+			// Só a frente do traço está quente
+			corre(p, a, b, corpo * 1.1 + 0.003, ponta, 0.34, ACO, 1, false);
+		}
+		int semente = (int) (Math.abs(c.x * 13 + c.y * 29 + c.z * 7) * 10) % 89;
+		// Vento: riscos pálidos que correm por fora, um pouco atrasados
+		for (int i = 0; i < 3; i++) {
+			double f = (t - 0.8 - i * 0.7) / (entra * 1.5);
+			if (f <= 0 || f >= 1) continue;
+			double fora = (i % 2 == 0 ? 1 : -1) * (w * 4 + comp * (0.012 + 0.02 * acaso(i + semente, 121))), ini = Math.max(0, f * 1.25 - 0.34), fim = Math.min(1, f * 1.25);
+			if (fim > ini) agulha(p, a.lerp(b, ini).add(l.scale(fora)), a.lerp(b, fim).add(l.scale(fora)), 0.012 + w * 0.25, 0xD9CCCC, (float) (0.5 * (1 - f)), true);
+		}
+		if (rasga <= 0) return;
+		for (int i = 0; i < 9; i++) {
+			int e = i + semente;
+			double q = rasga / (0.35 + 0.65 * acaso(e, 122));
+			if (q >= 1) continue;
+			double ini = 0.06 + 0.66 * acaso(e, 123), tam = 0.16 + 0.34 * acaso(e, 124), fim = Math.min(0.97, ini + tam + 0.05 * q);
+			ini += (fim - ini) * Math.pow(q, 1.4);
+			double grosso = w * (0.55 + 0.5 * acaso(e, 125)) * lente((ini + fim) - 1) * (1 - 0.5 * q);
+			Vec3 desvia = l.scale((acaso(e, 126) - 0.5) * w * (2.4 + 2 * q)), z0 = a.lerp(b, ini).add(desvia), z1 = a.lerp(b, fim).add(desvia);
+			agulha(p, z0, z1, grosso * 1.9 + 0.008, NANQUIM, 1, false);
+			agulha(p, z0, z1, grosso + 0.003, q < 0.3 ? 0xFF4A55 : Pincel.misturar(CARMIM, SANGUE, (float) q), 1, false);
+		}
 	}
 
 	/** Lâmina em voo: a mesma linha reta, com o ar se fechando atrás dela. u é o comprimento, v é para onde ela anda. */
@@ -358,6 +421,8 @@ final class Cortes {
 		final boolean leve;
 		final Sulco sulco;
 		final long semente;
+		/** Só há impacto quando a lâmina encontra alguma coisa; no vazio ela passa e se rasga. */
+		boolean bateu;
 
 		Desmantelar(Vec3 de, Vec3 ate, int semente) {
 			super(38);
@@ -383,6 +448,7 @@ final class Cortes {
 
 		@Override
 		void tick(ClientLevel n) {
+			if (idade == 0) bateu = !n.getBlockState(BlockPos.containing(ate.add(dir.scale(0.4)))).isAir();
 			if (idade == 0) riscar(n, sulco, de.add(dir.scale(1.6)), dir, comp - 1.6, 0.7, 1.6f / (float) comp * viagem, comp / viagem, 1.9);
 		}
 
@@ -400,10 +466,10 @@ final class Cortes {
 				// Um segundo risco, bem mais fino, quase paralelo
 				Vec3 l = u.cross(dir);
 				fio(p, o.add(l.scale(0.55 + 0.25 * ordem)), u.add(l.scale(semente % 2 == 0 ? 0.16 : -0.16)).normalize().scale(-1), tam * 3.4, 0.016, s - 1.2f, 10, k);
-				estouro(p, o, dir, 1.3 + ordem * 0.45, 12 + ordem * 4, s, 9 + ordem * 2, (int) (semente & 63), k);
-				if (ordem == 2) lascas(p, ate.add(0, -0.8, 0), 1.7, 6, s, 24, (int) (semente & 63), k);
+				if (bateu) estouro(p, o, dir, 1.3 + ordem * 0.45, 12 + ordem * 4, s, 9 + ordem * 2, (int) (semente & 63), k);
+				if (bateu && ordem == 2) lascas(p, ate.add(0, -0.8, 0), 1.7, 6, s, 24, (int) (semente & 63), k);
 			}
-			centelhas(p, o, u.add(dir.scale(0.6)), 0.45, leve ? 3 : 10 + ordem * 5, s, 13, 0.4, (int) (semente & 63), k);
+			if (bateu) centelhas(p, o, u.add(dir.scale(0.6)), 0.45, leve ? 3 : 10 + ordem * 5, s, 13, 0.4, (int) (semente & 63), k);
 			sulco.desenhar(p, t, leve ? 14 : 28, k);
 			if (k == Camada.NEVOA) sulco.vento(p, t, leve ? 0.8 : 1.5 + ordem * 0.5, leve ? 4 : 2);
 		}
@@ -489,7 +555,7 @@ final class Cortes {
 				fio(p, perto.add(l.scale(desvio[i] * tamanho)), i % 4 < 2 ? d : d.scale(-1), tamanho * (i == 0 ? 3 : i < 3 ? 1.3 + 0.5 * i : 1.9), i == 0 ? 0.012 + tamanho * 0.011 : 0.008 + tamanho * 0.005, s, dura, k);
 				if (cortes > 1) centelhas(p, perto, i % 4 < 2 ? d : d.scale(-1), 0.35, 3, s, 9, 0.3, i * 31 + 7, k);
 			}
-			if (cortes > 1) estouro(p, perto, CIMA, tamanho * (forte ? 0.7 : 0.45), forte ? 14 : 7, t - 0.5f, forte ? 11 : 7, cortes * 7, k);
+			if (cortes > 1) estouro(p, perto, u.scale(Math.cos(giro[0])).add(w.scale(Math.sin(giro[0]))), tamanho * (forte ? 0.7 : 0.45), forte ? 14 : 7, t - 0.5f, forte ? 11 : 7, cortes * 7, k);
 			if (!forte) return;
 			float s = t - ultimo();
 			Vec3 o = c.subtract(frente.scale(0.5)), d = fim();

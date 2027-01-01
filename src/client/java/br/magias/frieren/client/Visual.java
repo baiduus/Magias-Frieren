@@ -76,11 +76,11 @@ final class Visual {
 			case Rede.Efeito.ESPINHO -> ATIVOS.add(new EfeitosJujutsu.Espinho(e.de()));
 			case Rede.Efeito.SOCO -> {
 				ATIVOS.add(new EfeitosJujutsu.Soco(e.de(), e.ate(), e.extra()));
-				Animador.prender(e.entidade(), e.de(), e.extra() > 1 ? 4 : 2);
+				Animador.prender(e.entidade(), e.de(), e.extra() > 1 ? 2 : 1);
 			}
 			case Rede.Efeito.KOKUSEN -> {
 				ATIVOS.add(new EfeitosJujutsu.Kokusen(e.de(), e.ate()));
-				Animador.prender(e.entidade(), e.de(), 6);
+				Animador.prender(e.entidade(), e.de(), 3);
 			}
 			case Rede.Efeito.INFINITO -> ATIVOS.add(new EfeitosJujutsu.Infinito(e.de(), e.ate()));
 			case Rede.Efeito.PREPARO -> {
@@ -140,7 +140,7 @@ final class Visual {
 			case Rede.Efeito.RAJADA -> ATIVOS.add(new Itadori.Rajada(e.entidade()));
 			case Rede.Efeito.CHUTE -> {
 				ATIVOS.add(new Itadori.Chute(e.de(), e.ate().x, e.extra()));
-				Animador.prender(e.entidade(), e.de(), 4);
+				Animador.prender(e.entidade(), e.de(), 3);
 			}
 			case Rede.Efeito.SANGUE -> ATIVOS.add(new Itadori.Sangue(e.entidade()));
 			case Rede.Efeito.ALMA -> ATIVOS.add(new Itadori.Alma(e.de(), e.ate(), e.extra() / 100.0, (int) e.ate().y));

@@ -108,6 +108,8 @@ final class Jujutsu {
 	}
 
 	static void lancar(net.minecraft.world.entity.Entity e, Vec3 v) {
+		// Criatura pesada é empurrada menos, como nos golpes do próprio jogo
+		if (e instanceof LivingEntity vivo) v = v.scale(1 - Math.clamp(vivo.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE), 0, 1) * 0.8);
 		e.setDeltaMovement(v);
 		e.syncVelocity = true;
 	}
@@ -632,6 +634,20 @@ final class Jujutsu {
 
 	// ------------------------------------------------------------------ Santuário
 
+	/** O corte viaja: quem está longe só é atingido no tick em que a lâmina chega. A velocidade é a mesma do desenho (Cortes.Desmantelar). */
+	private static void quandoChegar(ServerPlayer p, Vec3 de, Vec3 ate, Vec3 alvo, Runnable golpe) {
+		double comp = Math.max(0.1, de.distanceTo(ate)), viagem = Math.max(2.4, comp / 4.2);
+		int atraso = (int) Math.round(Math.min(1, de.distanceTo(alvo) / comp) * viagem);
+		if (atraso <= 0) {
+			golpe.run();
+			return;
+		}
+		Conjurador.agendar(p, atraso, t -> {
+			golpe.run();
+			return true;
+		});
+	}
+
 	private static void desmantelar(ServerPlayer p, float poder) {
 		Conjurador.agendar(p, 0, t -> {
 			if (t % 3 != 0) return false;
@@ -639,10 +655,12 @@ final class Jujutsu {
 			Vec3 ate = Conjurador.bloqueio(p, de, de.add(p.getLookAngle().scale(30)));
 			Rede.efeito(p, Rede.Efeito.DESMANTELAR, de, ate, p.getRandom().nextInt());
 			for (LivingEntity e : Conjurador.noCaminho(p, de, ate, 1)) {
-				Conjurador.ferir(p, e, 7.5f * poder);
-				Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 2);
+				quandoChegar(p, de, ate, e.getBoundingBox().getCenter(), () -> {
+					if (!e.isAlive() || !Conjurador.ferir(p, e, 7.5f * poder)) return;
+					Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 2);
+				});
 			}
-			quebrar(p, ate, 1.3, 3);
+			quandoChegar(p, de, ate, ate, () -> quebrar(p, ate, 1.3, 3));
 			return t >= 6;
 		});
 	}
@@ -655,7 +673,8 @@ final class Jujutsu {
 			return;
 		}
 		Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 9);
-		Conjurador.agendar(p, 3, t -> {
+		// O dano cai junto com o último corte, o que divide o alvo
+		Conjurador.agendar(p, 8, t -> {
 			if (e.isAlive()) Conjurador.ferir(p, e, Math.min(70 * poder, 10 * poder + e.getMaxHealth() * 0.25f));
 			return true;
 		});
@@ -673,10 +692,12 @@ final class Jujutsu {
 			Vec3 ate = Conjurador.bloqueio(p, de, de.add(dir.scale(24)));
 			Rede.efeito(p, Rede.Efeito.DESMANTELAR, de, ate, r.nextInt());
 			for (LivingEntity e : Conjurador.noCaminho(p, de, ate, 1.1)) {
-				Conjurador.ferir(p, e, 3.4f * poder);
-				if (t % 4 == 0) Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 2);
+				boolean marca = t % 4 == 0;
+				quandoChegar(p, de, ate, e.getBoundingBox().getCenter(), () -> {
+					if (e.isAlive() && Conjurador.ferir(p, e, 3.4f * poder) && marca) Rede.efeito(p, Rede.Efeito.CLIVAR, e.getBoundingBox().getCenter(), new Vec3(e.getBbHeight(), 0, 0), 2);
+				});
 			}
-			quebrar(p, ate, 1.2, 3);
+			quandoChegar(p, de, ate, ate, () -> quebrar(p, ate, 1.2, 3));
 			return t >= 40;
 		});
 	}

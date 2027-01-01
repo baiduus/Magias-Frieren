@@ -62,7 +62,7 @@ final class Gojo {
 			}
 			for (int k = 0; k < 3; k++) {
 				double r = Pincel.suave((t - k) / 9) * (1.5 - k * 0.35);
-				if (t > k) p.anel(c.add(0, 0.05 + k * 0.7, 0), X, Z, r, r + 0.07, k == 0 ? CLARO : AZUL, a, 0, 0, Math.TAU);
+				if (t > k) p.onda(c.add(0, 0.05 + k * 0.7, 0), X, Z, r, r + 0.07, k == 0 ? CLARO : AZUL, a, 0);
 			}
 			p.brilho(o, 1.2, AZUL, a * 0.6f);
 		}
@@ -142,9 +142,9 @@ final class Gojo {
 			if (cheio) return;
 			for (int k = 0; k < 4; k++) {
 				double r = Pincel.suave((s - k) / 9) * (2.6 - k * 0.35);
-				if (s > k) p.anel(c.add(f.scale(k * 1.2)), b[0], b[1], r, r + 0.2, k == 0 ? BRANCO : AZUL, a, 0, 0, Math.TAU);
+				if (s > k) p.onda(c.add(f.scale(k * 1.2)), b[0], b[1], r, r + 0.2, k == 0 ? BRANCO : AZUL, a, 0);
 			}
-			p.brilho(c, 2.4, AZUL, a * 0.8f);
+			p.clarao(c, 2.4, 1.05, AZUL, a * 0.8f);
 			p.brilho(c, 0.9, BRANCO, some(s, 0, 6));
 		}
 
@@ -254,9 +254,9 @@ final class Gojo {
 				double u = (t * 0.06 + k / 6.0) % 1, d = 1.2 + u * 12.5, r = raio * (0.3 + 0.75 * Math.sqrt(u));
 				float forca = a * (float) Math.sin(Math.PI * Math.min(1, u * 1.1 + 0.04));
 				Vec3 c = o.add(f.scale(d));
-				p.anel(c, b[0], b[1], r * 0.72, r, AZUL, 0, forca * 0.3f, 0, Math.TAU);
-				p.anel(c, b[0], b[1], r - 0.03, r + 0.03, BRANCO, forca, forca, 0, Math.TAU);
-				p.anel(c, b[0], b[1], r + 0.03, r + 0.3, AZUL, forca * 0.5f, 0, 0, Math.TAU);
+				p.onda(c, b[0], b[1], r * 0.72, r, AZUL, 0, forca * 0.3f);
+				p.onda(c, b[0], b[1], r - 0.03, r + 0.03, BRANCO, forca, forca);
+				p.onda(c, b[0], b[1], r + 0.03, r + 0.3, AZUL, forca * 0.5f, 0);
 			}
 			// O ar comprimido: fios retos que seguem a abertura do cone
 			for (int i = 0; i < 44; i++) {
@@ -317,11 +317,11 @@ final class Gojo {
 			// O anel do olho, visto de qualquer lado
 			Vec3[] cam = Pincel.base(c.subtract(p.cam).lengthSqr() < 0.01 ? Z : c.subtract(p.cam).normalize());
 			Vec3 olho = c.add(0, raio * 0.25, 0);
-			p.anel(olho, cam[0], cam[1], raio * 0.2, raio * 0.26, 0xDDEEFF, 0, a, 0, Math.TAU);
-			p.anel(olho, cam[0], cam[1], raio * 0.26, raio * 0.42, 0x6FA8FF, a * 0.9f, 0, 0, Math.TAU);
+			p.onda(olho, cam[0], cam[1], raio * 0.2, raio * 0.26, 0xDDEEFF, 0, a);
+			p.onda(olho, cam[0], cam[1], raio * 0.26, raio * 0.42, 0x6FA8FF, a * 0.9f, 0);
 			for (int k = 0; k < 2; k++) {
 				double e = Pincel.suave((t - k * 3) / 12) * raio * 1.5;
-				if (t > k * 3) p.anel(c.add(0, -0.9, 0), X, Z, e, e + 1, k == 0 ? BRANCO : 0x7FB0FF, some(t, 2, 16), 0, 0, Math.TAU);
+				if (t > k * 3) p.onda(c.add(0, -0.9, 0), X, Z, e, e + 1, k == 0 ? BRANCO : 0x7FB0FF, some(t, 2, 16), 0);
 			}
 			Random q = new Random(((long) t / 2) * 19L);
 			for (int i = 0; i < 5; i++) {

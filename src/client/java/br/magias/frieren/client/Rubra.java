@@ -61,7 +61,7 @@ final class Rubra {
 		}
 		for (int k = 0; k < 2; k++) {
 			double u = (t * 0.08 + k * 0.5) % 1;
-			p.anel(c, b[0], b[1], r * (1.1 + u * 3), r * (1.1 + u * 3) + 0.04 + 0.05 * q, 0xFF5A48, a * 0.8f * (float) (1 - u), 0, 0, Math.TAU);
+			p.onda(c, b[0], b[1], r * (1.1 + u * 3), r * (1.1 + u * 3) + 0.04 + 0.05 * q, 0xFF5A48, a * 0.8f * (float) (1 - u), 0);
 		}
 	}
 
@@ -140,7 +140,7 @@ final class Rubra {
 				float s = t - (float) (onde / Math.max(1, longe) * viagem);
 				if (s < 0 || s > 10) continue;
 				double r = 0.25 + Pincel.suave(s / 9) * (1.7 - k * 0.06) * tam;
-				p.anel(de.add(dir.scale(onde)), base[0], base[1], r, r + 0.3 * tam, k == 0 ? 0xFFD8D0 : 0xFF4030, some(s, 1, 10), 0, 0, Math.TAU);
+				p.onda(de.add(dir.scale(onde)), base[0], base[1], r, r + 0.3 * tam, k == 0 ? 0xFFD8D0 : 0xFF4030, some(s, 1, 10), 0);
 			}
 			// O estalo na ponta do dedo
 			float e = some(t, 0, 6);
@@ -205,13 +205,13 @@ final class Rubra {
 			float a = some(t, 2, 18);
 			for (int k = 0; k < 3; k++) {
 				double e = Pincel.suave((t - k * 2) / 13) * raio * (1.25 - k * 0.3);
-				if (t > k * 2) p.anel(c, cam[0], cam[1], e, e + raio * 0.09, k == 0 ? 0xFFE0D8 : 0xFF2A20, a, 0, 0, Math.TAU);
+				if (t > k * 2) p.onda(c, cam[0], cam[1], e, e + raio * 0.09, k == 0 ? 0xFFE0D8 : 0xFF2A20, a, 0);
 			}
 			Choque.faiscas(p, c, new Vec3(0, 0.3, 0), 1, 40, t, 1, vida, 0.25 + raio * 0.09, 0xFF2A20, 0xFFD8D0, semente);
 			double chao = Pincel.suave(t / 14) * raio * 1.5;
-			p.anel(c.add(0, 0.1, 0), X, Z, chao, chao + 0.9, 0xFF4030, some(t, 2, 16) * 0.9f, 0, 0, Math.TAU);
-			p.brilho(c, raio * 1.3, 0xFF2018, a * 0.7f);
-			p.brilho(c, raio * 0.5, 0xFFFFFF, some(t, 0, 7));
+			p.onda(c.add(0, 0.1, 0), X, Z, chao, chao + 0.9, 0xFF4030, some(t, 2, 16) * 0.9f, 0);
+			p.clarao(c, raio * 1.3, 1.05, 0xFF2018, a * 0.7f);
+			p.clarao(c, raio * 0.5, 1.05, 0xFFFFFF, some(t, 0, 7));
 			// Agulhas de luz atravessando o clarão
 			for (int i = 0; i < 16; i++) {
 				double g = acaso(i, 5) * Math.TAU, comp = raio * (0.8 + acaso(i, 6)) * Pincel.suave(t / 7);
