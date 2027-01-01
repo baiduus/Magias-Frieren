@@ -362,9 +362,103 @@ final class Dominio extends Efeito {
 
 	// ------------------------------------------------------------------ santuário de pedra
 
+	/** Santuário original: templo de pedra e osso, com uma bocarra no lugar do altar. */
+	private void templo(Pincel p, float t, float q) {
+		double esc = 1.5;
+		double treme = t < DE_PE ? Math.sin(t * 2.3) * 0.07 : 0;
+		Vec3 lx = l.scale(esc), fx = f.scale(esc);
+		Vec3 b = c.subtract(f.scale(19)).add(l.scale(treme)).add(0, -17 * (1 - q), 0);
+		int pedra = 0x1B1216, claro = 0x35242A, osso = 0x9A8D7C, brasa = 0x6A0C14;
+		for (int i = 0; i < 4; i++) caixa(p, b, lx, fx, 0, i * 0.5, 0, 5.6 - i * 0.6, 0.5, 3.9 - i * 0.45, i % 2 == 0 ? pedra : claro, esc);
+		for (int s = -1; s <= 1; s += 2) {
+			for (int k = 0; k < 3; k++) {
+				double x = s * (3.4 - k * 1.1), z = 1.7 - k * 1.5;
+				caixa(p, b, lx, fx, x, 2, z, 0.32, 4.4, 0.32, claro, esc);
+				caixa(p, b, lx, fx, x, 2, z, 0.5, 0.35, 0.5, brasa, esc);
+				caixa(p, b, lx, fx, x, 5.9, z, 0.5, 0.3, 0.5, brasa, esc);
+			}
+			// Costelas saindo dos lados, curvas como garras
+			for (int k = 0; k < 6; k++) {
+				Vec3 o = em(b, lx, fx, s * 4.3, 1.2 * esc, 1.8 - k * 0.8);
+				Vec3 m = em(b, lx, fx, s * (6.3 + k * 0.12), (3.2 + (k % 3) * 0.4) * esc, 1.8 - k * 0.8);
+				p.barra(o, m, 0.34, 0.24, osso, 1, 1);
+				p.barra(m, em(b, lx, fx, s * 5.4, (5.4 + (k % 3) * 0.5) * esc, 1.8 - k * 0.8), 0.24, 0.015, osso, 1, 1);
+			}
+			// Chifres no alto
+			Vec3 h0 = em(b, lx, fx, s * 1.7, 12.2 * esc, 0), h1 = em(b, lx, fx, s * 3.1, 13.4 * esc, 0.3);
+			p.barra(h0, h1, 0.5, 0.34, osso, 1, 1);
+			p.barra(h1, em(b, lx, fx, s * 2.7, 15.4 * esc, 0.9), 0.34, 0.02, osso, 1, 1);
+		}
+		// A bocarra: fundo preto, dentes em cima e embaixo
+		caixa(p, b, lx, fx, 0, 2, -1.2, 2.3, 4.1, 1.2, 0x070002, esc);
+		double abre = 0.35 * Math.sin(t * 0.09) + 0.35;
+		for (int k = -5; k <= 5; k++) {
+			double x = k * 0.42, cur = 0.09 * k * k * 0.25;
+			Vec3 cimaD = em(b, lx, fx, x, (5.9 - cur) * esc, 0.12), baixoD = em(b, lx, fx, x, (2.1 + cur) * esc, 0.12);
+			p.barra(cimaD, cimaD.add(0, -(1.5 - abre) * esc * (k % 2 == 0 ? 1 : 0.7), 0), 0.3, 0.015, osso, 1, 1);
+			p.barra(baixoD, baixoD.add(0, (1.3 - abre) * esc * (k % 2 == 0 ? 0.75 : 1), 0), 0.3, 0.015, osso, 1, 1);
+		}
+		telhado(p, b, lx, fx, 6.2, 6, 4.1, 1.6, pedra, claro, esc);
+		caixa(p, b, lx, fx, 0, 7.4, 0, 2.7, 1.5, 1.8, pedra, esc);
+		telhado(p, b, lx, fx, 8.9, 4.3, 3, 1.5, pedra, claro, esc);
+		caixa(p, b, lx, fx, 0, 10, 0, 1.7, 1.1, 1.2, claro, esc);
+		telhado(p, b, lx, fx, 11, 2.9, 2.1, 1.5, pedra, claro, esc);
+		for (int k = -7; k <= 7; k++) {
+			Vec3 o = em(b, lx, fx, k * 0.76, 6.95 * esc, 4);
+			p.barra(o, o.add(0, -1.1 - 0.4 * Math.abs(k % 2), 0), 0.2, 0.01, osso, 1, 1);
+		}
+		// Monte de crânios
+		Random g = new Random(8);
+		for (int i = 0; i < 34; i++) {
+			double a = Math.PI * (0.06 + 0.88 * i / 33.0);
+			double d = 5.3 + g.nextDouble() * 1.5;
+			cranio(p, b, lx, fx, Math.cos(a) * d * 1.1, g.nextDouble() * 0.35, Math.sin(a) * d * 0.95, 0.34 + g.nextDouble() * 0.2, osso, esc);
+		}
+	}
+
+	private static Vec3 em(Vec3 b, Vec3 l, Vec3 f, double x, double y, double z) {
+		return b.add(l.x * x + f.x * z, y, l.z * x + f.z * z);
+	}
+
+	private static void cranio(Pincel p, Vec3 b, Vec3 l, Vec3 f, double x, double y, double z, double s, int cor, double esc) {
+		caixa(p, b, l, f, x, y + s * 0.5, z, s, s * 1.5, s, cor, esc);
+		caixa(p, b, l, f, x, y, z + s * 0.2, s * 0.65, s * 0.6, s * 0.7, Pincel.misturar(cor, 0, 0.25f), esc);
+		for (int k = -1; k <= 1; k += 2) {
+			Vec3 o = em(b, l, f, x + k * s * 0.45, (y + s * 1.15) * esc, z + s * 1.04);
+			p.quad(o.add(l.scale(-s * 0.24)), 0xFF080203, o.add(l.scale(s * 0.24)), 0xFF080203, o.add(l.scale(s * 0.2)).add(0, s * 0.6, 0), 0xFF080203, o.add(l.scale(-s * 0.2)).add(0, s * 0.6, 0), 0xFF080203);
+		}
+	}
+
+	private static void caixa(Pincel p, Vec3 b, Vec3 l, Vec3 f, double x, double y, double z, double mx, double alto, double mz, int cor, double esc) {
+		Vec3[] v = new Vec3[8];
+		for (int i = 0; i < 8; i++) v[i] = em(b, l, f, x + ((i & 1) == 0 ? -mx : mx), (y + ((i & 2) == 0 ? 0 : alto)) * esc, z + ((i & 4) == 0 ? -mz : mz));
+		int fr = Pincel.cor(cor, 1), pe = Pincel.cor(Pincel.misturar(cor, 0, 0.45f), 1), la = Pincel.cor(Pincel.misturar(cor, 0, 0.35f), 1), to = Pincel.cor(Pincel.misturar(cor, 0xFF5040, 0.10f), 1);
+		p.quad(v[0], la, v[1], la, v[3], la, v[2], la);
+		p.quad(v[0], pe, v[4], pe, v[6], la, v[2], la);
+		p.quad(v[1], pe, v[5], pe, v[7], la, v[3], la);
+		p.quad(v[2], to, v[3], to, v[7], to, v[6], to);
+		p.quad(v[4], pe, v[5], pe, v[7], fr, v[6], fr);
+	}
+
+	private static void telhado(Pincel p, Vec3 b, Vec3 l, Vec3 f, double y, double mx, double mz, double alto, int cor, int claro, double esc) {
+		int n = 10;
+		for (int s = -1; s <= 1; s += 2) {
+			for (int i = 0; i < n; i++) {
+				double u0 = -1 + 2.0 * i / n, u1 = -1 + 2.0 * (i + 1) / n;
+				double h0 = 0.9 * u0 * u0 * u0 * u0, h1 = 0.9 * u1 * u1 * u1 * u1;
+				Vec3 a0 = em(b, l, f, u0 * mx, (y + h0) * esc, s * mz), a1 = em(b, l, f, u1 * mx, (y + h1) * esc, s * mz);
+				Vec3 t0 = em(b, l, f, u0 * mx * 0.7, (y + alto + h0 * 0.5) * esc, 0), t1 = em(b, l, f, u1 * mx * 0.7, (y + alto + h1 * 0.5) * esc, 0);
+				int k0 = Pincel.cor(i % 2 == 0 ? cor : claro, 1), k1 = Pincel.cor(Pincel.misturar(cor, 0x6A0C14, 0.4f), 1);
+				p.quad(a0, k0, a1, k0, t1, k1, t0, k1);
+				int borda = Pincel.cor(0x5A0A10, 1);
+				p.quad(a0, borda, a1, borda, a1.add(0, -0.22, 0), k0, a0.add(0, -0.22, 0), k0);
+			}
+		}
+	}
+
 	private static final int LADOS = 6;
-	/** Lugar (direita e atrás), raio, altura e número de fatias de cada pedra. A primeira é a grande. */
-	private static final double[][] PEDRAS = {{0, 22, 5.6, 32, 6}, {10.5, 15, 1.9, 13, 3}, {-10.5, 15.5, 2.0, 14.5, 3}, {13.5, 21, 2.4, 20, 4}, {-13.8, 20, 2.3, 18, 4}, {8.6, 27, 2.5, 25, 4}, {-9, 27, 2.6, 23.5, 4}};
+	/** Lugar (direita e atrás), raio, altura e número de fatias de cada pedra. A primeira é o lugar do templo. */
+	private static final double[][] PEDRAS = {{0, 19, 7, 23, 1}, {13.5, 13, 1.9, 12, 3}, {-13.5, 13.5, 2.0, 13.5, 3}, {17.5, 19, 2.4, 19, 4}, {-17.5, 18.5, 2.3, 17.5, 4}, {14.5, 27, 2.6, 27, 4}, {-15, 27, 2.7, 25, 4}};
 
 	/** O céu se abre num corte só, atrás da pedra: a única fonte de luz do lugar. */
 	private void ceuAberto(Pincel p, float t, float v, Cortes.Camada k) {
@@ -399,7 +493,7 @@ final class Dominio extends Efeito {
 		return c.add(l.scale(PEDRAS[i][0])).subtract(f.scale(PEDRAS[i][1]));
 	}
 
-	/** As sete pedras, da mais longe para a mais perta da câmera. */
+	/** O templo e as seis pedras, do mais longe para a mais perta da câmera. */
 	private void pedras(Pincel p, float t) {
 		int n = PEDRAS.length;
 		int[] ordem = new int[n];
@@ -412,7 +506,14 @@ final class Dominio extends Efeito {
 			}
 			ordem[j] = i;
 		}
-		for (int i = 0; i < n; i++) pedra(p, ordem[i], t);
+		for (int i = 0; i < n; i++) {
+			if (ordem[i] > 0) pedra(p, ordem[i], t);
+			else {
+				// O templo fica inteiro o tempo todo e afunda de volta quando o domínio acaba
+				float q = fase(t, SOBE, DE_PE) * (fim < 0 ? 1 : 1 - fase(t, fim + 3, fim + 36));
+				if (t > SOBE && q > 0.01f) templo(p, t, q);
+			}
+		}
 	}
 
 	/** Altura do plano que separa as fatias "i - 1" e "i", num ponto da seção. Os planos são tortos; o do topo também. */
@@ -429,9 +530,9 @@ final class Dominio extends Efeito {
 	private void pedra(Pincel p, int s, float t) {
 		double raio = PEDRAS[s][2], alto = PEDRAS[s][3];
 		int fatias = (int) PEDRAS[s][4];
-		float sai = s == 0 ? SOBE + 24 : SOBE + (s - 1) * 9, q = Pincel.suave((t - sai) / (s == 0 ? DE_PE - sai : 46));
+		float sai = SOBE + 20 + (s - 1) * 8, q = Pincel.suave((t - sai) / 46);
 		if (q <= 0) return;
-		float corta = Pincel.suave((t - CORTES - 3 - (s == 0 ? 0 : s * 1.5f)) / 30), acesa = 0.5f * fase(t, sai + 20, DE_PE) + 0.5f * fase(t, NOME_S, CORTES - 6), cai = fim < 0 ? 0 : Math.max(0, t - fim - 2);
+		float corta = Pincel.suave((t - CORTES - 3 - s * 1.5f) / 30), acesa = 0.5f * fase(t, sai + 20, DE_PE) + 0.5f * fase(t, NOME_S, CORTES - 6), cai = fim < 0 ? 0 : Math.max(0, t - fim - 2);
 		Vec3 pe = lugar(s).add(0, -(alto + 3) * (1 - q), 0);
 		// De cima para baixo nas que estão acima da câmera, de baixo para cima nas outras
 		int meio = 0;
@@ -488,9 +589,9 @@ final class Dominio extends Efeito {
 	/** Pedras soltas que pulam do chão enquanto as grandes sobem, e de novo quando elas são cortadas. */
 	private void poeira(Pincel p, float t) {
 		for (int i = 0; i < PEDRAS.length; i++) {
-			float sai = i == 0 ? SOBE + 24 : SOBE + (i - 1) * 9;
+			float sai = i == 0 ? SOBE : SOBE + 20 + (i - 1) * 8;
 			for (int k = 0; k < 2; k++) Cortes.lascas(p, lugar(i), PEDRAS[i][2] * 1.5, i == 0 ? 16 : 7, t - sai - k * 17, 34, i * 11 + k * 5, 1.6 + PEDRAS[i][2] * 0.5, Cortes.Camada.MIOLO);
-			Cortes.lascas(p, lugar(i).add(0, PEDRAS[i][3] * 0.35, 0), PEDRAS[i][2] * 1.9, i == 0 ? 18 : 6, t - CORTES - 2, 60, i * 13, 1.4 + PEDRAS[i][2] * 0.5, Cortes.Camada.MIOLO);
+			if (i > 0) Cortes.lascas(p, lugar(i).add(0, PEDRAS[i][3] * 0.35, 0), PEDRAS[i][2] * 1.9, 6, t - CORTES - 2, 60, i * 13, 1.4 + PEDRAS[i][2] * 0.5, Cortes.Camada.MIOLO);
 		}
 	}
 
@@ -532,6 +633,12 @@ final class Dominio extends Efeito {
 				p.fita(q, q.add(0.04, 0.22, 0.02), 0.008, 0.035, 0xFF3A28, 0, (float) Math.sin(h * Math.PI) * 0.8f * v);
 			}
 		}
+		if (t > SOBE) {
+			float q = fase(t, SOBE, DE_PE) * v;
+			Vec3 boca = c.subtract(f.scale(17.2)).add(0, 6 - 17 * (1 - q), 0);
+			p.brilho(boca, 5.2, 0xC00C14, 0.5f * q * (0.8f + 0.2f * (float) Math.sin(t * 0.2)));
+			p.brilho(boca, 2.2, 0xFF6040, 0.35f * q);
+		}
 		if (t > CORTES) {
 			float s = t - CORTES;
 			for (int k = 0; k < 2; k++) {
@@ -544,7 +651,7 @@ final class Dominio extends Efeito {
 
 	/** Cortes longos que atravessam a área inteira, em levas que vão ficando mais cheias. */
 	private void cortesLongos(Pincel p, float t, Cortes.Camada k) {
-		// Primeiro se vê a pedra fatiada; só depois a área inteira é cortada
+		// Primeiro se veem as pedras fatiadas; só depois a área inteira é cortada
 		if (t < CORTES + 16) return;
 		// Anel de corte que se abre no primeiro golpe e continua girando no alto, em volta do templo
 		float abre = Pincel.suave((t - CORTES - 16) / 24);

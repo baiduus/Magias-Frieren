@@ -205,6 +205,9 @@ final class Cortes {
 			double f = s / dura, tam = esc * (0.05 + 0.1 * acaso(e, 103)) * Math.min(1, s / 1.5) * (1 - Pincel.suave((s - dura * 0.65f) / (dura * 0.35f)));
 			if (tam < 0.004) continue;
 			Vec3 o = c.add(Math.cos(g) * sai, alto * 4 * f * (1 - f) * 0.9, Math.sin(g) * sai);
+			// Uma pedra que passa rente à câmera taparia a cena
+			tam *= Math.clamp((p.cam.distanceTo(o) - 1.5) / 5, 0, 1);
+			if (tam < 0.004) continue;
 			double y = g + s * 0.09 * (i % 2 == 0 ? 1 : -1), b = 0.6 + acaso(e, 104) + s * 0.05;
 			Vec3 m = new Vec3(Math.cos(y) * Math.cos(b), Math.sin(b), Math.sin(y) * Math.cos(b)).normalize();
 			Vec3[] lados = Pincel.base(m);

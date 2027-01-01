@@ -1057,7 +1057,7 @@ public class TesteVisual implements FabricClientGameTest {
 		fuga();
 		filmar(Magia.DESMANTELAR, 50, 4, 30, 2, 4, 7);
 		filmar(Magia.CLIVAR, 70, 4, 30, 3, 6, 10);
-		tecnica(Magia.SANTUARIO, 60, 14, 50, 60, 75, 105, 120, 150, 180, 205, 218, 232, 240, 246, 252, 262, 276, 300, 400, 440, 450);
+		tecnica(Magia.SANTUARIO, 60, 14, 50, 60, 75, 105, 120, 150, 180, 205, 218, 232, 240, 246, 252, 262, 276, 300, 400, 440, 450, 462);
 
 		terrenoAberto();
 		botaoDireito();
