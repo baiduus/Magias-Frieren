@@ -351,7 +351,8 @@ final class Cortes {
 				Vec3 l = b.subtract(a).cross(CIMA);
 				if (l.lengthSqr() < 1.0e-9) continue;
 				l = l.normalize();
-				Vec3 l0 = l.scale(larg * fecha * (0.12 + lente(f0 * 2 - 1))), l1 = l.scale(larg * fecha * (0.12 + lente(f1 * 2 - 1)));
+				// Rente à câmera a marca afina, para continuar sendo um corte e não uma faixa
+				Vec3 l0 = l.scale(larg * fecha * (0.12 + lente(f0 * 2 - 1)) * Math.clamp(p.cam.distanceTo(a) / 8, 0.25, 1)), l1 = l.scale(larg * fecha * (0.12 + lente(f1 * 2 - 1)) * Math.clamp(p.cam.distanceTo(b) / 8, 0.25, 1));
 				double calor = 1 - s / (dura * 0.75), outra = volta < 0 ? -1 : t - volta - quando.get(i) * 0.5;
 				if (outra >= 0) calor = Math.max(calor, 1.1 - outra / 14);
 				if (k == Camada.MIOLO) {
