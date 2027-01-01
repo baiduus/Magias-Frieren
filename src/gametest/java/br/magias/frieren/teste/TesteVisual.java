@@ -265,7 +265,7 @@ public class TesteVisual implements FabricClientGameTest {
 			foto("p_anda" + i);
 		}
 		c.getInput().releaseKey(o -> o.keyUp);
-		lado(20, 15);
+		lado(150, 4);
 		c.getInput().holdKey(o -> o.keyRight);
 		c.waitTicks(12);
 		foto("p_lado1");

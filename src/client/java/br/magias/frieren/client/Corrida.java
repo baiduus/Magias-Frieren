@@ -51,13 +51,8 @@ final class Corrida {
 		return a - 360 * (float) Math.floor((a + 180) / 360);
 	}
 
-	/** Um pulo: a perna que estava indo para a frente puxa o salto e a outra empurra o chão. */
+	/** Aviso de pulo; no ar, a Naiara e o Itadori dão uma volta. */
 	void pular(boolean doAr) {
-		// No ar, as pernas já estão abertas: elas voltam sozinhas para a pose de subida, sem trocar de lado
-		if (!noAr) {
-			peSalto = (fase - (float) Math.floor(fase)) < 0.5f ? 0 : 1;
-			tesoura.x = tesoura.antes = 0;
-		}
 		pouso = 99;
 		if (doAr && (estilo == 5 || estilo == 6)) volta = voltaAntes = 0;
 	}
@@ -95,8 +90,11 @@ final class Corrida {
 		arranca.passo(Math.clamp((v - antes) * 150, -6f, 12f), 8, 0.8f);
 		embalo.passo(faixa(v, 0.08f, 0.3f), 10, 1);
 		antes = chao || v > antes ? v : antes;
-		// Salto: as pernas e os braços trocam de lado no ar conforme a subida vira queda
-		if (!chao && !noAr && cima < 0.1f) tesoura.x = tesoura.antes = 0.55f;
+		// Salto: as pernas e os braços trocam de lado no ar conforme a subida vira queda; puxa o salto a perna que já ia para a frente
+		if (!chao && !noAr) {
+			peSalto = (fase - (float) Math.floor(fase)) < 0.5f ? 0 : 1;
+			tesoura.x = tesoura.antes = cima < 0.1f ? 0.55f : 0;
+		}
 		ar.passo(chao ? 0 : 1, chao ? 22 : 17, 1);
 		tesoura.passo(chao ? 1 : faixa(-cima, -0.3f, 0.2f), 9, 0.95f);
 		if (chao && noAr && cai > 0.22f) {
