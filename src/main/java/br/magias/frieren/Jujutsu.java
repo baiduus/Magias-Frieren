@@ -109,7 +109,7 @@ final class Jujutsu {
 
 	static void lancar(net.minecraft.world.entity.Entity e, Vec3 v) {
 		// Criatura pesada é empurrada menos, como nos golpes do próprio jogo
-		if (e instanceof LivingEntity vivo) v = v.scale(1 - Math.clamp(vivo.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE), 0, 1) * 0.8);
+		if (e instanceof LivingEntity vivo) v = v.scale(1 - Math.clamp(vivo.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE), 0, 1) * 0.5);
 		e.setDeltaMovement(v);
 		e.syncVelocity = true;
 	}
@@ -560,7 +560,9 @@ final class Jujutsu {
 				Vec3 rel = e.getBoundingBox().getCenter().subtract(olho);
 				double f = rel.dot(dir);
 				if (f < 0 || f > 14 || rel.subtract(dir.scale(f)).length() > raio * (0.5 + 0.6 * f / 14) + e.getBbWidth() * 0.5) continue;
-				lancar(e, dir.scale(0.95).add(0, dir.y < -0.5 ? 0 : 0.04, 0));
+				// Força contínua, não golpe: nem o golem resiste
+				e.setDeltaMovement(dir.scale(0.95).add(0, dir.y < -0.5 ? 0 : 0.04, 0));
+				e.syncVelocity = true;
 				if (t % 4 != 0) continue;
 				// Sem ter para onde ir, o corpo é esmagado
 				boolean prensado = e.horizontalCollision || dir.y < -0.5 && e.onGround();
