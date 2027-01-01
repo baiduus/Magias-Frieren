@@ -111,16 +111,17 @@ final class Rubra {
 			float a = some(t, viagem, viagem + 4);
 			Vec3 c = de.add(dir.scale(longe * f));
 			double cauda = Math.min(longe * f, 5 + 5 * tam);
-			for (int j = 0; j < 5; j++) {
+			// Uma cauda só, larga e macia, com um segundo fio colado nela
+			for (int j = 0; j < 2; j++) {
 				int n = 15;
 				Vec3[] v = new Vec3[n];
 				double[] w = new double[n];
 				for (int k = 0; k < n; k++) {
 					double u = k / (n - 1.0);
-					v[k] = Pincel.ponto(c.subtract(dir.scale(u * cauda)), base[0], base[1], (0.12 + 0.5 * u) * tam, j * Math.TAU / 5 + u * 6 - t * 0.9);
-					w[k] = 0.2 * tam * Math.pow(1 - u, 0.8) + 0.004;
+					v[k] = Pincel.ponto(c.subtract(dir.scale(u * cauda)), base[0], base[1], j * 0.13 * Math.sin(Math.PI * u) * tam, u * 7 - t * 0.9);
+					w[k] = (j == 0 ? 0.42 : 0.16) * tam * Math.pow(1 - u, 0.8) + 0.004;
 				}
-				FogoCel.fitaCor(p, v, w, t, j * 5, a, cheio, FogoCel.VIVO);
+				Aura.rastro(p, v, w, FogoCel.VIVO, a * 0.9f, cheio, true);
 			}
 			if (f < 1) nucleo(p, c, 0.34 * tam, t, a, 1, cheio);
 		}
