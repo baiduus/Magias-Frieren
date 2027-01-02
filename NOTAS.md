@@ -11,7 +11,12 @@ Minecraft 26.4.1, Fabric Loader 0.20.1 ou mais novo. Na pasta `mods`: este `.jar
 | Escudo | Segurar **V** |
 | Voar / pousar | **G** (Ctrl acelera, Espaço sobe, Shift desce) |
 
-Zoltraak, Salva de Zoltraak, Reelseiden, Judradjim, Vollzanbel, Jilwer e Campo de Flores.
+Zoltraak, Salva de Zoltraak, Reelseiden, Judradjim, Vollzanbel, Jilwer, Campo de Flores, Torrente Esmeralda, Estrelas Caçadoras e Geada Crescente.
+
+- **Zoltraak:** toque solta o feixe comum. Segurando, carrega até Denso (0,7 s) e Pleno (1,9 s).
+- **Torrente Esmeralda:** segure para manter o feixe, até 5,5 s ou até a mana acabar. Quanto mais tempo, mais forte.
+- **Estrelas Caçadoras:** de 5 a 8 estrelas, conforme o nível, perseguem quem está na sua frente.
+- **Geada Crescente:** deixa lento, depois quase parado, depois preso por 3 s. Bater em quem está preso estilhaça o gelo e causa muito mais dano. Criaturas com mais de 150 de vida só ficam lentas.
 
 ## Jujutsu (aba "Energia Amaldiçoada")
 
@@ -119,6 +124,7 @@ Mod de fã, sem ligação com os autores de Frieren ou Jujutsu Kaisen.
 - Animações (`tools/animacoes.py`): `trajetos` liga as poses numa curva contínua (só golpe é salto seco), `na_curva` abre um arco para as mãos e `vida` mantém o corpo respirando. No jogo, `Animador.Peso` mistura os giros pelo caminho mais curto (quatérnios); nunca some ângulos crus.
 - Regras de efeito (0.17.0), do guia de prompts do dono do mod: três fases (preparação, impacto, resto que se desfaz); nada some por transparência, tudo afina ou se rasga na direção do golpe; corte desliza em ~5 ticks e se rasga em ~7 (`Cortes.fio`), quente só na frente e com vento por fora; impacto só quando acerta; dano no tick em que o desenho chega (`Jujutsu.quandoChegar`); câmera no máximo 1,5 grau por 6 ticks e respeitando as opções do jogo (`Tremor`); pausa de 1 a 3 ticks; empurrão respeita a resistência; onda de choque nunca é círculo perfeito (`Pincel.onda`); clarão não é cortado pelo chão (`Pincel.clarao`). Referência de técnica: minecraft-mod-anti-ai (MIT), só ideias, nenhum código copiado.
 - Chamas de energia (0.16.1): sempre o traço pintado do `FogoCel`, curtas, largas, pouco onduladas e todas lambendo para o mesmo lado (frente e cima). Nunca braços finos abrindo de um ponto (parece polvo) nem raios saindo todos do centro. Aura esfumaçada foi testada na 0.16.0 e recusada.
+- Magias com tempo próprio (0.19.0): regras em `Arcano`, desenho em `Arcana`; as contas de posição (`estrela`, `voo`, `virar`, `alcance`) são públicas no servidor e usadas pelos dois lados. Toda conjuração tem três etapas: anel, runas e estrela, mana correndo para o centro (`Efeitos.Circulo`, `Arcana.fios`). Gelo é cristal opaco facetado (`Arcana.cristal`), nunca vidro. O Spell Engine (GPL-3.0) foi consultado só como ideia (projétil que começa a caçar depois de sair, feixe mantido com batidas); nenhum código copiado.
 - Santuário (0.18.0), refeito do zero. Ideia única: o golpe já aconteceu, só falta aparecer. Todo corte é fio claro (`Cortes.medida`) > instante parado > abre inteiro em dois ticks > se rasga em ilhas e cerdas (`Cortes.tinta`, `Cortes.fio`). Branco é uma linha fina fora do centro, só enquanto quente. Desmantelar: três talhos que formam um desenho. Clivar: fios medem o corpo e abrem juntos no tick do dano. Teia: chão riscado em três direções, nenhuma linha pelo centro. Anéis viraram dois arcos abertos. Domínio: o templo completo (`Dominio.templo`) fica inteiro no centro, a pedido do dono do mod: não tirar. Em volta, seis pedras (`Dominio.pedra`) aparecem fatiadas, e um corte no céu é a luz do lugar.
 - Cenas (0.18.0, `Cinematica`): Santuário em cinco atos presos ao áudio, preparo e soltura do Corte do Mundo e explosão da Fuga (só a mais de 18 blocos). Antes de cada pico a tela escurece; depois vem o quadro de impacto, um por golpe. Shift fecha a cena sem cancelar o golpe e a continuação não volta (`pulou`).
 - Santuário (0.15.0, em parte trocado pela 0.18.0): todo corte passa por `Cortes.rasgo` (reto, borda preta, corpo vermelho e miolo quase branco, pintado e não somado para não virar laranja sobre a grama). `Sulco` é a fenda brilhante, `estouro` as agulhas do impacto, `centelhas` as faíscas, `lascas` as pedras pontudas dos golpes fortes, `trilha` e `anelAberto` os anéis da Teia e do domínio. Proibido: quadrado, bola de fumaça, tremor e vidro; Corte do Mundo é um corte só.

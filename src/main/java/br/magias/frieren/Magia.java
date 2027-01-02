@@ -61,7 +61,12 @@ public enum Magia {
 	PLENA(6, "lua_plena", 20, 500, 8, "lua_plena", 0xFFF0C0),
 	ECLIPSE(6, "eclipse", 60, 360, 24, "eclipse", 0xFFB45A),
 	QUEDA(6, "queda_da_lua", 95, 700, 38, "queda_da_lua", 0xF4F0DC),
-	PLENILUNIO(6, "mar_de_plenilunio", 100, 1200, 80, "dominio_plenilunio", 0xBFD0FF);
+	PLENILUNIO(6, "mar_de_plenilunio", 100, 1200, 80, "dominio_plenilunio", 0xBFD0FF),
+
+	// Magias de mana com carga, duração e perseguição
+	TORRENTE(0, "torrente_esmeralda", 18, 90, 12, "conjurar_torrente", 0x3FE08A),
+	ESTRELAS(0, "estrelas_cacadoras", 30, 90, 16, "conjurar_estrelas", 0xFFC46B),
+	GEADA(0, "geada_crescente", 34, 130, 12, "conjurar_geada", 0x9FE4FF);
 
 	public static final Magia[] TODAS = values();
 	public static final int MAGO = 0, ILIMITADO = 1, SANTUARIO_ESTILO = 2, SOMBRAS = 3, CORPO = 4, ITADORI = 5, NAIARA = 6;
@@ -122,16 +127,12 @@ public enum Magia {
 		};
 	}
 
-	/** Técnicas do Ilimitado que continuam enquanto a tecla está apertada. */
-	public boolean segura() {
-		return this == AZUL || this == VERMELHO || this == ROXO;
-	}
-
 	/** Ticks segurando para chegar à variante 1 ou 2, contados depois do preparo. */
 	public int nivelSegurar(int nivel) {
 		return switch (this) {
 			case AZUL -> nivel == 1 ? 24 : 64;
 			case VERMELHO -> nivel == 1 ? 14 : 44;
+			case ZOLTRAAK -> nivel == 1 ? 14 : 38;
 			default -> nivel == 1 ? 24 : 60;
 		};
 	}
@@ -141,6 +142,7 @@ public enum Magia {
 		return switch (this) {
 			case AZUL -> 180;
 			case VERMELHO -> 120;
+			case ZOLTRAAK -> 100;
 			default -> 160;
 		};
 	}

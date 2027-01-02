@@ -48,16 +48,20 @@ final class Efeitos {
 		void luz(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
 			if (e == null) return;
-			float prog = Pincel.suave(t / Math.max(3, magia.preparo * 0.8f));
+			// Três etapas: o anel é riscado, as runas e a estrela acendem, e a mana corre para o centro até o círculo travar
+			float etapa = t / Math.max(3, magia.preparo * 0.8f), prog = (Pincel.suave(etapa * 3) + Pincel.suave(etapa * 3 - 1) + Pincel.suave(etapa * 3 - 2)) / 3;
 			float a = some(t, magia.preparo + 2, vida);
 			double pulso = t > magia.preparo ? 1 + (t - magia.preparo) * 0.05 : 1;
 			Vec3 olhar = e.getViewVector(pt);
 			boolean fp = primeiraPessoa(e);
-			if (magia == Magia.FLORES || magia == Magia.CHAMAS) {
+			if (magia == Magia.FLORES || magia == Magia.CHAMAS || magia == Magia.ESTRELAS || magia == Magia.GEADA) {
 				Vec3 pes = e.getPosition(pt).add(0, 0.04, 0);
 				p.circulo(pes, CIMA, 1.7 * pulso, magia.cor, a, t * 0.06, prog, 11);
 				p.circulo(pes.add(0, 0.5 * prog, 0), CIMA, 1.15 * pulso, magia.cor, a * 0.55f, -t * 0.09, prog, 12);
-				if (magia == Magia.FLORES) return;
+				if (magia != Magia.CHAMAS) {
+					Arcana.fios(p, pes.add(0, 0.2, 0), CIMA, 2.6, 14, t, magia.cor, a * Pincel.suave(etapa * 2 - 0.6f));
+					return;
+				}
 			}
 			if (magia == Magia.CORTE) {
 				// Círculo no chão e mana correndo para a ponta do cajado, recolhido atrás do corpo
@@ -78,6 +82,7 @@ final class Efeitos {
 			float alfa = fp ? a * 0.6f : a;
 			p.circulo(c, olhar, raio * pulso, magia.cor, alfa, t * 0.12, prog, magia.ordinal() * 7L + 1);
 			p.circulo(c.add(olhar.scale(0.35)), olhar, raio * 0.52 * pulso, magia.cor, alfa * 0.8f, -t * 0.2, prog, 5);
+			Arcana.fios(p, c, olhar, 1.8, 14, t, magia.cor, alfa * Pincel.suave(etapa * 2 - 0.6f) * some(t, magia.preparo, magia.preparo + 2));
 			p.brilho(c, 0.25 + 0.35 * prog, Pincel.misturar(magia.cor, BRANCO, 0.6f), alfa * 0.7f * prog);
 		}
 	}
@@ -115,19 +120,26 @@ final class Efeitos {
 		final Vec3 ate;
 		final double escala;
 
-		Feixe(Vec3 de, Vec3 ate, boolean grande) {
-			super(grande ? 17 : 12);
+		Feixe(Vec3 de, Vec3 ate, int nivel) {
+			super(nivel == 0 ? 12 : 14 + 3 * nivel);
 			this.de = de;
 			this.ate = ate;
-			this.escala = grande ? 1 : 0.55;
-			Tremor.bater(de, grande ? 0.42 : 0.2, 12);
-			Tremor.bater(ate, grande ? 0.4 : 0.2, 14);
+			this.escala = nivel == 0 ? 0.55 : nivel == 1 ? 1 : nivel == 2 ? 1.55 : 2.3;
+			Tremor.bater(de, 0.2 + 0.2 * nivel, 12);
+			Tremor.bater(ate, 0.2 + 0.2 * nivel, 14 + 4 * nivel);
+			if (nivel == 3) Tremor.impacto(de, 24);
 		}
 
 		private double largura(float t) {
 			double abre = Pincel.suave(t / 2.2f);
 			double fecha = 1 - Math.pow(Math.clamp((t - 4) / (vida - 4), 0, 1), 1.6);
 			return escala * abre * fecha * (1 + 0.08 * Math.sin(t * 5));
+		}
+
+		/** O feixe nasce fino na ponta do cajado e chega à largura cheia um pouco adiante. */
+		private Vec3 boca(Vec3 fim) {
+			double c = de.distanceTo(fim);
+			return c < 0.1 ? fim : de.lerp(fim, Math.min(1, (0.6 + 0.9 * escala) / c));
 		}
 
 		private Vec3 cabeca(float t) {
@@ -138,8 +150,11 @@ final class Efeitos {
 		void sombra(Pincel p, float t, float pt) {
 			double l = largura(t);
 			Vec3 fim = cabeca(t);
-			p.fita(de, fim, 0.95 * l, 0.95 * l, 0x1A0B33, 0.85f, 0.85f);
-			p.barra(de, fim, 0.36 * l, 0.36 * l, 0x140826, 0.9f, 0.9f);
+			Vec3 corpo = boca(fim);
+			p.fita(de, corpo, 0.3 * l, 0.95 * l, 0x1A0B33, 0.5f, 0.85f);
+			p.fita(corpo, fim, 0.95 * l, 0.95 * l, 0x1A0B33, 0.85f, 0.85f);
+			p.barra(de, corpo, 0.06 * l, 0.36 * l, 0x140826, 0.9f, 0.9f);
+			p.barra(corpo, fim, 0.36 * l, 0.36 * l, 0x140826, 0.9f, 0.9f);
 		}
 
 		@Override
@@ -147,9 +162,15 @@ final class Efeitos {
 			double l = largura(t);
 			if (l <= 0.005) return;
 			Vec3 fim = cabeca(t);
-			p.fita(de, fim, 0.8 * l, 0.8 * l, 0x7A3DFF, 0.55f, 0.55f);
-			p.fita(de, fim, 0.42 * l, 0.42 * l, 0xC9A8FF, 0.9f, 0.9f);
-			p.barra(de, fim, 0.15 * l, 0.15 * l, BRANCO, 1, 1);
+			Vec3 corpo = boca(fim);
+			p.fita(de, corpo, 0.2 * l, 0.8 * l, 0x7A3DFF, 0.55f, 0.55f);
+			p.fita(corpo, fim, 0.8 * l, 0.8 * l, 0x7A3DFF, 0.55f, 0.55f);
+			p.fita(de, corpo, 0.08 * l, 0.42 * l, 0xA070FF, 0.9f, 0.9f);
+			p.fita(corpo, fim, 0.42 * l, 0.42 * l, 0xA070FF, 0.9f, 0.9f);
+			// O branco engrossa menos que o resto: feixe maior é mais violeta, não mais clarão
+			double branco = 0.15 * l / Math.sqrt(Math.max(1, escala));
+			p.barra(de, corpo, 0.03 * l, branco, BRANCO, 1, 1);
+			p.barra(corpo, fim, branco, branco, BRANCO, 1, 1);
 
 			Vec3 dir = ate.subtract(de);
 			double comp = dir.length();
@@ -165,7 +186,7 @@ final class Efeitos {
 					double s = i / 3.0;
 					double r = (0.34 + t * 0.035) * escala;
 					Vec3 q = Pincel.ponto(de.add(dir.scale(s)), b[0], b[1], r, s * 1.5 - t * 0.9 + k * Math.PI);
-					float a = (float) (0.75 * (1 - s / 27) * some(t, 5, vida));
+					float a = (float) (0.75 * (1 - s / 27) * some(t, 5, vida) * Math.min(1, s / (2 * escala)));
 					if (antes != null) p.fita(antes, q, 0.05 * escala, 0.05 * escala, 0xB68CFF, a, a);
 					antes = q;
 				}
@@ -175,9 +196,9 @@ final class Efeitos {
 				double s = 1.2 + k * 2.4 + t * 0.9;
 				if (s > comp) continue;
 				double r = (0.35 + t * 0.07 + k * 0.08) * escala;
-				p.anel(de.add(dir.scale(s)), b[0], b[1], r, r * 1.22, 0xD8C2FF, 0.6f * some(t, 3, vida), 0, 0, Math.TAU);
+				p.onda(de.add(dir.scale(s)), b[0], b[1], r, r * 1.3, 0xD8C2FF, 0.6f * some(t, 3, vida), 0);
 			}
-			p.brilho(de, 1.1 * l + 0.1, 0xCDB4FF, 0.8f);
+			p.brilho(de, 0.3 + 0.55 * l, 0xB48CFF, 0.6f);
 			if (t > 1.2f) impacto(p, ate, dir, (t - 1.2f) / (vida - 1.2f), escala, 0xB48CFF);
 		}
 	}
@@ -189,8 +210,8 @@ final class Efeitos {
 		p.brilho(c, (0.7 + 1.3 * e) * escala, cor, a);
 		p.brilho(c, 0.6 * escala * (1 - q * 0.6), BRANCO, a);
 		Vec3[] b = Pincel.base(dir);
-		p.anel(c.subtract(dir.scale(0.06)), b[0], b[1], 1.7 * e * escala, (1.7 * e + 0.28) * escala, Pincel.misturar(cor, BRANCO, 0.5f), a, 0, 0, Math.TAU);
-		p.anel(c.subtract(dir.scale(0.1)), b[0], b[1], 1.0 * e * escala, (1.0 * e + 0.12) * escala, cor, a, 0, 0, Math.TAU);
+		p.onda(c.subtract(dir.scale(0.06)), b[0], b[1], 1.7 * e * escala, (1.7 * e + 0.34) * escala, Pincel.misturar(cor, BRANCO, 0.5f), a, 0);
+		p.onda(c.subtract(dir.scale(0.1)), b[0], b[1], 1.0 * e * escala, (1.0 * e + 0.16) * escala, cor, a, 0);
 		Random r = new Random(Double.hashCode(c.x + c.z));
 		for (int i = 0; i < 11; i++) {
 			Vec3 raio = new Vec3(r.nextGaussian(), r.nextGaussian(), r.nextGaussian()).normalize().subtract(dir.scale(0.55)).normalize();

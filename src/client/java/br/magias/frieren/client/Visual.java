@@ -46,7 +46,7 @@ final class Visual {
 	static void receber(Rede.Efeito e) {
 		switch (e.tipo()) {
 			case Rede.Efeito.CIRCULO -> ATIVOS.add(new Efeitos.Circulo(e.entidade(), Magia.de(e.extra())));
-			case Rede.Efeito.FEIXE -> ATIVOS.add(new Efeitos.Feixe(e.de(), e.ate(), e.extra() == 1));
+			case Rede.Efeito.FEIXE -> ATIVOS.add(new Efeitos.Feixe(e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.SALVA -> ATIVOS.add(new Efeitos.Salva(e.entidade()));
 			case Rede.Efeito.RAIO -> ATIVOS.add(new Efeitos.Raio(e.de(), e.ate(), e.extra() == 1));
 			case Rede.Efeito.CHAMAS -> ATIVOS.add(new Efeitos.Chamas(e.entidade()));
@@ -92,9 +92,10 @@ final class Visual {
 			case Rede.Efeito.DOMINIO_FIM -> {
 				for (Efeito a : ATIVOS) if (a instanceof Dominio d && d.dono == e.entidade() && d.fim < 0) d.acabar();
 			}
-			case Rede.Efeito.SEGURAR -> ATIVOS.add(new EfeitosJujutsu.Segurar(e.entidade(), Magia.de(e.extra())));
+			case Rede.Efeito.SEGURAR -> ATIVOS.add(Magia.de(e.extra()) == Magia.TORRENTE ? new Arcana.Torrente(e.entidade()) : new EfeitosJujutsu.Segurar(e.entidade(), Magia.de(e.extra())));
 			case Rede.Efeito.SEGURAR_FIM -> {
 				for (Efeito a : ATIVOS) if (a instanceof EfeitosJujutsu.Segurar g && g.dono == e.entidade()) g.acabar();
+				for (Efeito a : ATIVOS) if (a instanceof Arcana.Torrente g && g.dono == e.entidade()) g.acabar();
 			}
 			case Rede.Efeito.AZUL_MOVE -> {
 				EfeitosJujutsu.Azul z = azul(e.entidade());
@@ -137,6 +138,18 @@ final class Visual {
 			case Rede.Efeito.ECLIPSE -> ATIVOS.add(new Naiara.Eclipse(e.de(), e.ate().x));
 			case Rede.Efeito.LUA_CAI -> ATIVOS.add(new Naiara.LuaCai(e.de(), e.ate().x, e.ate().y, e.extra()));
 			case Rede.Efeito.PILAR_AGUA -> ATIVOS.add(new Naiara.Pilar(e.de()));
+			case Rede.Efeito.ESTRELAS -> ATIVOS.add(new Arcana.Constelacao(e.entidade(), e.extra()));
+			case Rede.Efeito.ESTRELA -> ATIVOS.add(new Arcana.Estrela(e.entidade(), e.de(), e.ate(), e.extra()));
+			case Rede.Efeito.ESTRELA_BATE -> {
+				for (Efeito a : ATIVOS) if (a instanceof Arcana.Estrela g && g.serie == e.extra()) g.bateu = true;
+				ATIVOS.add(new Arcana.Acerto(e.de()));
+			}
+			case Rede.Efeito.GEADA -> ATIVOS.add(new Arcana.Geada(e.de(), e.ate()));
+			case Rede.Efeito.CRISTAL -> ATIVOS.add(new Arcana.Preso(e.entidade(), e.de(), e.ate().x, e.ate().y, e.extra()));
+			case Rede.Efeito.CRISTAL_QUEBRA -> {
+				ATIVOS.removeIf(a -> a instanceof Arcana.Preso g && g.alvo == e.entidade());
+				ATIVOS.add(new Arcana.Estilha(e.de(), e.ate().x, e.ate().y));
+			}
 			case Rede.Efeito.RAJADA -> ATIVOS.add(new Itadori.Rajada(e.entidade()));
 			case Rede.Efeito.CHUTE -> {
 				ATIVOS.add(new Itadori.Chute(e.de(), e.ate().x, e.extra()));

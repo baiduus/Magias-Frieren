@@ -28,7 +28,7 @@ mensagem.magiasfrieren.precisa_cajado|Segure um cajado para começar a voar|Hold
 mensagem.magiasfrieren.voo_acabou|Sua mana acabou, você está caindo devagar|You ran out of mana and are falling slowly
 mensagem.magiasfrieren.nivel|Nível %s|Level %s
 magia.magiasfrieren.zoltraak|Zoltraak|Zoltraak
-magia.magiasfrieren.zoltraak.desc|Feixe que atravessa todos os inimigos|Beam that pierces every enemy
+magia.magiasfrieren.zoltraak.desc|Feixe que atravessa todos; segure para carregar|Beam that pierces everyone; hold to charge
 magia.magiasfrieren.salva|Salva de Zoltraak|Zoltraak Volley
 magia.magiasfrieren.salva.desc|Cinco círculos disparam em sequência|Five circles fire in sequence
 magia.magiasfrieren.reelseiden|Reelseiden|Reelseiden
@@ -41,6 +41,14 @@ magia.magiasfrieren.jilwer|Jilwer|Jilwer
 magia.magiasfrieren.jilwer.desc|Avanço em alta velocidade|High-speed dash
 magia.magiasfrieren.campo_de_flores|Campo de Flores|Field of Flowers
 magia.magiasfrieren.campo_de_flores.desc|Faz flores nascerem e cura quem está perto|Grows flowers and heals those nearby
+magia.magiasfrieren.zoltraak.1|Zoltraak Denso|Dense Zoltraak
+magia.magiasfrieren.zoltraak.2|Zoltraak Pleno|Full Zoltraak
+magia.magiasfrieren.torrente_esmeralda|Torrente Esmeralda|Emerald Torrent
+magia.magiasfrieren.torrente_esmeralda.desc|Segure: feixe contínuo que esquenta com o tempo|Hold: continuous beam that heats up over time
+magia.magiasfrieren.estrelas_cacadoras|Estrelas Caçadoras|Hunting Stars
+magia.magiasfrieren.estrelas_cacadoras.desc|Estrelas que perseguem quem está na sua frente|Stars that chase whoever is in front of you
+magia.magiasfrieren.geada_crescente|Geada Crescente|Creeping Frost
+magia.magiasfrieren.geada_crescente.desc|Cristaliza aos poucos; bata no gelo para estilhaçar|Crystallizes step by step; strike the ice to shatter it
 tela.magiasfrieren.custo_energia|%s de energia|%s energy
 item.magiasfrieren.pergaminho_ilimitado|Pergaminho: Ilimitado|Scroll: Limitless
 item.magiasfrieren.pergaminho_santuario|Pergaminho: Santuário|Scroll: Shrine

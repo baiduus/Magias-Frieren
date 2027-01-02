@@ -135,7 +135,16 @@ def d_pas(d, c, l):
 def d_flo(d, c, l):
     for k in range(5): x, y = pol(128, 128, 48, -math.pi / 2 + k * math.tau / 5); d.ellipse([x - 36, y - 36, x + 36, y + 36], fill=l, outline=c + (255,), width=7)
     d.ellipse([102, 102, 154, 154], fill=(255, 224, 120, 255))
-for a in [('zoltraak', 'b48cff', d_zol), ('salva', '9c7bff', d_sal), ('reelseiden', '7cc6ff', d_cor), ('judradjim', 'ffd34d', d_rai), ('vollzanbel', 'ff6a24', d_cha), ('jilwer', '5fe0bd', d_pas), ('campo_de_flores', 'ff8fc8', d_flo)]: icone(*a)
+def d_tor(d, c, l):
+    for s in (-1, 1): d.line([(40 + k * 6, 200 - k * 5 + s * 26 * math.sin(k * .42)) for k in range(30)], fill=c + (255,), width=13, joint='curve')
+    d.polygon([(36, 190), (50, 214), (226, 64), (206, 36)], fill=l); d.polygon([(46, 196), (54, 206), (216, 54), (208, 46)], fill=(255, 255, 255, 255))
+def d_est(d, c, l):
+    P = [(58, 176), (88, 92), (148, 62), (204, 104), (176, 180)]; d.line(P, fill=c + (255,), width=6)
+    for (x, y), r in zip(P, (22, 30, 24, 40, 26)): d.polygon([pol(x, y, r if k % 2 == 0 else r * .28, -math.pi / 2 + k * math.pi / 4) for k in range(8)], fill=(255, 255, 255, 255) if r == 40 else l)
+def d_gea(d, c, l):
+    for x, h, w, t in ((70, 92, 24, -22), (186, 104, 24, 20), (102, 142, 28, -9), (156, 150, 28, 9), (128, 190, 32, 0)):
+        d.polygon([(x - w, 216), (x - w * .7 + t, 236 - h * .75), (x + t * 1.6, 224 - h), (x, 216)], fill=l); d.polygon([(x, 216), (x + t * 1.6, 224 - h), (x + w * .7 + t, 236 - h * .75), (x + w, 216)], fill=mix(c, (20, 60, 130), .3) + (255,))
+for a in [('zoltraak', 'b48cff', d_zol), ('salva', '9c7bff', d_sal), ('reelseiden', '7cc6ff', d_cor), ('judradjim', 'ffd34d', d_rai), ('vollzanbel', 'ff6a24', d_cha), ('jilwer', '5fe0bd', d_pas), ('campo_de_flores', 'ff8fc8', d_flo), ('torrente_esmeralda', '3fe08a', d_tor), ('estrelas_cacadoras', 'ffc46b', d_est), ('geada_crescente', '9fe4ff', d_gea)]: icone(*a)
 
 B_ = (255, 255, 255, 255)
 def esfera(d, x, y, r, c):

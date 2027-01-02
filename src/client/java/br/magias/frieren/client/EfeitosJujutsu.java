@@ -395,6 +395,7 @@ final class EfeitosJujutsu {
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
 			Entity e = entidade(dono);
+			if (e != null && m == Magia.ZOLTRAAK) Arcana.nucleoCarga(p, e, t, pt, fim < 0 ? 1 : some(t, fim, fim + 3));
 			if (e != null && m == Magia.VERMELHO) carregado(p, e, carga(t), t, pt, (fim < 0 ? 1 : some(t, fim, fim + 3)) * Pincel.suave((t + 2) / 4), 0, true);
 		}
 
@@ -456,6 +457,7 @@ final class EfeitosJujutsu {
 				p.onda(pes.add(0, 0.1, 0), X, Z, r, r + 0.45, m.cor, a * some(s, 2, 14), 0);
 			}
 			switch (m) {
+				case ZOLTRAAK -> Arcana.carga(p, e, t, pt, a);
 				case AZUL -> {
 					// Fios de atração ligam os dedos à esfera
 					Azul z = Visual.azul(dono);

@@ -23,6 +23,8 @@ public final class Rede {
 	public static final int SOLTAR = 5;
 	/** Pulo de longa distância (0) ou passo no ar (1). */
 	public static final int SALTO = 6;
+	/** O botão direito continua apertado com o cajado na mão. */
+	public static final int SEGURAR = 7;
 
 	/** Cliente -> servidor. */
 	public record Acao(int acao, int valor) implements CustomPacketPayload {
@@ -75,7 +77,8 @@ public final class Rede {
 				SEGURAR = 29, SEGURAR_FIM = 30, AZUL_MOVE = 31, AZUL_FIM = 32, VERMELHO_ONDA = 33, GRADE = 34, TEIA = 35, MUNDO = 36, CORTE_ACERTO = 37, ROXO_CEU = 38,
 				RAJADA = 39, CHUTE = 40, SANGUE = 41, ALMA = 42, PULO = 43,
 				TELEPORTE = 44, ORBITAL = 45, PRESSAO = 46, RELANCE = 47, ATRACAO = 48,
-				FASE = 49, ONDA_PRATA = 50, REFLUXO = 51, ESPELHO = 52, ESPELHO_BATE = 53, CORRENTE = 54, PLENA = 55, ECLIPSE = 56, LUA_CAI = 57, PILAR_AGUA = 58, ESPELHO_QUEBRA = 59, DISSIPA = 60;
+				FASE = 49, ONDA_PRATA = 50, REFLUXO = 51, ESPELHO = 52, ESPELHO_BATE = 53, CORRENTE = 54, PLENA = 55, ECLIPSE = 56, LUA_CAI = 57, PILAR_AGUA = 58, ESPELHO_QUEBRA = 59, DISSIPA = 60,
+				ESTRELAS = 61, ESTRELA = 62, ESTRELA_BATE = 63, GEADA = 64, CRISTAL = 65, CRISTAL_QUEBRA = 66;
 		public static final Type<Efeito> TYPE = new Type<>(MagiasFrieren.id("efeito"));
 		public static final StreamCodec<RegistryFriendlyByteBuf, Efeito> CODEC = codec((b, e) -> {
 			b.writeVarInt(e.tipo);
@@ -128,6 +131,9 @@ public final class Rede {
 					}
 				}
 				case SOLTAR -> Conjurador.sessao(p).segurando = false;
+				case SEGURAR -> {
+					if (Itens.cajadoNaMao(p) != null) Conjurador.sessao(p).segurando = true;
+				}
 				case INFINITO -> {
 					if (Conjurador.feiticeiro(p) && Anexos.dados(p).estilo() == Magia.ILIMITADO) Jujutsu.infinito(p);
 				}

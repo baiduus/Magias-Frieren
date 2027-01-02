@@ -32,6 +32,8 @@ public class MagiasCliente implements ClientModInitializer {
 	/** O ajuste do campo de visão está valendo. */
 	public static boolean visaoAjustada;
 	private static boolean segurando;
+	/** O botão direito está apertado com o cajado: a magia pode ser carregada ou mantida. */
+	private static boolean cajadoSegura;
 
 	private static KeyMapping tecla(String nome, int codigo, KeyMapping.Category categoria) {
 		return KeyMappingHelper.registerKeyMapping(new KeyMapping("key.magiasfrieren." + nome, InputConstants.Type.KEYBOARD, codigo, categoria));
@@ -63,7 +65,7 @@ public class MagiasCliente implements ClientModInitializer {
 
 	private static void teclas(Minecraft mc) {
 		if (mc.player == null) {
-			escudoPedido = false;
+			escudoPedido = cajadoSegura = false;
 			return;
 		}
 		while (TECLA_VOO.consumeClick()) {
@@ -93,6 +95,10 @@ public class MagiasCliente implements ClientModInitializer {
 		if (segurando && (!apertada || !feiticeiro)) {
 			segurando = false;
 			ClientPlayNetworking.send(new Rede.Acao(Rede.SOLTAR, 0));
+		}
+		if ((cajado && uso) != cajadoSegura) {
+			cajadoSegura = !cajadoSegura;
+			ClientPlayNetworking.send(new Rede.Acao(cajadoSegura ? Rede.SEGURAR : Rede.SOLTAR, 0));
 		}
 		boolean ilimitado = feiticeiro && estilo == Magia.ILIMITADO;
 		while (TECLA_GUARDA.consumeClick()) {

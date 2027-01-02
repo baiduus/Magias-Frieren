@@ -209,6 +209,7 @@ public final class Conjurador {
 			}
 		} else if (m.preparo > 0) {
 			Rede.efeito(p, m == Magia.SALVA ? Rede.Efeito.SALVA : Rede.Efeito.CIRCULO, p.position(), p.position(), m.ordinal());
+			if (m == Magia.ESTRELAS) Rede.efeito(p, Rede.Efeito.ESTRELAS, p.position(), p.position(), Arcano.quantasEstrelas(d.progresso()));
 			som(p, p.position(), SoundEvents.AMETHYST_BLOCK_CHIME, 1f, 1.2f);
 			som(p, p.position(), SoundEvents.ILLUSIONER_PREPARE_MIRROR, 0.35f, 1.7f);
 		}
@@ -227,13 +228,16 @@ public final class Conjurador {
 
 	private static void soltar(ServerPlayer p, Magia m, float poder) {
 		switch (m) {
-			case ZOLTRAAK -> zoltraak(p, ponta(p), mira(p, 56), 9 * poder, true);
+			case ZOLTRAAK -> Arcano.zoltraak(p, poder);
 			case SALVA -> salva(p, poder);
 			case CORTE -> corte(p, poder);
 			case RAIO -> raio(p, poder);
 			case CHAMAS -> chamas(p, poder);
 			case PASSO -> passo(p);
 			case FLORES -> flores(p);
+			case TORRENTE -> Arcano.torrente(p, poder);
+			case ESTRELAS -> Arcano.estrelas(p, poder);
+			case GEADA -> Arcano.geada(p, poder);
 			default -> { }
 		}
 	}
@@ -311,19 +315,21 @@ public final class Conjurador {
 
 	// ------------------------------------------------------------------ magias
 
-	private static void zoltraak(ServerPlayer p, Vec3 de, Vec3 mira, float dano, boolean grande) {
+	/** Nível 0 é o feixe fino da salva, 1 o comum, 2 e 3 os carregados. */
+	static void zoltraak(ServerPlayer p, Vec3 de, Vec3 mira, float dano, int nivel) {
+		boolean grande = nivel > 0;
 		Vec3 dir = mira.subtract(de);
 		if (dir.lengthSqr() < 1.0e-4) dir = p.getLookAngle();
 		dir = dir.normalize();
 		// A mira para na primeira criatura, mas o feixe atravessa todas até bater em um bloco
 		Vec3 ate = bloqueio(p, de, de.add(dir.scale(56)));
-		for (LivingEntity alvo : noCaminho(p, de, ate, grande ? 0.45 : 0.3)) {
+		for (LivingEntity alvo : noCaminho(p, de, ate, 0.3 + 0.15 * nivel + (nivel > 1 ? 0.15 * nivel : 0))) {
 			if (ferir(p, alvo, dano)) alvo.push(dir.x * 0.35, 0.08, dir.z * 0.35);
 		}
-		Rede.efeito(p, Rede.Efeito.FEIXE, de, ate, grande ? 1 : 0);
-		som(p, de, SoundEvents.WARDEN_SONIC_BOOM, grande ? 0.55f : 0.3f, grande ? 1.75f : 2f);
+		Rede.efeito(p, Rede.Efeito.FEIXE, de, ate, nivel);
+		som(p, de, SoundEvents.WARDEN_SONIC_BOOM, 0.3f + 0.25f * nivel, 2f - 0.25f * nivel);
 		som(p, ate, ESTILHACO, 1f, 0.7f);
-		Jujutsu.quebrar(p, ate.add(dir.scale(0.4)), grande ? 1 : 0.7, 3);
+		Jujutsu.quebrar(p, ate.add(dir.scale(0.4)), nivel > 1 ? 0.9 + 0.5 * nivel : grande ? 1 : 0.7, 2 + nivel);
 	}
 
 	private static void salva(ServerPlayer p, float poder) {
@@ -331,7 +337,7 @@ public final class Conjurador {
 			if (t % 3 != 0) return false;
 			int i = t / 3;
 			Vec3 mira = mira(p, 56);
-			zoltraak(p, posicaoSalva(p.position(), p.getYRot(), i), mira, 5 * poder, false);
+			zoltraak(p, posicaoSalva(p.position(), p.getYRot(), i), mira, 5 * poder, 0);
 			return i >= 4;
 		});
 	}

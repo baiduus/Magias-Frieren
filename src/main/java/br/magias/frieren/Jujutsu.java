@@ -129,14 +129,14 @@ final class Jujutsu {
 		return Conjurador.sessao(p).segurando && t < m.limiteSegurar() && Conjurador.feiticeiro(p) && gastar(p, m == Magia.AZUL ? 0.45f : 0.3f);
 	}
 
-	private static void comecarCarga(ServerPlayer p, Magia m) {
+	static void comecarCarga(ServerPlayer p, Magia m) {
 		Conjurador.sessao(p).carga = m;
 		Rede.efeito(p, Rede.Efeito.SEGURAR, p.position(), p.position(), m.ordinal());
 		Rede.transmitir(p, new Rede.Animar(p.getId(), m.id + "_segurar"));
 	}
 
 	/** Mantém o jogador ocupado enquanto segura e avisa quando uma variante fica pronta. */
-	private static void manterCarga(ServerPlayer p, Magia m, int t) {
+	static void manterCarga(ServerPlayer p, Magia m, int t) {
 		Conjurador.Sessao s = Conjurador.sessao(p);
 		s.ocupadoAte = s.relogio + 4;
 		s.recargas[m.ordinal()] = s.relogio + m.recarga;
@@ -147,7 +147,7 @@ final class Jujutsu {
 		}
 	}
 
-	private static void acabarCarga(ServerPlayer p, Magia m, int variante) {
+	static void acabarCarga(ServerPlayer p, Magia m, int variante) {
 		Conjurador.Sessao s = Conjurador.sessao(p);
 		s.carga = null;
 		s.recargas[m.ordinal()] = s.relogio + m.recarga;

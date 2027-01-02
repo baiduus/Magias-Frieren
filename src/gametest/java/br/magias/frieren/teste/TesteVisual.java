@@ -78,6 +78,85 @@ public class TesteVisual implements FabricClientGameTest {
 		});
 	}
 
+	/** Carregar, manter e cristalizar: as três coisas que só dá para provar jogando. */
+	private void arcano() {
+		for (float angulo : new float[] {60, 0}) {
+			preparar(0, 4);
+			alvos();
+			c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.ZOLTRAAK.ordinal())));
+			lado(angulo, angulo > 0 ? 4 : 0);
+			c.waitTicks(4);
+			c.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			int antes = 0;
+			for (int t : new int[] {16, 28, 55}) {
+				c.waitTicks(t - antes);
+				antes = t;
+				foto("z_carga_" + (int) angulo + "_" + t);
+			}
+			c.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			for (int t : new int[] {2, 3, 5}) {
+				c.waitTicks(t);
+				foto("z_solta_" + (int) angulo + "_" + t);
+			}
+			c.waitTicks(40);
+			solto("zoltraak carregado");
+		}
+		exigir(vidaDe("zombie") < 0, "o Zoltraak cheio deveria atravessar os três alvos");
+
+		for (int modo = 0; modo < 3; modo++) {
+			preparar(0, 4);
+			alvos();
+			c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.TORRENTE.ordinal())));
+			lado(modo == 0 ? 70 : 0, modo == 0 ? 8 : 0);
+			if (modo == 2) camera(CameraType.FIRST_PERSON);
+			c.waitTicks(4);
+			float cheia = mana();
+			c.getInput().holdMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			c.waitTicks(40);
+			foto("z_torrente_" + modo + "_40");
+			c.waitTicks(20);
+			foto("z_torrente_" + modo + "_60");
+			float meio = mana();
+			exigir(meio < cheia - 30, "a Torrente deveria gastar mana enquanto dura: " + cheia + " -> " + meio);
+			c.getInput().releaseMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+			c.waitTicks(4);
+			foto("z_torrente_" + modo + "_fim");
+			c.waitTicks(50);
+			exigir(mana() > meio - 8, "soltar o botão deveria parar a Torrente");
+			camera(CameraType.THIRD_PERSON_BACK);
+			solto("torrente");
+		}
+
+		preparar(0, 4);
+		lado(0, 0);
+		cmd("summon iron_golem 0 -60 7 {NoAI:1b,PersistenceRequired:1b}");
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.GEADA.ordinal())));
+		c.waitTicks(4);
+		c.getInput().pressMouse(InputConstants.MOUSE_BUTTON_RIGHT);
+		c.waitTicks(60);
+		foto("z_golem_preso");
+		exigir(lento() == 9, "o golem deveria estar preso no gelo");
+		float vida = vidaDe("iron_golem");
+		c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.PASSO.ordinal())));
+		cmd("damage @e[type=iron_golem,limit=1] 2 generic");
+		c.waitTicks(3);
+		foto("z_golem_estilhaca");
+		float depois = vidaDe("iron_golem");
+		exigir(depois < vida - 12, "bater no gelo deveria estilhaçar: " + vida + " -> " + depois);
+		c.waitTicks(40);
+	}
+
+	/** Nível da lentidão no golem; -1 quando não há. */
+	private int lento() {
+		return s.getServer().computeOnServer(sv -> {
+			for (var e : sv.overworld().getAllEntities()) if (e instanceof net.minecraft.world.entity.LivingEntity v && !(e instanceof net.minecraft.world.entity.player.Player)) {
+				var x = v.getEffect(net.minecraft.world.effect.MobEffects.SLOWNESS);
+				if (x != null) return x.getAmplifier();
+			}
+			return -1;
+		});
+	}
+
 	/** Shift fecha a cena sem cancelar o golpe, e a continuação dela não puxa a câmera de volta. */
 	private void pularCena() {
 		preparar(0, 4);
@@ -843,6 +922,9 @@ public class TesteVisual implements FabricClientGameTest {
 					case CHAMAS -> conjurar(m, 14, 34, 50);
 					case PASSO -> conjurar(m, 3, 7);
 					case FLORES -> conjurar(m, 14, 40);
+					case TORRENTE -> conjurar(m, 10, 18, 24);
+					case ESTRELAS -> conjurar(m, 13, 22, 30);
+					case GEADA -> conjurar(m, 16, 24, 50);
 					default -> { }
 				}
 			}
@@ -858,6 +940,10 @@ public class TesteVisual implements FabricClientGameTest {
 			filmar(Magia.CHAMAS, 80, 9, 60, 5, 10, 15, 20, 32, 44);
 			filmar(Magia.FLORES, 40, 4, 50, 8, 16, 24, 34);
 			filmar(Magia.PASSO, 90, 5, 30, 2, 5);
+			filmar(Magia.TORRENTE, 70, 8, 50, 6, 11, 14, 18, 24, 30);
+			filmar(Magia.ESTRELAS, 60, 8, 50, 6, 14, 20, 25, 30, 36);
+			filmar(Magia.GEADA, 70, 12, 90, 9, 15, 20, 26, 34, 48, 70);
+			arcano();
 			lado(0, 0);
 			camera(CameraType.FIRST_PERSON);
 			preparar(0, 4);
