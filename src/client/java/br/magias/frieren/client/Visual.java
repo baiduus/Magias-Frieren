@@ -141,8 +141,12 @@ final class Visual {
 			case Rede.Efeito.ESTRELAS -> ATIVOS.add(new Arcana.Constelacao(e.entidade(), e.extra()));
 			case Rede.Efeito.ESTRELA -> ATIVOS.add(new Arcana.Estrela(e.entidade(), e.de(), e.ate(), e.extra()));
 			case Rede.Efeito.ESTRELA_BATE -> {
-				for (Efeito a : ATIVOS) if (a instanceof Arcana.Estrela g && g.serie == e.extra()) g.bateu = true;
-				ATIVOS.add(new Arcana.Acerto(e.de()));
+				int cor = 0;
+				for (Efeito a : ATIVOS) if (a instanceof Arcana.Estrela g && g.serie == e.extra()) {
+					g.bateu = true;
+					cor = g.i;
+				}
+				ATIVOS.add(new Arcana.Acerto(e.de(), cor));
 			}
 			case Rede.Efeito.GEADA -> ATIVOS.add(new Arcana.Geada(e.de(), e.ate()));
 			case Rede.Efeito.CRISTAL -> ATIVOS.add(new Arcana.Preso(e.entidade(), e.de(), e.ate().x, e.ate().y, e.extra()));

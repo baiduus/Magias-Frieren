@@ -937,11 +937,12 @@ final class Marcas {
 	static final class Ceu extends Efeito {
 		private static final int N = 6;
 		final Vec3 c;
-		final int s;
+		final int s, cor;
 
-		Ceu(Vec3 c) {
-			super(40);
+		Ceu(Vec3 c, int cor) {
+			super(44);
 			this.c = c;
+			this.cor = cor;
 			this.s = (int) (Math.abs(c.x * 7 + c.z * 3) * 10) % 300;
 		}
 
@@ -959,20 +960,28 @@ final class Marcas {
 				if (t < nasce) continue;
 				Vec3 q = onde(i, t, b);
 				double tam = 0.2 * Math.min(1, (t - nasce) / 1.5) * some(t, 24, 38) * (1 + 0.6 * some(t, nasce, nasce + 5));
-				p.brilho(q, tam * 1.3, 0xFFD27A, 0.45f);
-				for (int k = 0; k < 4; k++) p.fita(q, Pincel.ponto(q, b[0], b[1], tam * (k % 2 == 0 ? 1.3 : 0.8), k * Math.PI / 2), tam * 0.22, 0.002, 0xFFF6DC, 1, 1);
+				p.brilho(q, tam * 1.6, Arcana.tomAstro(cor + i)[1], 0.5f);
 				if (i + 1 < N && t > nasce + 1 && t < 30) {
 					Vec3 z = onde(i + 1, t, b);
 					double corre = Pincel.suave((t - nasce - 1) / 2), solta = Pincel.suave((t - 20) / 9);
 					p.fita(q.lerp(z, solta * corre), q.lerp(z, corre), 0.022, 0.022, 0xBFD4FF, 0.85f, 0.85f);
 				}
 			}
+		}
+
+		@Override
+		void sombraDepois(Pincel p, float t, float pt) {
+			Vec3[] b = Pincel.base(c.subtract(p.cam).normalize());
+			for (int i = 0; i < N; i++) {
+				float nasce = i * 1.6f;
+				if (t >= nasce) Arcana.astro(p, onde(i, t, b), (0.2 + 0.12 * acaso(i + s, 515)) * Math.min(1, (t - nasce) / 1.5) * some(t, 26, 42), 0, t + i * 3, Arcana.tomAstro(cor + i), 1);
+			}
 			// O pó que sobra
 			for (int i = 0; i < 22; i++) {
 				float d = t - 20 - 8 * (float) acaso(i, 513);
 				if (d < 0) continue;
 				Vec3 q = onde(i % N, 0, b).lerp(onde((i + 1) % N, 0, b), acaso(i, 514)).add(0.12 * Math.sin(d * 0.3 + i), -0.045 * d, 0.1 * Math.cos(d * 0.25 + i));
-				p.brilho(q, 0.07 * some(d, 2, 12), i % 2 == 0 ? 0xFFE9B0 : 0xCFE0FF, 1);
+				Arcana.centelha(p, q, 0.1 * some(d, 2, 14) * (0.7 + 0.3 * Math.sin(t + i)), Arcana.tomAstro(cor + i), 1);
 			}
 		}
 	}

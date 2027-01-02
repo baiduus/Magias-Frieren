@@ -237,21 +237,78 @@ final class Arcana {
 
 	private static final int OURO = 0xFFC46B, MARFIM = 0xFFF3D6, ANIL = 0x0E1540, CEU = 0x8FA4FF;
 
-	/** Estrela de quatro pontas, cada ponta com um lado claro e um escuro, com contorno anil. */
-	private static void astro(Pincel p, Vec3 c, double raio, double giro, float a) {
-		Vec3 n = c.subtract(p.cam);
-		if (raio < 0.01 || a <= 0.01f || n.lengthSqr() < 1.0e-6) return;
-		Vec3[] b = Pincel.base(n.normalize());
-		for (int camada = 0; camada < 2; camada++) {
-			double r = camada == 0 ? raio * 1.28 : raio;
-			int clara = Pincel.cor(camada == 0 ? ANIL : MARFIM, a), escura = Pincel.cor(camada == 0 ? ANIL : 0xF09A30, a);
-			for (int k = 0; k < 4; k++) {
-				double g = giro + k * Math.TAU / 4, longo = r * (k % 2 == 0 ? 1 : 0.72), cintura = r * (camada == 0 ? 0.3 : 0.22);
-				Vec3 bico = Pincel.ponto(c, b[0], b[1], longo, g), e = Pincel.ponto(c, b[0], b[1], cintura, g - Math.TAU / 8), f = Pincel.ponto(c, b[0], b[1], cintura, g + Math.TAU / 8);
-				p.quad(c, clara, e, clara, bico, clara, bico, clara);
-				p.quad(c, escura, bico, escura, f, escura, f, escura);
+	/** Cor de cada estrela, como no céu de verdade: ouro, azul e rosa. {claro, vivo, fundo} */
+	private static final int[][] ASTROS = {{0xFFF0B0, 0xFFAE2B, 0xB2480E}, {0xD4E8FF, 0x5C98FF, 0x2B2CB4}, {0xFFE2F4, 0xFF76C4, 0x861E9C}};
+
+	static int[] tomAstro(int i) {
+		return ASTROS[Math.floorMod(i, 3)];
+	}
+
+	/** Uma ponta de luz: curva para dentro, afina até virar fio e tem a beira macia. Branca na raiz, colorida no meio, some na ponta. */
+	private static void ponta(Pincel p, Vec3 c, Vec3 d, Vec3 l, double comp, double larg, int[] tom, float a) {
+		int n = 8;
+		Vec3 o0 = null, e0 = null, f0 = null, g0 = null, h0 = null;
+		int k0 = 0, z0 = 0;
+		for (int i = 0; i <= n; i++) {
+			double u = (double) i / n, w = larg * Math.pow(1 - u, 2.6) + larg * 0.05 * (1 - u), m = w * 1.7 + larg * 0.1 * (1 - u);
+			int cor = u < 0.3 ? Pincel.misturar(0xFFFFFF, tom[0], (float) (u / 0.3)) : Pincel.misturar(tom[0], tom[1], (float) Math.min(1, (u - 0.3) / 0.35));
+			float f = a * (float) Math.min(1, (1 - u) * 2.2);
+			int k = Pincel.cor(cor, f), z = Pincel.cor(tom[1], 0);
+			Vec3 o = c.add(d.scale(comp * u)), e = o.add(l.scale(w)), g = o.subtract(l.scale(w)), x = o.add(l.scale(m)), h = o.subtract(l.scale(m));
+			if (o0 != null) {
+				p.quad(o0, k0, o, k, e, k, e0, k0);
+				p.quad(o0, k0, o, k, g, k, g0, k0);
+				p.quad(e0, k0, e, k, x, z, f0, z0);
+				p.quad(g0, k0, g, k, h, z, h0, z0);
 			}
+			o0 = o;
+			e0 = e;
+			g0 = g;
+			f0 = x;
+			h0 = h;
+			k0 = k;
+			z0 = z;
 		}
+	}
+
+	/** Cintilação mínima, de quatro pontas: a poeira das estrelas. */
+	static void centelha(Pincel p, Vec3 c, double raio, int[] tom, float a) {
+		Vec3 n = c.subtract(p.cam);
+		if (raio < 0.012 || a <= 0.02f || n.lengthSqr() < 1.0e-6) return;
+		Vec3[] b = Pincel.base(n.normalize());
+		int k = Pincel.cor(0xFFFFFF, a), m = Pincel.cor(tom[0], a), z = Pincel.cor(tom[1], a * 0.15f);
+		for (int i = 0; i < 4; i++) {
+			double g = i * Math.PI / 2, w = raio * 0.16;
+			p.quad(c, k, Pincel.ponto(c, b[0], b[1], w, g - Math.PI / 4), m, Pincel.ponto(c, b[0], b[1], raio * (i % 2 == 0 ? 0.7 : 1), g), z, Pincel.ponto(c, b[0], b[1], w, g + Math.PI / 4), m);
+		}
+	}
+
+	/**
+	 * Estrela de luz. O desenho segue as estrelas do Kenney Particle Pack (CC0): miolo redondo, quatro pontas longas e curvas, quatro curtas
+	 * nas diagonais e um aro fino. Não gira como roda: fica em pé e cintila.
+	 */
+	static void astro(Pincel p, Vec3 c, double raio, double giro, float t, int[] tom, float a) {
+		Vec3 n = c.subtract(p.cam);
+		if (raio < 0.02 || a <= 0.01f || n.lengthSqr() < 1.0e-6) return;
+		Vec3[] b = Pincel.base(n.normalize());
+		double pisca = 1 + 0.13 * Math.sin(t * 0.9 + giro * 9) + 0.07 * Math.sin(t * 2.3 + giro * 5);
+		// Halo colorido: sem ele a estrela lava contra a grama e o céu do dia
+		float halo = a * (float) Math.min(1, 0.55 / raio);
+		p.disco(c, b[0], b[1], raio * 0.95, tom[2], 0.5f * halo, 0);
+		p.disco(c, b[0], b[1], raio * 0.5, tom[1], 0.75f * halo, 0);
+		// Aro partido
+		for (int k = 0; k < 4; k++) {
+			double g = giro + k * Math.PI / 2 + 0.3;
+			p.anel(c, b[0], b[1], raio * 0.6, raio * 0.625, tom[0], 0.75f * a, 0.75f * a, g, Math.PI / 2 - 0.6);
+		}
+		for (int k = 0; k < 8; k++) {
+			double g = giro + k * Math.PI / 4;
+			Vec3 d = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g))), l = b[1].scale(Math.cos(g)).subtract(b[0].scale(Math.sin(g)));
+			boolean longa = k % 2 == 0;
+			ponta(p, c, d, l, raio * (longa ? (k % 4 == 2 ? 1.5 : 1.1) * pisca : 0.5 * (2 - pisca)), raio * (longa ? 0.17 : 0.1), tom, a);
+		}
+		p.disco(c, b[0], b[1], raio * 0.3, tom[0], a, 0);
+		p.disco(c, b[0], b[1], raio * 0.17, 0xFFFFFF, a, a);
 	}
 
 	/** As estrelas acendem uma a uma em volta da cabeça, ligadas por linhas finas, e saem na mesma ordem. */
@@ -294,10 +351,13 @@ final class Arcana {
 				if (t < nasce(i) || t > parte(i)) continue;
 				Vec3 o = lugar(e, i, t, pt);
 				float s = t - nasce(i);
-				p.brilho(o, 0.55, OURO, 0.35f + 0.5f * some(s, 0, 5));
+				p.brilho(o, 0.6, tomAstro(i)[1], 0.25f + 0.6f * some(s, 0, 5));
 				if (i == 0 || t > parte(i - 1)) continue;
 				Vec3 antes = lugar(e, i - 1, t, pt);
-				p.fita(antes, antes.lerp(o, Pincel.suave(s / 4)), 0.022, 0.022, CEU, 0.85f, 0.85f);
+				double corre = Pincel.suave(s / 4), f = (t * 0.07 + i * 0.37) % 1;
+				p.fita(antes, antes.lerp(o, corre), 0.018, 0.018, CEU, 0.7f, 0.7f);
+				// Um pulso de luz passa de estrela em estrela
+				if (corre >= 0.99) p.fita(antes.lerp(o, Math.max(0, f - 0.25)), antes.lerp(o, f), 0.002, 0.045, tomAstro(i)[0], 0, 1);
 			}
 		}
 
@@ -307,20 +367,26 @@ final class Arcana {
 			if (e == null) return;
 			for (int i = 0; i < n; i++) {
 				if (t < nasce(i) || t > parte(i)) continue;
-				astro(p, lugar(e, i, t, pt), (0.26 + 0.05 * (i % 3)) * estalo((t - nasce(i)) / 3), 0.25 + 0.06 * Math.sin(t * 0.2 + i), 1);
+				Vec3 o = lugar(e, i, t, pt);
+				astro(p, o, (0.42 + 0.07 * (i % 3)) * estalo((t - nasce(i)) / 3), 0.06 * Math.sin(t * 0.13 + i * 2), t + i * 3, tomAstro(i), 1);
+				for (int k = 0; k < 3; k++) {
+					double g = t * 0.05 + k * 2.1 + i, f = (t * 0.04 + acaso(i * 3 + k, 224)) % 1;
+					centelha(p, o.add(Math.cos(g) * 0.4, 0.35 - 0.8 * f, Math.sin(g) * 0.4), 0.1 * Math.sin(f * Math.PI), tomAstro(i), 1);
+				}
 			}
 		}
 	}
 
-	/** Uma estrela em voo: abre para o lado e só então caça. O rastro afina atrás dela, ouro por cima e anil por baixo. */
+	/** Uma estrela em voo: abre para o lado e só então caça. Deixa uma cauda de cometa, dois fios trançados e poeira que cintila e cai. */
 	static final class Estrela extends Efeito {
 		final int alvo, dura, i, serie;
 		final Vec3 a;
 		private Vec3 b, bAntes;
 		boolean bateu;
+		private int fim = -1;
 
 		Estrela(int alvo, Vec3 a, Vec3 b, int extra) {
-			super((extra & 255) + 6);
+			super((extra & 255) + 18);
 			this.alvo = alvo;
 			this.a = a;
 			this.b = this.bAntes = b;
@@ -329,14 +395,17 @@ final class Arcana {
 			this.serie = extra >> 12 & 0xFFFF;
 		}
 
+		/** Depois do acerto a cauda ainda chega inteira ao alvo e a poeira termina de cair. */
 		@Override
 		boolean acabou() {
-			return bateu || idade >= vida;
+			return fim >= 0 && idade > fim + 16 || idade >= vida;
 		}
 
 		@Override
 		void tick(ClientLevel n) {
 			bAntes = b;
+			if (fim >= 0) return;
+			if (bateu || idade >= dura) fim = idade;
 			Entity e = alvo < 0 ? null : entidade(alvo);
 			if (e != null) b = e.getBoundingBox().getCenter();
 		}
@@ -346,19 +415,36 @@ final class Arcana {
 		}
 
 		private void rastro(Pincel p, float t, float pt, boolean luz) {
-			float fica = some(t, dura, dura + 6);
-			Vec3 antes = onde(t, pt);
-			int n = 11;
-			for (int k = 1; k <= n; k++) {
-				float s = t - k * 0.75f;
+			int[] tom = tomAstro(i);
+			float para = fim < 0 ? dura : fim;
+			int n = 20;
+			Vec3 antes = null;
+			Vec3[] f0 = new Vec3[2];
+			double w0 = 0;
+			for (int k = 0; k <= n; k++) {
+				float s = t - k * 0.5f;
+				if (s > para) continue;
 				if (s < 0) break;
 				Vec3 q = onde(s, pt);
-				double w0 = 1 - (k - 1.0) / n, w1 = 1 - (double) k / n;
-				if (luz) {
-					p.fita(antes, q, 0.15 * w0, 0.15 * w1, OURO, (float) w0 * 0.8f * fica, (float) w1 * 0.8f * fica);
-					if (k < 5) p.barra(antes, q, 0.03 * w0, 0.03 * w1, MARFIM, fica, fica);
-				} else p.fita(antes, q, 0.3 * w0, 0.3 * w1, ANIL, 0.8f * (float) w0 * fica, 0.8f * (float) w1 * fica);
+				double f = (double) k / n, w1 = Math.pow(1 - f, 1.5);
+				if (antes != null) {
+					if (luz) {
+						p.fita(antes, q, 0.2 * w0, 0.2 * w1, tom[1], (float) w0 * 0.75f, (float) w1 * 0.75f);
+						p.fita(antes, q, 0.07 * w0, 0.07 * w1, tom[0], (float) w0, (float) w1);
+					} else p.fita(antes, q, 0.34 * w0, 0.34 * w1, tom[2], 0.8f * (float) w0, 0.8f * (float) w1);
+				}
+				// Dois fios que se trançam em volta da cauda e se abrem um pouco no fim
+				Vec3 d = onde(s + 0.4f, pt).subtract(q);
+				if (luz && d.lengthSqr() > 1.0e-8) {
+					Vec3[] u = Pincel.base(d.normalize());
+					for (int m = 0; m < 2; m++) {
+						Vec3 z = Pincel.ponto(q, u[0], u[1], 0.1 + 0.2 * f, s * 0.95 + m * Math.PI);
+						if (f0[m] != null) p.fita(f0[m], z, 0.03 * (1 - f), 0.03 * (1 - f), m == 0 ? 0xFFFFFF : tom[0], (float) (1 - f) * 0.9f, (float) (1 - f) * 0.9f);
+						f0[m] = z;
+					}
+				}
 				antes = q;
+				w0 = w1;
 			}
 		}
 
@@ -370,47 +456,64 @@ final class Arcana {
 		@Override
 		void luz(Pincel p, float t, float pt) {
 			rastro(p, t, pt, true);
-			if (t < dura + 1) p.brilho(onde(t, pt), 0.6, OURO, 0.6f);
+			if (fim < 0) p.brilho(onde(t, pt), 0.75, tomAstro(i)[1], 0.6f);
 		}
 
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
-			if (t < dura + 1) astro(p, onde(t, pt), 0.3, t * 0.32 + i, 1);
+			float para = fim < 0 ? dura : fim;
+			for (int k = 0; k < 15; k++) {
+				int s0 = (int) t - k;
+				if (s0 < 1 || s0 > para) continue;
+				float s = t - s0;
+				int e = s0 * 7 + i * 31;
+				Vec3 q = onde(s0, pt).add((acaso(e, 225) - 0.5) * (0.3 + 0.05 * s), (acaso(e, 226) - 0.5) * 0.3 - 0.0045 * s * s, (acaso(e, 227) - 0.5) * (0.3 + 0.05 * s));
+				centelha(p, q, (0.1 + 0.11 * acaso(e, 228)) * (1 - s / 15) * (0.65 + 0.35 * Math.sin(t * 1.3 + e)), tomAstro(i), 1);
+			}
+			if (fim < 0) astro(p, onde(t, pt), 0.48, 0.12 * Math.sin(t * 0.4 + i), t + i * 4, tomAstro(i), 1);
 		}
 	}
 
-	/** O acerto: a estrela cresce de uma vez, e as quatro pontas viram riscos que somem. */
+	/** O acerto: a estrela se abre inteira num instante, as pontas afinam até sumir e estrelas pequenas saltam, cintilam e caem. */
 	static final class Acerto extends Efeito {
 		final Vec3 c;
+		final int cor;
 
-		Acerto(Vec3 c) {
-			super(13);
+		Acerto(Vec3 c, int cor) {
+			super(26);
 			this.c = c;
+			this.cor = cor;
 			Tremor.bater(c, 0.16, 12);
-			Marcas.por(new Marcas.Ceu(c), false);
+			Marcas.por(new Marcas.Ceu(c, cor), false);
 		}
 
 		@Override
 		void sombra(Pincel p, float t, float pt) {
-			p.brilho(c, 1.3, ANIL, 0.7f * some(t, 1, 9));
+			p.brilho(c, 1.5, tomAstro(cor)[2], 0.45f * some(t, 1, 10));
+		}
+
+		private Vec3 pulo(int i, float t) {
+			double g = i * 2.39996 + c.x, f = (0.1 + 0.13 * acaso(i, 221)) * (1 - Math.exp(-t * 0.16)) / 0.16;
+			return c.add(Math.cos(g) * f, 0.15 * t * (0.6 + acaso(i, 222)) - 0.0105 * t * t, Math.sin(g) * f);
 		}
 
 		@Override
 		void luz(Pincel p, float t, float pt) {
+			int[] tom = tomAstro(cor);
 			Vec3[] b = Pincel.base(c.subtract(p.cam).normalize());
-			double r = Pincel.suave(t / 9) * 1.5;
-			p.onda(c, b[0], b[1], r, r + 0.16, OURO, some(t, 1, 11), 0);
-			p.brilho(c, 0.9, OURO, 0.7f * some(t, 0, 5));
-			for (int i = 0; i < 9; i++) {
-				double g = i * 2.39996 + c.x, sai = Pincel.suave(t / 10) * (0.7 + 0.9 * acaso(i, 221));
-				Vec3 vai = new Vec3(Math.cos(g), 0.9 * acaso(i, 222), Math.sin(g)).normalize(), q = c.add(vai.scale(sai)).add(0, -0.006 * t * t, 0);
-				p.fita(q.subtract(vai.scale(0.3)), q, 0.004, 0.035, i % 2 == 0 ? MARFIM : CEU, 0, some(t, 3, 13));
+			double r = Pincel.suave(t / 9) * 1.7;
+			p.onda(c, b[0], b[1], r, r + 0.1, tom[0], some(t, 1, 11), 0);
+			p.brilho(c, 1.5, tom[1], 0.45f * some(t, 0, 7));
+			for (int i = 0; i < 11; i++) {
+				if (t < 1) break;
+				p.fita(pulo(i, Math.max(0, t - 2.5f)), pulo(i, t), 0.003, 0.05, tomAstro(cor + i % 2)[1], 0, some(t, 8, 22));
 			}
 		}
 
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
-			if (t < 6) astro(p, c, 0.95 * Pincel.suave((t + 1) / 2) * some(t, 2, 6), 0.3, 1);
+			if (t < 9) astro(p, c, 1.5 * estalo((t + 0.6) / 1.8) * (1 - 0.45 * Pincel.suave((t - 2) / 7)), 0.1 + 0.02 * t, t, tomAstro(cor), some(t, 3, 9));
+			for (int i = 0; i < 11; i++) centelha(p, pulo(i, t), (0.13 + 0.13 * acaso(i, 229)) * some(t, 10, 25) * (0.7 + 0.3 * Math.sin(t * 1.5 + i * 2)), tomAstro(cor + i % 2), 1);
 		}
 	}
 
