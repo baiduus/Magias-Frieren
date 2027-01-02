@@ -132,6 +132,7 @@ final class Arcana {
 			var toque = n.clip(new net.minecraft.world.level.ClipContext(o, o.add(rumo.scale(max)), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e));
 			comp = Math.max(0.5, toque.getLocation().distanceTo(o));
 			bate = comp < max - 0.1;
+			if (bate && idade % 5 == 0) Marcas.por(new Marcas.Gotas(toque.getLocation(), rumo, Marcas.ESMERALDA, 6, 0.95, 16, false), false);
 			if (idade % 4 == 0) Tremor.bater(e.position(), 0.07, 10);
 		}
 
@@ -386,6 +387,7 @@ final class Arcana {
 			super(13);
 			this.c = c;
 			Tremor.bater(c, 0.16, 12);
+			Marcas.por(new Marcas.Ceu(c), false);
 		}
 
 		@Override

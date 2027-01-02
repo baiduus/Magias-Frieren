@@ -241,8 +241,8 @@ final class Naiara {
 		@Override
 		void tick(ClientLevel n) {
 			if (idade >= dura) return;
-			var r = n.getRandom();
 			double x = 1 + idade * 0.85, larg = 2.6 + 4 * Math.min(1, idade / 14.0);
+			if (idade % 4 == 2) Marcas.por(new Marcas.Gotas(de.add(f.scale(x)).add(l.scale(larg * (acaso(idade, 7) * 1.6 - 0.8))).add(0, piso(x) - de.y + 1.6, 0), f.scale(-1), Marcas.AGUA, 6, 1.1, 18, false), false);
 		}
 
 		private Vec3 ponto(double x, double larg, double alto, double m, int k, float t) {
@@ -331,6 +331,7 @@ final class Naiara {
 			var r = n.getRandom();
 			if (idade == SOBE || idade == CAI) {
 				Tremor.bater(c, idade == SOBE ? 0.55 : 0.4, 24);
+				Marcas.por(new Marcas.Gotas(c.add(0, 1.4, 0), CIMA.scale(-1), Marcas.AGUA, 20, 2, 24, false), true);
 			}
 		}
 
@@ -401,6 +402,7 @@ final class Naiara {
 		Pilar(Vec3 c) {
 			super(24);
 			this.c = c;
+			Marcas.por(new Marcas.Gotas(c.add(0, 1, 0), CIMA.scale(-1), Marcas.AGUA, 8, 1.3, 14, false), false);
 		}
 
 		private void forma(Pincel p, float t, boolean cheio) {
@@ -868,6 +870,7 @@ final class Naiara {
 			if (idade == FEIXE) {
 				Tremor.bater(c, 0.8, 50);
 				Tremor.clarear(c, 0xFFE2B0, 0.7f, 50);
+				Marcas.por(new Marcas.Poca(c, raio * 1.35, Marcas.COROA, 26, 44), true);
 			}
 			if (idade > FEIXE && idade < FIM) {
 				Tremor.bater(c, 0.09, 30);
@@ -998,6 +1001,7 @@ final class Naiara {
 			if (idade == desce) {
 				Tremor.bater(c, 1, 110);
 				Tremor.clarear(c, 0xEAF0FF, 1, 90);
+				Marcas.por(new Marcas.Dobra(c, raio * 1.1, 2.8, Marcas.TERRA_LUA, 0, true), true);
 			}
 			if (idade < desce + 26) {
 				var r = n.getRandom();

@@ -172,6 +172,7 @@ final class Rubra {
 			this.semente = Double.hashCode(c.x * 3 + c.z);
 			Tremor.bater(c, 0.45 + raio * 0.09, raio * 6);
 			Tremor.clarear(c, 0xFF8070, 0.5f, raio * 3);
+			Marcas.por(new Marcas.Dobra(c, raio * 1.2, Math.min(0.95, 0.3 + raio * 0.11), Marcas.TERRA_RUBRA, 1, false), raio > 3);
 		}
 
 		private void bola(Pincel p, float t, boolean cheio) {

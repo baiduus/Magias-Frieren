@@ -106,6 +106,7 @@ final class Itadori {
 				Vec3 c = e.getEyePosition().add(0, -0.4, 0).add(e.getLookAngle().scale(2.6));
 				Tremor.bater(c, 0.75, 14);
 				Tremor.clarear(c, 0x9FCBFF, 0.35f, 10);
+				Marcas.por(new Marcas.Dobra(c, 3.4, 0.6, Marcas.TERRA, 0, false), true);
 			}
 		}
 
@@ -412,6 +413,7 @@ final class Itadori {
 			antes = alcance;
 			alcance = Math.min(max, 12 + idade * 12);
 			bateu = max < 59.5 && alcance >= max - 0.1;
+			if (bateu && idade % 4 == 0) Marcas.por(new Marcas.Gotas(toque.getLocation(), d, Marcas.SANGUE, 7, 1, 26, false), false);
 			Tremor.bater(e.position(), 0.07, 14);
 		}
 

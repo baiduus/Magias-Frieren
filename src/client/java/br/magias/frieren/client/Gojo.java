@@ -105,6 +105,7 @@ final class Gojo {
 				Tremor.bater(c, 0.9, 16);
 				Tremor.clarear(c, 0xA0D0FF, 0.4f, 11);
 				Tremor.impacto(c);
+				Marcas.por(new Marcas.Dobra(c, 2.4, 0.4, Marcas.TERRA, 0, false), false);
 			}
 		}
 
@@ -240,6 +241,7 @@ final class Gojo {
 			Entity e = entidade(dono);
 			if (e == null || idade > DURA) return;
 			Tremor.bater(e.position(), 0.1, 16);
+			if (idade == 1 || idade == 12) Marcas.por(new Marcas.Folhas(e.position(), e.getLookAngle(), 12, 0.75, raio * 0.7, 2.4, 44), true);
 		}
 
 		@Override

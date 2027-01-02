@@ -14,6 +14,7 @@ final class EfeitosJujutsu {
 	private static final int PRETO = 0x05030A;
 	private static final Vec3 X = new Vec3(1, 0, 0);
 	private static final Vec3 Z = new Vec3(0, 0, 1);
+	private static final Vec3 CIMA = new Vec3(0, 1, 0);
 
 	private EfeitosJujutsu() {
 	}
@@ -298,6 +299,7 @@ final class EfeitosJujutsu {
 			super(400);
 			this.dono = dono;
 			this.c = this.antes = this.alvo = c;
+			Marcas.por(new Marcas.Arranca(this), true);
 		}
 
 		void mover(Vec3 onde, double f) {
@@ -550,6 +552,9 @@ final class EfeitosJujutsu {
 			this.raio = raio;
 			Tremor.bater(c, 0.9, 30);
 			Tremor.clarear(c, 0xFF5A40, 0.5f, 22);
+			Marcas.Dobra d = new Marcas.Dobra(c, raio * 1.1, 0.9, Marcas.TERRA_RUBRA, 0, false);
+			d.livre = 2.6;
+			Marcas.por(d, true);
 		}
 
 		@Override
@@ -608,6 +613,7 @@ final class EfeitosJujutsu {
 			this.semente = Double.hashCode(c.x + c.z);
 			Tremor.bater(c, 0.35 + raio * 0.08, raio * 6);
 			Tremor.clarear(c, Pincel.misturar(cor, BRANCO, 0.6f), 0.45f, raio * 3);
+			Marcas.por(new Marcas.Dobra(c, raio * 1.4, 0.25 + raio * 0.12, Marcas.TERRA, 0, false), false);
 		}
 
 		@Override
@@ -643,6 +649,7 @@ final class EfeitosJujutsu {
 			this.dir = dir.normalize();
 			Tremor.bater(de, 1, 24);
 			Tremor.clarear(de, 0xD9B8FF, 0.7f, 26);
+			Marcas.por(new Marcas.Desfaz(de, this.dir, vida * 1.6, 1.9 * tam, 1.6, tam, Math.clamp((int) (vida * 5), 70, 190), 2, 5), true);
 		}
 
 		private Vec3 em(float t) {
@@ -731,6 +738,7 @@ final class EfeitosJujutsu {
 			this.c = c;
 			this.tamanho = tamanho;
 			if (tamanho > 2) Tremor.bater(c, 0.7, 26);
+			Marcas.por(new Marcas.Gotas(c, CIMA, Marcas.BREU, (int) (7 + 3 * tamanho), 1.15 * tamanho, 0, true), tamanho > 2);
 		}
 
 		@Override
@@ -738,16 +746,6 @@ final class EfeitosJujutsu {
 			double r = 1.5 * tamanho * Pincel.suave(t / 6) * some(t, 22, vida);
 			p.disco(c.add(0, 0.035, 0), X, Z, r, PRETO, 0.98f, 0.85f);
 			p.onda(c.add(0, 0.03, 0), X, Z, r, r * 1.35, PRETO, 0.85f, 0);
-			// Línguas de sombra que sobem da poça
-			for (int k = 0; k < 9; k++) {
-				double a = k * Math.TAU / 9 + Math.sin(t * 0.1 + k) * 0.3;
-				double h = tamanho * (0.7 + 0.5 * Math.sin(k * 2.3 + t * 0.35)) * Math.sin(Math.min(1, t / 20) * Math.PI);
-				if (h <= 0) continue;
-				Vec3 b = c.add(Math.cos(a) * r * 0.75, 0, Math.sin(a) * r * 0.75);
-				Vec3 m = b.add(Math.cos(a + 1) * 0.15, h * 0.6, Math.sin(a + 1) * 0.15);
-				p.barra(b, m, 0.2 * tamanho, 0.11 * tamanho, PRETO, 0.95f, 0.9f);
-				p.barra(m, m.add(-Math.sin(a) * 0.2, h * 0.5, Math.cos(a) * 0.2), 0.11 * tamanho, 0.01, PRETO, 0.9f, 0.5f);
-			}
 		}
 
 		@Override
@@ -763,6 +761,7 @@ final class EfeitosJujutsu {
 		Espinho(Vec3 c) {
 			super(14);
 			this.c = c;
+			Marcas.por(new Marcas.Gotas(c, CIMA, Marcas.BREU, 5, 0.8, 0, true), false);
 		}
 
 		@Override
@@ -797,6 +796,7 @@ final class EfeitosJujutsu {
 			this.dir = dir.lengthSqr() < 1.0e-4 || dir.length() > 2 ? new Vec3(0, 1, 0) : dir.normalize();
 			this.forca = forca;
 			Tremor.bater(c, forca > 1 ? 0.5 : 0.22, 9);
+			if (forca > 1) Marcas.por(new Marcas.Dobra(pe, 2.1, 0.34, Marcas.TERRA, 2, false), false);
 		}
 
 		@Override
@@ -850,6 +850,7 @@ final class EfeitosJujutsu {
 			this.pe = Naiara.noChao(c);
 			Tremor.bater(c, 1, 16);
 			Tremor.impacto(c);
+			Marcas.por(new Marcas.Raiz(pe, 3.3, Marcas.NEGRO, 40), true);
 		}
 
 		private void raios(Pincel p, float t, boolean escura) {

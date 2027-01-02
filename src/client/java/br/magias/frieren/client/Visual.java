@@ -184,6 +184,17 @@ final class Visual {
 		NOVOS.add(e);
 	}
 
+	/** A cor do bloco que está debaixo deste ponto, como no mapa do jogo. */
+	static int corDoChao(ClientLevel n, double x, double y, double z) {
+		net.minecraft.core.BlockPos b = net.minecraft.core.BlockPos.containing(x, y - 0.05, z);
+		int c = n.getBlockState(b).getMapColor(n, b).col;
+		return c == 0 ? 0x8A8378 : Pincel.misturar(c, 0x000000, 0.14f);
+	}
+
+	static int quantos() {
+		return ATIVOS.size() + NOVOS.size();
+	}
+
 	static void tick(Minecraft mc) {
 		if (mc.level != nivelAtual) {
 			ATIVOS.clear();

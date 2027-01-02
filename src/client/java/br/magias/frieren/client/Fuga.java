@@ -409,6 +409,7 @@ final class Fuga {
 			Som.tocar("fuga.fim", c, 110);
 			Tremor.bater(c, 0.9, 50);
 			Tremor.clarear(c, 0xFFB060, 0.5f, 40);
+			Marcas.por(new Marcas.Poca(c, raio * 1.15, Marcas.INFERNO, 100, 215), true);
 		}
 
 		@Override

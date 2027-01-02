@@ -52,8 +52,7 @@ final class RoxoCeu extends Efeito {
 			Tremor.impacto(c);
 		}
 		if (idade < ESTOURA + 34) Tremor.bater(c, 0.13, 90);
-		double r = noChao(cresce(idade - ESTOURA));
-		var g = n.getRandom();
+		if (idade == ESTOURA + 12) Marcas.por(new Marcas.Desfaz(new Vec3(c.x, solo + 0.5, c.z), X, 0, noChao(raio), 1, 2.6, 130, 0, 4), true);
 	}
 
 	private Vec3 em(double r, double a, double el) {

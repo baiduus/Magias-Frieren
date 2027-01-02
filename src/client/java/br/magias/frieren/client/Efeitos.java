@@ -128,6 +128,7 @@ final class Efeitos {
 			Tremor.bater(de, 0.2 + 0.2 * nivel, 12);
 			Tremor.bater(ate, 0.2 + 0.2 * nivel, 14 + 4 * nivel);
 			if (nivel == 3) Tremor.clarear(de, 0x0A0418, 0.6f, 24);
+			Marcas.por(new Marcas.Selo(ate, ate.subtract(de), 0.6 + 0.5 * nivel, 0xA070FF, 24 + 10 * nivel), nivel > 1);
 		}
 
 		private double largura(float t) {
@@ -235,6 +236,7 @@ final class Efeitos {
 			this.semente = Double.hashCode(ate.x * 31 + ate.z);
 			Tremor.bater(ate, principal ? 0.85 : 0.2, principal ? 34 : 10);
 			if (principal) Tremor.clarear(ate, 0xFFF3C8, 0.5f, 30);
+			Marcas.por(new Marcas.Raiz(ate, principal ? 3.8 : 1.5, Marcas.RAIO, principal ? 44 : 28), principal);
 		}
 
 
@@ -280,6 +282,7 @@ final class Efeitos {
 		private double alcance = 3;
 		private double alcanceAntes = 3;
 		private boolean bateu;
+		private Vec3 poca;
 
 		Chamas(int dono) {
 			super(DURA + 12);
@@ -303,8 +306,12 @@ final class Efeitos {
 			alcance = Math.min(max, 4 + idade * 2.6);
 			bateu = max < 21.5 && alcance >= max - 0.1;
 			Tremor.bater(e.position(), 0.09, 14);
-			var r = n.getRandom();
-			Vec3 d = e.getLookAngle();
+			Vec3 fim = toque.getLocation();
+			// Onde o jato fica batendo, o chão derrete; se a mira anda, começa outra poça
+			if (bateu && (poca == null || poca.distanceTo(fim) > 3.2)) {
+				poca = fim;
+				Marcas.por(new Marcas.Poca(fim, 2.7, Marcas.LAVA, 24, 34), true);
+			}
 		}
 
 		@Override
@@ -414,10 +421,9 @@ final class Efeitos {
 				double y = Cortes.chao(n, q.x, q.y, q.z, 2);
 				if (!Double.isNaN(y) && q.y - y < 2.1) sulco.add(new Vec3(q.x, y + 0.03, q.z));
 			}
+			if (idade == 0) Marcas.por(new Marcas.Folhas(de, dir, alcance, 2, 2.2, 0.6, Math.clamp((int) (alcance * 4), 12, 70)), true);
 			double d = idade * 2;
-			var r = n.getRandom();
-			if (d < alcance) {
-			} else if (bate && d - 2 < alcance) {
+			if (d >= alcance && bate && d - 2 < alcance) {
 				Vec3 q = de.add(dir.scale(alcance));
 				Tremor.bater(q, 0.35, 16);
 			}
@@ -586,6 +592,7 @@ final class Efeitos {
 			this.dir = d.lengthSqr() < 1.0e-6 ? CIMA : d.normalize();
 			caminho.add(de.add(0, 0.9, 0));
 			Tremor.bater(de, 0.25, 6);
+			Marcas.por(new Marcas.Folhas(de, dir, 5.5, 0.8, 0.7, 1.8, 30), false);
 		}
 
 		@Override
@@ -622,6 +629,7 @@ final class Efeitos {
 		Flores(Vec3 c) {
 			super(60);
 			this.c = c;
+			Marcas.por(new Marcas.Jardim(c), true);
 		}
 
 		@Override
