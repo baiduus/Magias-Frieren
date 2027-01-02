@@ -879,7 +879,6 @@ final class EfeitosJujutsu {
 			Choque.faiscas(p, c, dir, 0.9, 58, t, 4, 24, 0.85, 0xFF1C30, 0xFFD0C8, 71);
 			Choque.onda(p, pe, 5.5, 0.5, t - 4, 13, 0xFF2030, 0.8f);
 			Itadori.estrela(p, c, 3.4 * Pincel.suave(t / 4), 13, t, some(t, 5, 13) * 0.8f, 0xFF1028, 3);
-			chamas(p, t, false);
 			// O ar em volta do golpe racha em arcos
 			for (int k = 0; k < 3; k++) {
 				double r = Pincel.suave((t - k * 2) / 14) * (5.5 - k);
@@ -892,20 +891,7 @@ final class EfeitosJujutsu {
 			// O preto vai por cima do vermelho
 			p.brilho(c, 1.1, 0x050003, some(t, 4, 16) * 0.9f);
 			Itadori.estrela(p, c, 0.9 * Pincel.suave(t / 3), 9, t, some(t, 2, 8), 0xFFE8E8, 5);
-			chamas(p, t, true);
 			raios(p, t, true);
-		}
-
-		/** Chamas pretas de borda vermelha, jogadas na direção do soco. */
-		private void chamas(Pincel p, float t, boolean cheio) {
-			float a = some(t, 6, 17);
-			Vec3[] b = Pincel.base(dir);
-			for (int i = 0; i < 15 && a > 0; i++) {
-				double g = i * 2.39996;
-				Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g)));
-				// Todas lambem para a frente e para cima, como fogo no vento; nunca para todos os lados
-				FogoCel.linguaCor(p, c.add(fora.scale(0.35 + 0.45 * ((i * 5) % 4) / 4.0)), fora.scale(0.3).add(dir.scale(0.55)).add(0, 1, 0).normalize(), (1.6 + 1.9 * ((i * 3) % 4) / 4.0) * Pincel.suave(t / 5), 0.25, t, i, a, cheio, FogoCel.NEGRO);
-			}
 		}
 	}
 

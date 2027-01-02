@@ -23,13 +23,6 @@ final class Rubra {
 		if (a <= 0.02f || r <= 0.005) return;
 		Vec3 para = p.cam.subtract(c).normalize();
 		Vec3[] b = Pincel.base(para);
-		// Labaredas que saem girando, como lâminas de um redemoinho ao contrário
-		int n = 11;
-		for (int i = 0; i < n; i++) {
-			double g = i * Math.TAU / n - t * (0.32 + 0.2 * q);
-			Vec3 fora = b[0].scale(Math.cos(g)).add(b[1].scale(Math.sin(g))), gira = b[0].scale(-Math.sin(g)).add(b[1].scale(Math.cos(g)));
-			FogoCel.linguaCor(p, c.add(fora.scale(r * 0.55)), fora.scale(0.6).add(gira.scale(-0.9)).normalize(), r * (0.9 + 0.6 * acaso(i, (int) (t / 3))) * (0.8 + 0.4 * q), r * 0.36, t, i, a, cheio, FogoCel.VIVO);
-		}
 		if (cheio) {
 			int m = 20;
 			double[] raio = {1.06, 0.92, 0.62, 0.3};
@@ -175,18 +168,6 @@ final class Rubra {
 			Marcas.por(new Marcas.Dobra(c, raio * 1.2, Math.min(0.95, 0.3 + raio * 0.11), Marcas.TERRA_RUBRA, 1, false), raio > 3);
 		}
 
-		private void bola(Pincel p, float t, boolean cheio) {
-			float a = some(t, 5, 19);
-			double r = raio * 0.52 * Pincel.suave(t / 5);
-			if (a <= 0) return;
-			for (int i = 0; i < 24; i++) {
-				double el = Math.asin(1 - 2 * (i + 0.5) / 24), g = i * 2.39996 - t * 0.05;
-				Vec3 d = new Vec3(Math.cos(g) * Math.cos(el), Math.sin(el), Math.sin(g) * Math.cos(el));
-				Vec3 gira = d.cross(CIMA);
-				FogoCel.linguaCor(p, c.add(d.scale(r * 0.75)), d.scale(0.45).add(gira.scale(0.2)).add(0, 1, 0).normalize(), raio * (0.5 + 0.6 * acaso(i, 4)) * Pincel.suave(t / 6), raio * 0.11, t, i, a, cheio, FogoCel.VIVO);
-			}
-		}
-
 		private void raios(Pincel p, float t, boolean escuro) {
 			Random r = new Random(((long) t / 2) * 37L + semente);
 			float a = some(t, 8, vida);
@@ -200,7 +181,6 @@ final class Rubra {
 
 		@Override
 		void luz(Pincel p, float t, float pt) {
-			bola(p, t, false);
 			raios(p, t, false);
 			Vec3[] cam = Pincel.base(c.subtract(p.cam).normalize());
 			float a = some(t, 2, 18);
@@ -223,7 +203,6 @@ final class Rubra {
 
 		@Override
 		void sombraDepois(Pincel p, float t, float pt) {
-			bola(p, t, true);
 			raios(p, t, true);
 		}
 	}
