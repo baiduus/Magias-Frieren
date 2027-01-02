@@ -127,7 +127,7 @@ final class Efeitos {
 			this.escala = nivel == 0 ? 0.55 : nivel == 1 ? 1 : nivel == 2 ? 1.55 : 2.3;
 			Tremor.bater(de, 0.2 + 0.2 * nivel, 12);
 			Tremor.bater(ate, 0.2 + 0.2 * nivel, 14 + 4 * nivel);
-			if (nivel == 3) Tremor.impacto(de, 24);
+			if (nivel == 3) Tremor.clarear(de, 0x0A0418, 0.6f, 24);
 		}
 
 		private double largura(float t) {

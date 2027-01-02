@@ -282,7 +282,7 @@ final class Arcana {
 			// Um pedaço de noite atrás dele: é no escuro que as estrelas aparecem
 			float a = Pincel.suave(t / 9) * some(t, parte(0), parte(n));
 			Vec3 f = e.getViewVector(pt).multiply(1, 0, 1).normalize();
-			p.brilho(e.getPosition(pt).add(f.scale(-0.9)).add(0, 2.1, 0), 3.1, ANIL, 0.72f * a);
+			p.brilho(e.getPosition(pt).add(f.scale(-0.9)).add(0, 2.1, 0), 2.7, ANIL, 0.28f * a);
 		}
 
 		@Override

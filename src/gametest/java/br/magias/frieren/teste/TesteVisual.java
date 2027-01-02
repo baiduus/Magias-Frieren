@@ -82,7 +82,8 @@ public class TesteVisual implements FabricClientGameTest {
 	private void arcano() {
 		for (float angulo : new float[] {60, 0}) {
 			preparar(0, 4);
-			alvos();
+			// Um atrás do outro: o feixe tem de atravessar os três
+			for (int z = 9; z <= 15; z += 3) cmd("summon zombie 0 -60 " + z + " {NoAI:1b,PersistenceRequired:1b}");
 			c.runOnClient(mc -> ClientPlayNetworking.send(new Rede.Acao(Rede.SELECIONAR, Magia.ZOLTRAAK.ordinal())));
 			lado(angulo, angulo > 0 ? 4 : 0);
 			c.waitTicks(4);
