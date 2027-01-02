@@ -1,0 +1,65 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+
+> Configure project :
+Fabric Loom: 1.20.2
+
+> Task :compileJava
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :processResources
+> Task :classes
+
+> Task :compileClientJava
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseCorpo.java:109: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+		q.bend = i == Corrida.TRONCO ? 0 : PoseVoo.JOELHO * o[i + 6] * g;
+		 ^
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseCorpo.java:117: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+		q.bend = PoseVoo.COTOVELO * Mth.lerp(mao, o[i + 6] + firme * 30, 51) * g;
+		 ^
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseVoo.java:154: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+				q.bend = tronco.em(parcial) * 0.7f * g;
+				 ^
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseVoo.java:165: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+				q.bend = COTOVELO * cotD.em(parcial) * g;
+				 ^
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseVoo.java:170: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+				q.bend = COTOVELO * cotE.em(parcial) * g;
+				 ^
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseVoo.java:175: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+				q.bend = JOELHO * joelhoD.em(parcial) * g;
+				 ^
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseVoo.java:180: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+				q.bend = JOELHO * joelhoE.em(parcial) * g;
+				 ^
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseVoo.java:199: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+				q.bend = il.tronco.em(pt) * 0.8f * g;
+				 ^
+/home/runner/work/Magias-Frieren/Magias-Frieren/src/client/java/br/magias/frieren/client/PoseVoo.java:219: warning: [removal] bend in PlayerAnimBone has been deprecated and marked for removal
+		q.bend = dobra * g;
+		 ^
+warning: unknown enum constant Level.FULL
+  reason: class file for com.google.j2objc.annotations.ReflectionSupport$Level not found
+10 warnings
+
+> Task :processClientResources
+
+> Task :processIncludeJars
+(GtmiJt0O) is not valid semver for dependency maven.modrinth:bendable-cuboids:GtmiJt0O
+
+> Task :clientClasses
+> Task :compileTestJava NO-SOURCE
+> Task :processTestResources NO-SOURCE
+> Task :testClasses UP-TO-DATE
+> Task :test NO-SOURCE
+> Task :validateAccessWidener NO-SOURCE
+> Task :check UP-TO-DATE
+> Task :jar
+> Task :assemble
+> Task :build
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798903232212.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/Magias-Frieren/Magias-Frieren/build/reports/problems/problems-report.html
+
+BUILD SUCCESSFUL in 13s
+6 actionable tasks: 6 executed
