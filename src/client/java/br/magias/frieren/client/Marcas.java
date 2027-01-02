@@ -22,6 +22,10 @@ final class Marcas {
 	/** Terra funda, terra clara, luz do golpe. */
 	static final int[] TERRA = {0x2A1C12, 0x9A7650, 0x5CA8FF}, TERRA_RUBRA = {0x2A1410, 0x96694A, 0xFF3A20}, TERRA_LUA = {0x22222E, 0xA8A4A8, 0xC8D6FF};
 
+	private static int escuro(int cor, float claro) {
+		return Pincel.misturar(0, cor, claro);
+	}
+
 	private Marcas() {
 	}
 
@@ -300,6 +304,7 @@ final class Marcas {
 		private final double[] solo;
 		/** Grama voa verde; em areia, neve ou pedra, as lascas são da cor do chão. */
 		private final int[] tom;
+		private int luar = 0xF4FFC0;
 
 		Folhas(Vec3 de, Vec3 dir, double comp, double passo, double larg, double vento, int n) {
 			super((int) (comp / passo) + 52);
@@ -322,7 +327,9 @@ final class Marcas {
 			for (int i = 0; i < n; i++) {
 				Vec3 q = de.add(dir.scale(comp * (i + 0.5) / n));
 				solo[i] = chao(nivel, q.x, q.y, q.z, 3);
-				tom[i] = Double.isNaN(solo[i]) ? ESCURA : Visual.corDoChao(nivel, q.x, solo[i], q.z);
+				float claro = Double.isNaN(solo[i]) ? 1 : Visual.claridade(nivel, q.x, solo[i], q.z);
+				tom[i] = Double.isNaN(solo[i]) ? ESCURA : escuro(Visual.corDoChao(nivel, q.x, solo[i], q.z), claro);
+				luar = escuro(0xF4FFC0, claro);
 			}
 		}
 
@@ -345,7 +352,7 @@ final class Marcas {
 				double g = i * 2.1 + parou * (0.5 * acaso(i, 436) + 0.12), tomba = ar * (0.5 * balanca + 0.3);
 				Vec3 eixo = new Vec3(Math.cos(g), tomba, Math.sin(g)).normalize(), asa = eixo.cross(CIMA).normalize().scale(tam * 0.26), dobra = new Vec3(0, tam * 0.16, 0);
 				Vec3 a = o.subtract(eixo.scale(tam)), b = o.add(eixo.scale(tam));
-				int escura = Pincel.cor(Pincel.misturar(tom[i], 0x0E1808, 0.45f - 0.2f * (float) acaso(i, 437)), 1), clara = Pincel.cor(Pincel.misturar(tom[i], 0xF4FFC0, 0.2f + 0.3f * (float) acaso(i, 437)), 1);
+				int escura = Pincel.cor(Pincel.misturar(tom[i], 0x0E1808, 0.45f - 0.2f * (float) acaso(i, 437)), 1), clara = Pincel.cor(Pincel.misturar(tom[i], luar, 0.2f + 0.3f * (float) acaso(i, 437)), 1);
 				p.quad(a, escura, o.add(asa).add(dobra), escura, b, escura, o, escura);
 				p.quad(a, clara, o.subtract(asa).add(dobra), clara, b, clara, o, clara);
 			}
@@ -360,6 +367,7 @@ final class Marcas {
 		private static final int[] PETALA = {0xFF9FD0, 0xFFF2F8, 0xC9A8FF, 0x9FC4FF, 0xFFC2A0};
 		final Vec3 c;
 		private final Vec3[] pe = new Vec3[N];
+		private float claro = 1;
 
 		Jardim(Vec3 c) {
 			super(122);
@@ -369,6 +377,7 @@ final class Marcas {
 		@Override
 		void tick(ClientLevel n) {
 			if (idade != 0) return;
+			claro = Visual.claridade(n, c.x, c.y, c.z);
 			for (int i = 0; i < N; i++) {
 				double r = 1.5 + 5.6 * Math.sqrt((i + 0.5) / N), g = i * 2.39996 + 0.5 * acaso(i, 441), x = c.x + Math.cos(g) * r, z = c.z + Math.sin(g) * r, y = chao(n, x, c.y, z, 3);
 				if (!Double.isNaN(y)) pe[i] = new Vec3(x, y, z);
@@ -397,17 +406,17 @@ final class Marcas {
 				double h = altura(i) * etapas(s, 9) * (1 - Pincel.suave((sai - 6) / 14)), verga = 0.09 * Math.sin(t * 0.09 + i);
 				Vec3 topo = pe[i].add(verga + 0.1 * (acaso(i, 444) - 0.5), h, verga * 0.7), meio = pe[i].lerp(topo, 0.5).add(verga * 0.5, 0, 0);
 				if (h > 0.03) {
-					p.barra(pe[i], meio, 0.022, 0.018, 0x2E7A34, 1, 1);
-					p.barra(meio, topo, 0.018, 0.014, 0x4FA04A, 1, 1);
+					p.barra(pe[i], meio, 0.022, 0.018, escuro(0x2E7A34, claro), 1, 1);
+					p.barra(meio, topo, 0.018, 0.014, escuro(0x4FA04A, claro), 1, 1);
 					// Uma folha só, para um lado
 					double g = i * 1.3;
 					Vec3 f = new Vec3(Math.cos(g), 0.5, Math.sin(g)).scale(0.2 * Math.min(1, h * 2));
-					p.barra(meio, meio.add(f.scale(0.5)), 0.01, 0.045, 0x3E8F3E, 1, 1);
-					p.barra(meio.add(f.scale(0.5)), meio.add(f), 0.045, 0.002, 0x3E8F3E, 1, 1);
+					p.barra(meio, meio.add(f.scale(0.5)), 0.01, 0.045, escuro(0x3E8F3E, claro), 1, 1);
+					p.barra(meio.add(f.scale(0.5)), meio.add(f), 0.045, 0.002, escuro(0x3E8F3E, claro), 1, 1);
 				}
 				double botao = Pincel.suave((s - 3) / 4);
 				if (botao <= 0) continue;
-				int cor = PETALA[i % 5];
+				int cor = escuro(PETALA[i % 5], 0.3f + 0.7f * claro);
 				double tam = (0.17 + 0.08 * acaso(i, 445)) * botao;
 				for (int k = 0; k < 6; k++) {
 					// Fechada em pé no botão; depois cada pétala deita na sua vez
@@ -425,7 +434,7 @@ final class Marcas {
 					double comp = tam * (1 + 0.15 * (k % 2)) * some, w = tam * 0.46 * some;
 					if (comp < 0.01) continue;
 					Vec3 m = o.add(rumo.scale(comp * 0.62)).add(0, comp * 0.1, 0), b = o.add(rumo.scale(comp * 1.25));
-					int base = Pincel.cor(Pincel.misturar(cor, 0x8A3A78, 0.35f), 1), alta = Pincel.cor(Pincel.misturar(cor, 0xFFFFFF, k % 2 == 0 ? 0.25f : 0.05f), 1);
+					int base = Pincel.cor(Pincel.misturar(cor, escuro(0x8A3A78, claro), 0.35f), 1), alta = Pincel.cor(Pincel.misturar(cor, escuro(0xFFFFFF, 0.3f + 0.7f * claro), k % 2 == 0 ? 0.25f : 0.05f), 1);
 					p.quad(o, base, m.add(lado.scale(w)), alta, b, alta, m.subtract(lado.scale(w)), alta);
 				}
 				if (s > 10 && sai < 4) p.disco(topo.add(0, 0.035, 0), X, Z, tam * 0.34, 0xFFD45E, 1, 1);
@@ -664,6 +673,7 @@ final class Marcas {
 		private static final int N = 26;
 		final EfeitosJujutsu.Azul z;
 		private double solo = Double.NaN;
+		private float claro = 1;
 
 		Arranca(EfeitosJujutsu.Azul z) {
 			super(430);
@@ -680,6 +690,7 @@ final class Marcas {
 			if (z.fim >= 0 && !Double.isNaN(solo)) return;
 			double y = chao(n, z.c.x, z.c.y, z.c.z, 7);
 			solo = Double.isNaN(y) ? z.c.y - 2 : y;
+			claro = Visual.claridade(n, z.c.x, solo, z.c.z);
 		}
 
 		@Override
@@ -694,7 +705,7 @@ final class Marcas {
 			for (int i = 0; i < 44; i++) {
 				double f = (t * 0.045 + acaso(i, 481)) % 1, g = i * 2.39996, d = (3.4 + 1.6 * z.forca) * (1 - f) + 0.3, w = 0.05 * Math.sin(f * Math.PI);
 				Vec3 r = new Vec3(Math.cos(g), 0, Math.sin(g)), a = new Vec3(o.x + r.x * d, solo + 0.05, o.z + r.z * d), b = a.add(r.scale(0.35 + 0.5 * (1 - f)));
-				faixa(p, a, b, new Vec3(-r.z, 0, r.x), w, 0, 0x2E2216, 0.85f);
+				faixa(p, a, b, new Vec3(-r.z, 0, r.x), w, 0, escuro(0x2E2216, claro), 0.85f);
 			}
 		}
 
@@ -715,7 +726,7 @@ final class Marcas {
 					q = new Vec3(q.x + Math.cos(g) * s * 0.06, Math.max(solo + 0.05, q.y + 0.12 * s - 0.035 * s * s), q.z + Math.sin(g) * s * 0.06);
 					esmaga *= 1 - Pincel.suave((float) ((s - 16) / 10));
 				}
-				rocha(p, q, tam * esmaga * Math.min(1, h * 9), ate * 0.12 * (puxa > 0 ? 1 : 0) + i, i, Pincel.misturar(0x21180F, 0x1E4FC0, (float) puxa * 0.55f), Pincel.misturar(i % 3 == 0 ? 0x8F8878 : 0x8A6A46, 0x9FD0FF, (float) puxa * 0.6f));
+				rocha(p, q, tam * esmaga * Math.min(1, h * 9), ate * 0.12 * (puxa > 0 ? 1 : 0) + i, i, Pincel.misturar(escuro(0x21180F, claro), 0x1E4FC0, (float) puxa * 0.55f), Pincel.misturar(escuro(i % 3 == 0 ? 0x8F8878 : 0x8A6A46, claro), 0x9FD0FF, (float) puxa * 0.6f));
 			}
 		}
 	}
@@ -740,6 +751,7 @@ final class Marcas {
 		private final int[] tampa = new int[N], ordem = new int[N];
 		private final double[] perto = new double[N];
 		private double solo = Double.NaN;
+		private int funda, clara;
 
 		Dobra(Vec3 c, double raio, double forca, int[] cor, int atraso, boolean para) {
 			super(atraso + (para ? 78 : 36));
@@ -756,12 +768,15 @@ final class Marcas {
 			if (idade != atraso + 1) return;
 			solo = chao(n, c.x, c.y, c.z, 8);
 			if (Double.isNaN(solo)) return;
+			float claro = Visual.claridade(n, c.x, solo, c.z);
+			funda = escuro(cor[0], claro);
+			clara = escuro(cor[1], claro);
 			int i = 0;
 			for (int v = 1; v <= VOLTAS; v++) for (int k = 0; k < v * 6; k++) {
 				double a = (k + 0.5 * (v % 2) + 0.5 * (acaso(i, 491) - 0.5)) * Math.TAU / (v * 6), d = raio * (v - 0.25 + 0.3 * (acaso(i, 492) - 0.5)) / VOLTAS, x = c.x + Math.cos(a) * d, z = c.z + Math.sin(a) * d, y = chao(n, x, solo + 0.5, z, 5);
 				if (!Double.isNaN(y) && d > livre && acaso(i, 493) > 0.24) {
 					meio[i] = new Vec3(x, y, z);
-					tampa[i] = Visual.corDoChao(n, x, y, z);
+					tampa[i] = escuro(Visual.corDoChao(n, x, y, z), claro);
 				}
 				i++;
 			}
@@ -808,7 +823,7 @@ final class Marcas {
 			for (int i = 0; i < 22; i++) {
 				double solta = 4 + 11 * acaso(i, 496), y = t - atraso - solta, a = i * 2.39996, d = raio * Math.min(1, (solta - 3) / 12) + y * 0.07 * forca, cima = forca * 0.8 + y * 0.17 * forca - 0.016 * y * y;
 				if (y < 0 || cima < 0) continue;
-				rocha(p, new Vec3(c.x + Math.cos(a) * d, solo + cima, c.z + Math.sin(a) * d), (0.05 + 0.07 * forca) * (0.5 + acaso(i, 497)) * (1 - Pincel.suave((float) (y - 14) / 8)), y * 0.2, i, cor[0], cor[1]);
+				rocha(p, new Vec3(c.x + Math.cos(a) * d, solo + cima, c.z + Math.sin(a) * d), (0.05 + 0.07 * forca) * (0.5 + acaso(i, 497)) * (1 - Pincel.suave((float) (y - 14) / 8)), y * 0.2, i, funda, clara);
 			}
 		}
 
@@ -837,15 +852,15 @@ final class Marcas {
 				if (f.lengthSqr() < 1.0e-12 || f.dot(p.cam.subtract(a[k])) <= 0) continue;
 				f = f.normalize();
 				float claro = (float) Math.clamp(0.45 + 0.35 * f.x + 0.3 * f.y, 0, 1);
-				int alto = Pincel.cor(Pincel.misturar(cor[0], cor[1], claro), 1), baixo = Pincel.cor(Pincel.misturar(cor[0], cor[1], claro * 0.4f), 1);
+				int alto = Pincel.cor(Pincel.misturar(funda, clara, claro), 1), baixo = Pincel.cor(Pincel.misturar(funda, clara, claro * 0.4f), 1);
 				p.quad(a[k], alto, a[m], alto, b[m], baixo, b[k], baixo);
 			}
 			if (n.dot(p.cam.subtract(o)) > 0) {
 				float claro = (float) Math.clamp(0.35 * n.x + 0.4 * (acaso(i, 503) - 0.65), -0.4, 0.3);
-				int z = Pincel.cor(claro > 0 ? Pincel.misturar(tampa[i], 0xFFFFFF, claro * 0.5f) : Pincel.misturar(tampa[i], 0x000000, -claro), 1);
+				int z = Pincel.cor(claro > 0 ? Pincel.misturar(tampa[i], clara, claro * 0.4f) : Pincel.misturar(tampa[i], 0x000000, -claro), 1);
 				for (int k = 0; k < L; k++) p.quad(o, z, a[k], z, a[(k + 1) % L], z, a[(k + 1) % L], z);
 			} else for (int k = 1; k + 1 < L; k++) {
-				int z = Pincel.cor(cor[0], 1);
+				int z = Pincel.cor(funda, 1);
 				p.quad(b[0], z, b[k], z, b[k + 1], z, b[k + 1], z);
 			}
 		}

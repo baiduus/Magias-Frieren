@@ -188,6 +188,13 @@ final class Visual {
 		NOVOS.add(e);
 	}
 
+	/** Quanto o mundo está claro aqui, de 0,16 (noite fechada) a 1 (sol): o que é terra, folha ou flor escurece junto com os blocos. */
+	static float claridade(ClientLevel n, double x, double y, double z) {
+		n.updateSkyBrightness();
+		float f = n.getMaxLocalRawBrightness(net.minecraft.core.BlockPos.containing(x, y + 0.6, z)) / 15f;
+		return 0.16f + 0.84f * (float) Math.pow(Math.clamp(f, 0f, 1f), 1.25);
+	}
+
 	/** A cor do bloco que está debaixo deste ponto, como no mapa do jogo. */
 	static int corDoChao(ClientLevel n, double x, double y, double z) {
 		net.minecraft.core.BlockPos b = net.minecraft.core.BlockPos.containing(x, y - 0.05, z);
