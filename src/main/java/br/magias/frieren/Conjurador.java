@@ -636,7 +636,8 @@ public final class Conjurador {
 			if (escudo) gasto += 1;
 		}
 		float gastoInfinito = infinito && !p.isCreative() ? 0.7f : 0;
-		boolean parado = !voando && !escudo;
+		// Quem está carregando ou mantendo uma magia não recupera mana ao mesmo tempo
+		boolean parado = !voando && !escudo && (jujutsu || s.carga == null);
 		DadosMago novo = d.comReserva(jujutsu, d.reserva(jujutsu) + (parado ? ganho : -gasto));
 		novo = novo.comReserva(!jujutsu, novo.reserva(!jujutsu) + ganho);
 		if (infinito) novo = novo.comReserva(true, novo.energia() - gastoInfinito - (parado || !jujutsu ? ganho : 0));

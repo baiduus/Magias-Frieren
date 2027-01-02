@@ -89,7 +89,7 @@ public final class Arcano {
 		Conjurador.agendar(p, 0, t -> {
 			Conjurador.Sessao s = Conjurador.sessao(p);
 			boolean vale = Itens.cajadoNaMao(p) != null && !Anexos.tem(p, Anexos.ESCUDO);
-			if (!(t < TORRENTE_MINIMO ? vale : segura(p, t, TORRENTE_LIMITE, 0.6f))) {
+			if (!(t < TORRENTE_MINIMO ? vale : segura(p, t, TORRENTE_LIMITE, 0.5f + Anexos.dados(p).manaMaxima() * 0.0015f))) {
 				Jujutsu.acabarCarga(p, Magia.TORRENTE, 0);
 				Rede.transmitir(p, new Rede.Animar(p.getId(), "torrente_solta"));
 				Conjurador.som(p, p.position(), SoundEvents.BEACON_DEACTIVATE, 0.9f, 1.8f);
